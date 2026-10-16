@@ -1,0 +1,242 @@
+// src/engine/math/workshopAndElevation.ts
+import type { StoneCutPiece, StoneMaterial } from '../../types/stone';
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+// ============================================================================
+// 1. CHIA CAO ĐỘ CẦU THANG & TÍNH KHỔ CẮT ĐÁ CỔ BẬC (MẶT CẮT ĐỨNG)
+// ============================================================================
+
+export function calcStairElevationAndRiserSection(params: {
+  totalFloorHeightCm: number;    // Tổng chiều cao từ nền hoàn thiện dưới lên sàn hoàn thiện trên (VD: 360cm)
+  stepCount: number;             // Tổng số bậc chia (VD: 21 hoặc 22 bậc)
+  treadThicknessCm: number;      // Độ dày đá mặt bậc (VD: 1.8cm hoặc 2.0cm)
+  riserThicknessCm: number;      // Độ dày đá cổ bậc (VD: 1.8cm)
+  riserInstallMethod: 'under_tread' | 'full_height'; // Cổ nằm dưới mặt bậc trên vs Cổ chạy suốt
+  stairWidthCm: number;          // Chiều rộng vế thang (VD: 90cm)
+}) {
+  const {
+    totalFloorHeightCm,
+    stepCount,
+    treadThicknessCm,
+    riserThicknessCm,
+    riserInstallMethod,
+    stairWidthCm,
+  } = params;
+
+  const validSteps = Math.max(1, stepCount);
+  const finishedStepRiseCm = round2(totalFloorHeightCm / validSteps);
+
+  // Chiều cao thực cắt của tấm đá Cổ bậc
+  const riserCutHeightCm = round1(
+    riserInstallMethod === 'under_tread'
+      ? finishedStepRiseCm - treadThicknessCm
+      : finishedStepRiseCm
+  );
+
+  // Danh sách cao độ hoàn thiện từng bậc từ mặt nền 0.0
+  const cumulativeElevationsCm: number[] = [];
+  for (let i = 1; i <= validSteps; i++) {
+    cumulativeElevationsCm.push(round1(i * finishedStepRiseCm));
+  }
+
+  const riserPiece: StoneCutPiece = {
+    id: 'riser_standard_vertical',
+    partName: `Phôi Đá Cổ Bậc Đứng (${
+      riserInstallMethod === 'under_tread' ? 'Đặt dưới mặt bậc trên' : 'Chạy suốt chiều cao bậc'
+    })`,
+    colorRole: 'riser',
+    quantity: validSteps,
+    blankWidthCm: riserCutHeightCm,
+    blankLengthCm: stairWidthCm,
+    markingInstructions: [
+      `Mỗi bậc cao hoàn thiện = ${finishedStepRiseCm} cm (Tổng cao ${totalFloorHeightCm} cm ÷ ${validSteps} bậc).`,
+      riserInstallMethod === 'under_tread'
+        ? `Trừ độ dày đá mặt bậc (${treadThicknessCm} cm) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`
+        : `Kiểu cổ chạy suốt (mặt bậc kịch vào lưng cổ) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`,
+    ],
+    edgeFinishing: `Đá cổ dày ${riserThicknessCm} cm; cạnh trên dưới cắt thẳng phẳng để ngồi lên phần gối của mặt bậc dưới.`,
+  };
+
+  return {
+    finishedStepRiseCm,
+    riserCutHeightCm,
+    cumulativeElevationsCm,
+    riserPiece,
+  };
+}
+
+// ============================================================================
+// 2. LAVABO ĐÁ NGUYÊN KHỐI (TÍNH ĐỘ DỐC THOÁT NƯỚC & LÍP MÒI 45 ĐỘ)
+// ============================================================================
+
+export function calcMonolithicLavabo(params: {
+  outerLengthCm: number;   // Dài phủ bì bàn Lavabo (VD: 80cm)
+  outerWidthCm: number;    // Sâu phủ bì bàn Lavabo (VD: 50cm)
+  apronHeightCm: number;   // Cao lợi trước líp mòi 45° (VD: 15cm)
+  basinLengthCm: number;   // Dài lòng chậu âm (VD: 50cm)
+  basinWidthCm: number;    // Rộng lòng chậu âm (VD: 35cm)
+  drainSlopeDropCm: number;// Độ chênh dốc đáy thoát nước (VD: 8cm -> 12cm)
+}) {
+  const {
+    outerLengthCm,
+    outerWidthCm,
+    apronHeightCm,
+    basinLengthCm,
+    basinWidthCm,
+    drainSlopeDropCm,
+  } = params;
+
+  // Chiều dài thực tế của tấm đá đáy chậu đặt nghiêng theo định lý Pythagoras
+  const slopedBottomLengthCm = round1(
+    Math.hypot(basinLengthCm, drainSlopeDropCm)
+  );
+  const slopeAngleDeg = round1(
+    (Math.atan2(drainSlopeDropCm, basinLengthCm) * 180) / Math.PI
+  );
+
+  const cutPieces: StoneCutPiece[] = [
+    {
+      id: 'lavabo_sloped_bottom',
+      partName: 'Tấm Đáy Dốc Thoát Nước Lavabo (Giấu khe thoát nước)',
+      colorRole: 'primary_light',
+      quantity: 1,
+      blankWidthCm: round1(basinWidthCm - 0.2), // Trừ 2mm khe keo hai bên thành
+      blankLengthCm: round1(slopedBottomLengthCm - 1.2), // Trừ 1.2cm tạo khe thoát nước ẩn cuối chậu
+      markingInstructions: [
+        `Lòng chậu dài ngang ${basinLengthCm} cm nhưng đặt nghiêng dốc xuống ${drainSlopeDropCm} cm (góc dốc ${slopeAngleDeg}°).`,
+        `Chiều dài nghiêng toàn phần = ${slopedBottomLengthCm} cm → Cắt hụt lại 1.2 cm ở cuối để tạo khe thoát nước giấu kín (thực cắt dài ${round1(slopedBottomLengthCm - 1.2)} cm).`,
+      ],
+      edgeFinishing: 'Líp mòi cạnh trước khớp vào mép dưới thành trong; mài bóng cạnh khe thoát nước.',
+    },
+    {
+      id: 'lavabo_front_apron',
+      partName: 'Tấm Lợi Trước Lavabo (Líp mòi 45° liền vân)',
+      colorRole: 'primary_light',
+      quantity: 1,
+      blankWidthCm: apronHeightCm,
+      blankLengthCm: outerLengthCm,
+      markingInstructions: [
+        `Xẻ liền kề với tấm mặt trên cùng 1 Slab để nối vân đổ thác.`,
+        `Cắt vát mòi 45.5° - 46° dọc cạnh dài ${outerLengthCm} cm, chừa lợi 1.5 mm chống mẻ dăm.`,
+      ],
+      edgeFinishing: 'Líp mòi 45° đỉnh trên và 2 bên hông.',
+    },
+  ];
+
+  return {
+    slopedBottomLengthCm,
+    slopeAngleDeg,
+    frontBackRimSumCm: round1(outerWidthCm - basinWidthCm),
+    cutPieces,
+  };
+}
+
+// ============================================================================
+// 3. KHOÉT LỖ BẾP TỪ / CHẬU RỬA CHỐNG NỨT ĐÁ NUNG KẾT & GRANITE
+// ============================================================================
+
+export function checkKitchenCutoutSafety(params: {
+  countertopDepthCm: number; // Chiều sâu mặt đá bếp (VD: 60 - 61cm)
+  cutoutWidthCm: number;     // Chiều rộng lỗ khoét trước-sau (VD: 46 - 49cm)
+  cutoutLengthCm: number;    // Chiều dài lỗ khoét trái-phải (VD: 70 - 78cm)
+  material: StoneMaterial;
+}) {
+  const { countertopDepthCm, cutoutWidthCm, cutoutLengthCm, material } = params;
+  const remainingRailTotalCm = round1(countertopDepthCm - cutoutWidthCm);
+  const eachRailWidthCm = round1(remainingRailTotalCm / 2);
+
+  const isSintered = material === 'sintered_12mm';
+  const minSafeRailCm = isSintered ? 6.0 : 5.5;
+  const minDistanceToSeamCm = isSintered ? 15.0 : 10.0;
+  const pilotDrillDiameterMm = isSintered ? 'Φ16 mm – Φ20 mm' : 'Φ10 mm – Φ12 mm';
+
+  const isSafe = eachRailWidthCm >= minSafeRailCm;
+
+  return {
+    eachRailWidthCm,
+    minSafeRailCm,
+    minDistanceToSeamCm,
+    pilotDrillDiameterMm,
+    isSafe,
+    safetyChecklist: [
+      `Đố đá còn lại phía trước & phía sau: Mỗi bên ~${eachRailWidthCm} cm (Yêu cầu tối thiểu ≥ ${minSafeRailCm} cm).`,
+      `Bắt buộc khoan mồi 4 góc bằng mũi khoan rút lõi kim cương ${pilotDrillDiameterMm} trước khi hạ lưỡi cắt thẳng (${cutoutLengthCm} × ${cutoutWidthCm} cm).`,
+      isSintered
+        ? 'Đá Nung Kết: Tuyệt đối không cắt lẹm chữ thập "+" qua lỗ khoan góc; bo nhẵn cạnh khoét bằng lá số #100-#200 và dán băng keo nhôm cách nhiệt quanh thành lỗ bếp từ!'
+        : 'Nếu đố đá mỏng dưới 5.5 cm, bắt buộc xẻ rãnh mặt lưng âm thanh sắt gân/lập là inox + keo Epoxy AB.',
+    ],
+  };
+}
+
+// ============================================================================
+// 4. CÔNG THỨC PHA MÀU KEO TEENIAX / LAODA / EPOXY CHO 8 DÒNG ĐÁ PHỔ BIẾN
+// ============================================================================
+
+export interface StoneGlueRecipe {
+  id: string;
+  stoneName: string;
+  baseGlue: string;
+  colorRatio: string;
+  masterTip: string;
+}
+
+export const STONE_GLUE_RECIPES: StoneGlueRecipe[] = [
+  {
+    id: 'super_white',
+    stoneName: '1. Trắng Sứ Ý / Trắng Tuyết Nung Kết (Super White)',
+    baseGlue: '100% Keo Trắng Sứ (White)',
+    colorRatio: '100% Trắng Sứ (Không pha thêm màu)',
+    masterTip: 'Bắt buộc dùng đóng rắn màu trắng/trong suốt đúng tỉ lệ 2% để không bị ố vàng hoặc ngả hồng.',
+  },
+  {
+    id: 'volakas_carrara',
+    stoneName: '2. Trắng Vân Mây / Carrara / Volakas',
+    baseGlue: '90% Keo Trắng Sứ + 10% Keo Trong',
+    colorRatio: '97% Trắng + 2% Đen (1 đầu tăm) + 1% Vàng',
+    masterTip: 'Chấm 1 đầu tăm Đen + Vàng khử sạch ánh xanh lạnh của keo trắng, tạo tông trắng ngà tự nhiên.',
+  },
+  {
+    id: 'black_galaxy_india',
+    stoneName: '3. Đen Kim Sa / Đen Ấn Độ / Đen Tia Chớp',
+    baseGlue: '100% Keo Trong Suốt (Clear) — Cấm dùng keo trắng!',
+    colorRatio: '90% Màu Đen + 7% Xanh Dương (hoặc Đỏ) + 3% Bột đá đen',
+    masterTip: 'Nếu lấy keo Trắng pha Đen sẽ chỉ ra màu Xám chì! Phải dùng Keo Trong pha Đen + chút Xanh Dương mới ra đen tuyền.',
+  },
+  {
+    id: 'pietra_grey',
+    stoneName: '4. Đá Nung Kết Xám Khói / Pietra Grey / Armani',
+    baseGlue: '70% Keo Trắng + 30% Keo Trong',
+    colorRatio: '75% Trắng + 18% Đen + 7% Nâu (Đỏ + Vàng)',
+    masterTip: 'Xám tự nhiên luôn có ánh nâu ấm. Chấm thêm chút Nâu giúp tiệp màu đá nung kết ngay lập tức.',
+  },
+  {
+    id: 'royal_gold_marfil',
+    stoneName: '5. Vàng Hoàng Gia / Kem Marfil / Vàng Ai Cập',
+    baseGlue: '85% Keo Trắng Sứ + 15% Keo Trong',
+    colorRatio: '82% Trắng + 14% Vàng Nghệ + 3% Đỏ + 1% Đen',
+    masterTip: 'Chấm 1 đầu tăm Đỏ + Đen để hạ độ chói của màu vàng tươi thành màu vàng kem ấm.',
+  },
+  {
+    id: 'emperador_brown',
+    stoneName: '6. Nâu Tây Ban Nha / Nâu Anh Quốc',
+    baseGlue: '60% Keo Trong + 40% Keo Trắng',
+    colorRatio: '50% Vàng + 30% Đỏ + 20% Đen',
+    masterTip: 'Muốn nghiêng sang Nâu Đỏ (Nâu Anh Quốc) thì tăng Đỏ; muốn Nâu Socola đậm thì tăng Đen.',
+  },
+  {
+    id: 'ruby_red',
+    stoneName: '7. Đỏ Ấn Độ / Đỏ Ruby Bình Định',
+    baseGlue: '80% Keo Trong Suốt + 20% Keo Trắng',
+    colorRatio: '65% Đỏ + 25% Đen + 10% Vàng',
+    masterTip: 'Pha trên nền Keo Trong để giữ độ sâu của hạt hồng ngọc, dùng màu Đen hạ độ tươi xuống tông đỏ bầm.',
+  },
+  {
+    id: 'matte_sintered',
+    stoneName: '8. Đá Nung Kết Mặt Mờ (Matte / Satin Finish)',
+    baseGlue: '75% Keo Trong + 25% Bột Đá Chính Chủ (mài từ lưng đá)',
+    colorRatio: 'Pha màu theo tông đá + 25% Bột đá mịn đã rây sạch',
+    masterTip: 'Gọt phẳng bằng lưỡi dao rọc giấy ở phút thứ 3-5 (khi keo dẻo như cục tẩy); chỉ đánh bóng tới lá số #400-#800 để giữ độ mờ Matte.',
+  },
+];
