@@ -8,6 +8,7 @@ import type {
   TamCapElevationBenchmark,
   CircularTamCapParams,
   CircularTamCapResult,
+  GeometryValidation,
 } from '../../types/stone';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -61,7 +62,8 @@ export function intersectTwoLines(
 }
 
 /**
- * Tìm giao điểm của 2 đường tròn (Dùng để khóa góc tứ giác bậc thang lượn bằng đường chéo)
+ * Tìm giao điểm của 2 đường tròn (Dùng để khóa góc tứ giác bậc thang lượn bằng đường chéo).
+ * Kiểm tra nghiêm ngặt bất đẳng thức tam giác: nếu d <= 0, r <= 0, d >= r1 + r2 hoặc d <= |r1 - r2|, trả về null.
  */
 export function intersectTwoCircles(
   c1: Point2D,
@@ -69,12 +71,20 @@ export function intersectTwoCircles(
   c2: Point2D,
   r2: number,
   pickUpper = true
-): Point2D {
+): Point2D | null {
   const dx = c2.x - c1.x;
   const dy = c2.y - c1.y;
-  const d = Math.hypot(dx, dy) || 1;
+  const d = Math.hypot(dx, dy);
+
+  // Bất đẳng thức tam giác & điều kiện hình học
+  if (d <= 0 || r1 <= 0 || r2 <= 0 || d >= r1 + r2 || d <= Math.abs(r1 - r2)) {
+    return null;
+  }
+
   const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
-  const h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+  const hSquare = r1 * r1 - a * a;
+  if (hSquare < 0) return null;
+  const h = Math.sqrt(hSquare);
   const xm = c1.x + (a * dx) / d;
   const ym = c1.y + (a * dy) / d;
   const sign = pickUpper ? 1 : -1;
@@ -104,6 +114,31 @@ export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
     stepRiseCm,
     totalHeightCm,
   } = params;
+
+  // Kiểm tra tính hợp lệ dữ liệu đầu vào (Lỗi 5)
+  if (!Number.isFinite(rawRunCm) || rawRunCm <= 0 || !Number.isInteger(stepCount) || stepCount < 1) {
+    return {
+      stepRunCm: 0,
+      cutWidthCm: 0,
+      diagonalMortarCm: 0,
+      diagonalCutLineCm: 0,
+      stringMarksCm: [],
+      brickMarksCm: [],
+      diagonal45MarksCm: [],
+      cutPieces: [],
+      datumElevationCm: datumElevationCm ?? 0,
+      stoneThickCm: stoneThickCm ?? 2.0,
+      mortarThickCm: mortarThickCm ?? 0.8,
+      shapeType: shapeType ?? 'straight',
+      flareOffsetCm: 0,
+      elevationBenchmarks: [],
+      validation: {
+        isValid: false,
+        errors: ['Số bậc phải là số nguyên >= 1 và chiều dài phải > 0'],
+        warnings: [],
+      },
+    };
+  }
 
   // Cố định đá 2.0cm, hồ dầu 0.5 - 1.0cm (mặc định 0.8cm)
   const stoneThick = stoneThickCm;
@@ -225,6 +260,11 @@ export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
     flareOffsetCm: effectiveFlareOffset,
     flareAngleDeg,
     elevationBenchmarks,
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    },
   };
 }
 
@@ -234,33 +274,61 @@ export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
 
 export function calcCircularTamCap(params: CircularTamCapParams): CircularTamCapResult {
   const { rawRadiusR3Cm, stepRunCm, mortarOffsetCm, nosingCm, overlapCm, sweepAngleDeg, segmentsPerStep } = params;
+
+  // Kiểm tra dữ liệu đầu vào (Lỗi 5)
+  if (rawRadiusR3Cm <= 0 || stepRunCm <= 0 || sweepAngleDeg <= 0 || !Number.isInteger(segmentsPerStep) || segmentsPerStep < 1) {
+    return {
+      compassRadiiCm: { R3: 0, R2: 0, R1: 0 },
+      camberHCm: 0,
+      cutPieces: [],
+      validation: {
+        isValid: false,
+        errors: ['Bán kính R3, khoảng chia bậc và góc mở phải > 0, số múi chia phải là số nguyên >= 1'],
+        warnings: [],
+      },
+    };
+  }
+
   const R3 = round1(rawRadiusR3Cm + mortarOffsetCm);
   const R2 = round1(R3 + stepRunCm);
   const R1 = round1(R2 + stepRunCm);
 
-  const thetaRad = (sweepAngleDeg / segmentsPerStep) * DEG_TO_RAD;
-  const netWidthCm = round1(stepRunCm + nosingCm + overlapCm); // 30.5 cm
+  const segmentAngleDeg = sweepAngleDeg / segmentsPerStep;
+  const thetaRad = segmentAngleDeg * DEG_TO_RAD;
+
+  const warnings: string[] = [];
+  if (segmentAngleDeg > 120) {
+    warnings.push(
+      `Góc mở 1 múi (${round1(segmentAngleDeg)}°) quá lớn, nên chia tối thiểu ${Math.ceil(sweepAngleDeg / 90)} tấm để không vượt khổ đá!`
+    );
+  }
 
   const calcSegmentBlank = (stepLabel: string, rUpperRiser: number, rLowerRiser: number): StoneCutPiece => {
     const rIn = rUpperRiser - overlapCm;
     const rOut = rLowerRiser + nosingCm;
     const chordLengthCm = round1(2 * rOut * Math.sin(thetaRad / 2));
-    // Độ vồng bụng cung h = C^2 / (8R)
-    const camberHCm = round1((chordLengthCm * chordLengthCm) / (8 * rOut));
-    const blankWidthCm = round1(netWidthCm + camberHCm);
+
+    // Bỏ hoàn toàn xấp xỉ C^2 / 8R (Lỗi 7), tính chính xác theo hình học giải tích:
+    // camberHCm = rIn * (1 - cos(thetaRad / 2))
+    // blankWidthCm = rOut - rIn * cos(thetaRad / 2)
+    const cosHalfTheta = Math.cos(thetaRad / 2);
+    const camberHCm = round1(rIn * (1 - cosHalfTheta));
+    const blankWidthCm = round1(rOut - rIn * cosHalfTheta);
     const blankLengthCm = round1(chordLengthCm + 2.0); // +2cm trừ hao mạch cắt hai đầu
 
     return {
       id: `arc_${stepLabel}`,
       partName: `${stepLabel} (Chia ${segmentsPerStep} tấm cánh cung)`,
       colorRole: 'primary_light',
+      materialLabel: 'Đá Chính Mặt Bậc (Màu Sáng/Kem)',
+      thicknessMm: 18,
       quantity: segmentsPerStep,
       blankWidthCm,
       blankLengthCm,
       markingInstructions: [
         `Bán kính cung trong (gối cổ) = ${round1(rIn)} cm | Bán kính cung ngoài (mũi lơi) = ${round1(rOut)} cm.`,
-        `Độ vồng bụng cung h = C² / (8R) = (${chordLengthCm}² / (8 × ${round1(rOut)})) = +${camberHCm} cm.`,
-        `Bắt buộc xẻ phôi chữ nhật tối thiểu: Rộng ${blankWidthCm} cm × Dài ${blankLengthCm} cm (nếu chỉ xẻ rộng ${netWidthCm} cm thì 2 đầu cung sẽ bị hụt mất ${camberHCm} cm đá!).`,
+        `Độ vồng bụng cung h = ${camberHCm} cm (chuẩn hình học giải tích rIn × (1 - cos(θ/2))).`,
+        `Bắt buộc xẻ phôi chữ nhật tối thiểu: Rộng ${blankWidthCm} cm × Dài ${blankLengthCm} cm (đã tính bao hình chính xác).`,
       ],
       edgeFinishing: `Bo bóng/líp mòi theo cung ngoài R = ${round1(rOut)} cm; 2 cạnh bên cắt thẳng hướng về Tâm O.`,
     };
@@ -268,13 +336,17 @@ export function calcCircularTamCap(params: CircularTamCapParams): CircularTamCap
 
   const p2 = calcSegmentBlank('Mặt bậc 2 (Giữa)', R3, R2);
   const p1 = calcSegmentBlank('Mặt bậc 1 (Ngoài cùng)', R2, R1);
-  const chord1 = 2 * (R1 + nosingCm) * Math.sin(thetaRad / 2);
-  const camberMax = round1((chord1 * chord1) / (8 * (R1 + nosingCm)));
+  const camberMax = round1((R1 + nosingCm) * (1 - Math.cos(thetaRad / 2)));
 
   return {
     compassRadiiCm: { R3, R2, R1 },
     camberHCm: camberMax,
     cutPieces: [p2, p1],
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings,
+    },
   };
 }
 
@@ -308,6 +380,7 @@ export interface CircularTamCapFromRiser3Result {
   nosingCm: number;
   overlapCm: number;
   cutPieces: StoneCutPiece[];
+  validation?: GeometryValidation;
 }
 
 export function calcCircularTamCapFromRiser3(
@@ -320,6 +393,30 @@ export function calcCircularTamCapFromRiser3(
   const stepRunCm = params.stepRunCm ?? 28;
   const nosingCm = params.nosingCm ?? 2.0;
   const overlapCm = params.overlapCm ?? 0.5;
+
+  if (chordInnerL3Cm <= 0 || chordOuterL2Cm <= 0 || chordOuterL1Cm <= 0) {
+    return {
+      miterPullbackStep2Cm: 0,
+      miterPullbackStep1Cm: 0,
+      cutWidthCm: 0,
+      blankWidthCm: 0,
+      blankLengthStep2Cm: 0,
+      blankLengthStep1Cm: 0,
+      chordInnerL3Cm,
+      chordOuterL2Cm,
+      chordOuterL1Cm,
+      archBellyHCm,
+      stepRunCm,
+      nosingCm,
+      overlapCm,
+      cutPieces: [],
+      validation: {
+        isValid: false,
+        errors: ['Chiều dài dây cung các cổ bậc phải lớn hơn 0'],
+        warnings: [],
+      },
+    };
+  }
 
   // 1. Độ thụt thước cắt xéo đường ron ở mỗi đầu tấm đá (Quy tắc Thợ Cả: Lấy ngoài trừ trong chia đôi)
   const miterPullbackStep2Cm = round1((chordOuterL2Cm - chordInnerL3Cm) / 2);
@@ -337,6 +434,8 @@ export function calcCircularTamCapFromRiser3(
       id: 'step2_from_riser3',
       partName: 'Mặt Bậc 2 Cung Tròn (Đo Từ Cổ 3 Ra 28cm)',
       colorRole: 'primary_light',
+      materialLabel: 'Đá Chính Mặt Bậc (Màu Sáng/Kem)',
+      thicknessMm: 18,
       quantity: 1,
       blankWidthCm,
       blankLengthCm: blankLengthStep2Cm,
@@ -351,6 +450,8 @@ export function calcCircularTamCapFromRiser3(
       id: 'step1_from_riser3',
       partName: 'Mặt Bậc 1 Cung Tròn (Đo Từ Cổ 2 Ra Tiếp 28cm)',
       colorRole: 'primary_light',
+      materialLabel: 'Đá Chính Mặt Bậc (Màu Sáng/Kem)',
+      thicknessMm: 18,
       quantity: 1,
       blankWidthCm,
       blankLengthCm: blankLengthStep1Cm,
@@ -378,6 +479,11 @@ export function calcCircularTamCapFromRiser3(
     nosingCm,
     overlapCm,
     cutPieces,
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    },
   };
 }
 
@@ -394,27 +500,73 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
   const overlapCm = params.overlapCm ?? 2.0;
   const stepMode = params.stepMode;
 
+  const minDim = Math.min(L, W);
+  // Kiểm tra tính hợp lệ dữ liệu đầu vào (Lỗi 5)
+  if (V * 2 >= minDim - 4 || L <= 0 || W <= 0 || V <= 0) {
+    return {
+      landingLengthCm: L,
+      landingWidthCm: W,
+      borderWidthCm: V,
+      diagonalTotalCm: round1(Math.hypot(L, W)),
+      intersectionPoints: { x1: 0, y1: 0, x2: 0, y2: 0 },
+      riserSegments: { dKem1: 0, dNhan: 0, dKem2: 0, total: 0 },
+      normalVector: { nx: 0, ny: 0 },
+      markingCoordinates: {
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 0,
+        pullTapeCornerInstructions: ['Bản rộng viền quá lớn làm kích thước nhân <= 0 (2 × Viền phải nhỏ hơn cạnh ngắn chiếu nghỉ)'],
+        instructions: ['Bản rộng viền quá lớn làm kích thước nhân <= 0 (2 × Viền phải nhỏ hơn cạnh ngắn chiếu nghỉ)'],
+      },
+      visibleCore: { lengthCm: 0, widthCm: 0 },
+      visibleCoreSizeCm: 0,
+      expandedCoreSquareCm: 0,
+      wallDivision3Steps: { wallA3Cm: 0, wallB3Cm: 0, slip30Cm: 0 },
+      cutPieces: [],
+      validation: {
+        isValid: false,
+        errors: ['Bản rộng viền quá lớn làm kích thước nhân <= 0 (2 × Viền phải nhỏ hơn cạnh ngắn chiếu nghỉ)'],
+        warnings: [],
+      },
+    };
+  }
+
   const visibleCoreLengthCm = round1(L - 2 * V);
   const visibleCoreWidthCm = round1(W - 2 * V);
-  const visibleCoreSizeCm = round1(Math.min(L, W) - 2 * V);
+  const visibleCoreSizeCm = round1(minDim - 2 * V);
 
   // Chiều dài đường chéo toàn phần: D_total = sqrt(L^2 + W^2)
   const D_total = round2(Math.hypot(L, W));
 
-  // Tọa độ giao điểm đường chéo cắt qua viền kem và nhân đen:
-  // x1 = V * (L / W), y1 = V * (W / L)
-  // x2 = L - V * (L / W), y2 = W - V * (W / L)
-  const x1 = round2(V * (L / W));
-  const y1 = round2(V * (W / L));
-  const x2 = round2(L - V * (L / W));
-  const y2 = round2(W - V * (W / L));
+  // Tọa độ giao điểm đường chéo cắt qua viền kem và nhân đen (Lỗi 4):
+  // Phương trình đường chéo toàn ô từ (0,0) đến (L, W): y = (W / L) * x
+  let x1: number, y1: number, x2: number, y2: number;
+  let D_kem1: number;
+  if (L >= W) {
+    // Cắt cạnh dưới khung nhân (y = V) và cạnh trên khung nhân (y = W - V)
+    x1 = round1((L / W) * V);
+    y1 = round1(V);
+    x2 = round1(L - (L / W) * V);
+    y2 = round1(W - V);
+    D_kem1 = round2(Math.hypot(x1, y1));
+  } else {
+    // W > L, cắt cạnh trái khung nhân (x = V) và cạnh phải khung nhân (x = L - V)
+    x1 = round1(V);
+    y1 = round1((W / L) * V);
+    x2 = round1(L - V);
+    y2 = round1(W - (W / L) * V);
+    D_kem1 = round2(Math.hypot(x1, y1));
+  }
 
-  // Đoạn viền kem đầu 1 & đầu 2:
-  // Nếu L >= W: đường chéo cắt qua viền dưới y = V tại x = x1 -> D_kem1 = sqrt(x1^2 + V^2)
-  // Nếu W > L: đường chéo cắt qua viền trái x = V tại y = y1 -> D_kem1 = sqrt(V^2 + y1^2)
-  const D_kem1 = round2(L >= W ? Math.hypot(x1, V) : Math.hypot(V, y1));
   const D_kem2 = D_kem1;
   const D_nhan = round2(Math.max(0, D_total - 2 * D_kem1));
+
+  // Tọa độ vạch thước trong Hệ Tọa Độ Phôi Nhân (L_core = L - 2*V, W_core = W - 2*V, gốc (0,0) góc dưới trái phôi nhân)
+  const p1_local_x = round1(x1 - V);
+  const p1_local_y = round1(y1 - V);
+  const p2_local_x = round1(x2 - V);
+  const p2_local_y = round1(y2 - V);
 
   // Vectơ pháp tuyến đơn vị vuông góc đường chéo hướng về bậc trên:
   // n = (-W / D_total, L / D_total)
@@ -436,10 +588,8 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
   const slip30Cm = round1(overlapCm / Math.cos(30 * DEG_TO_RAD));
 
   const pullTapeCornerInstructions = [
-    `Từ góc tường (0,0): Kéo thước dọc cạnh dài L đo ra x1 = ${round1(x1)} cm (giao mép trong viền dưới y = ${V}cm).`,
-    `Từ góc tường (0,0): Kéo thước dọc cạnh ngắn W đo lên y1 = ${round1(y1)} cm (giao mép trong viền trái x = ${V}cm).`,
-    `Từ góc đối diện (L,W): Đo lùi dọc cạnh dài L về L - x2 = ${round1(L - x2)} cm (giao mép trong viền trên y = ${round1(W - V)}cm).`,
-    `Từ góc đối diện (L,W): Đo lùi dọc cạnh ngắn W về W - y2 = ${round1(W - y2)} cm (giao mép trong viền phải x = ${round1(L - V)}cm).`,
+    `Tọa độ đường chéo toàn ô: Nối P1_global = (${round1(x1)}, ${round1(y1)}) cm đến P2_global = (${round1(x2)}, ${round1(y2)}) cm.`,
+    `Tọa độ chấm thước trên phôi nhân (${visibleCoreLengthCm} × ${visibleCoreWidthCm} cm): Nối P1_local = (${p1_local_x}, ${p1_local_y}) cm đến P2_local = (${p2_local_x}, ${p2_local_y}) cm.`,
     `Đoạn cắt viền kem đầu 1: dài D_kem1 = ${round1(D_kem1)} cm | Đoạn cắt nhân đen giữa: D_nhan = ${round1(D_nhan)} cm | Đoạn cắt viền kem đầu 2: D_kem2 = ${round1(D_kem2)} cm.`,
     `Tổng chiều dài đường chéo: D_total = ${round1(D_total)} cm.`,
   ];
@@ -501,12 +651,15 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
         id: 'core_2steps',
         partName: 'Phôi Nhân Đen (Xẻ đôi cho cả Bậc Trên & Bậc Dưới)',
         colorRole: 'core_dark',
+        materialLabel: 'Đá Nhân/Điểm Nhấn (Màu Đen)',
+        thicknessMm: 18,
         quantity: 1,
         blankWidthCm: coreBlankWidth,
         blankLengthCm: coreBlankLength,
         markingInstructions: [
           `Xẻ 1 tấm đá đen hình chữ nhật ${coreBlankLength} × ${coreBlankWidth} cm (đã bù +${round1(expansionDist)}cm dãn nở pháp tuyến n=[${round2(nx)}, ${round2(ny)}]).`,
-          `Đặt thước nối chéo từ mốc (x1 = ${x1} cm, y1 = ${y1} cm) đến (x2 = ${x2} cm, y2 = ${y2} cm).`,
+          `Tọa độ trên toàn ô chiếu nghỉ: Nối P1_global = (${round1(x1)}, ${round1(y1)}) cm đến P2_global = (${round1(x2)}, ${round1(y2)}) cm.`,
+          `Tọa độ chấm thước trên phôi nhân (${visibleCoreLengthCm} × ${visibleCoreWidthCm} cm): Nối P1_local = (${p1_local_x}, ${p1_local_y}) cm đến P2_local = (${p2_local_x}, ${p2_local_y}) cm.`,
           `Cắt đường chéo dài D_nhan = ${round1(D_nhan)} cm để tách thành 2 tam giác nhân!`,
         ],
         edgeFinishing: `1 tam giác mài bóng/líp mòi cạnh chéo (${round1(D_nhan)}cm) làm mũi Bậc Trên; 1 tam giác để thô cạnh chéo đút dưới gầm cổ bậc dưới.`,
@@ -654,6 +807,11 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
     expandedCoreSquareCm,
     wallDivision3Steps: { wallA3Cm, wallB3Cm, slip30Cm },
     cutPieces,
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    },
   };
 }
 
@@ -674,8 +832,24 @@ export function calcCurvedStairTread6Params(params: {
   const { lenFrontAB, lenBackCD, innerSmallAC, outerBigBD, diagAD, camberFCm, nosingCm, overlapCm } = params;
   const A: Point2D = { x: 0, y: 0 };
   const B: Point2D = { x: lenFrontAB, y: 0 };
-  const D: Point2D = intersectTwoCircles(A, diagAD, B, outerBigBD, true);
-  const C: Point2D = intersectTwoCircles(A, innerSmallAC, D, lenBackCD, true);
+  const D: Point2D | null = intersectTwoCircles(A, diagAD, B, outerBigBD, true);
+  const C: Point2D | null = D ? intersectTwoCircles(A, innerSmallAC, D, lenBackCD, true) : null;
+
+  if (!D || !C) {
+    return {
+      vertices2D: { A, B, C: { x: 0, y: 0 }, D: { x: 0, y: 0 } },
+      cutSmallCm: 0,
+      cutBigCm: 0,
+      doubleNestedSlabWidthCm: 0,
+      slabLengthCm: 0,
+      isValid: false,
+      validation: {
+        isValid: false,
+        errors: ['Không thể tạo được tứ giác bậc thang lượn từ 6 số đo đã nhập (Vi phạm bất đẳng thức tam giác)'],
+        warnings: [],
+      },
+    };
+  }
 
   const cutSmallCm = round1(innerSmallAC + nosingCm + overlapCm);
   const cutBigCm = round1(outerBigBD + nosingCm + overlapCm);
@@ -688,6 +862,12 @@ export function calcCurvedStairTread6Params(params: {
     cutBigCm,
     doubleNestedSlabWidthCm,
     slabLengthCm,
+    isValid: true,
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    },
   };
 }
 

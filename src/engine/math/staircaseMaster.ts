@@ -1,4 +1,4 @@
-import type { StoneCutPiece } from '../../types/stone';
+import type { StoneCutPiece, GeometryValidation } from '../../types/stone';
 
 const DEG_TO_RAD = Math.PI / 180;
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -47,6 +47,44 @@ export function calcTwoFlightStairMaster(input: TwoFlightStairInput) {
     landingStepCountP,
     landingMeasuredDiagCm,
   } = input;
+
+  const errors: string[] = [];
+  if (!Number.isFinite(totalHeightYCm) || totalHeightYCm <= 0) errors.push('Tổng chiều cao thang phải > 0');
+  if (!Number.isInteger(totalStepsC) || totalStepsC < 1) errors.push('Tổng số bậc thang phải là số nguyên >= 1');
+  if (!Number.isInteger(v1StepCount) || v1StepCount < 1) errors.push('Số bậc Vế 1 phải >= 1');
+  if (!Number.isInteger(v2StepCount) || v2StepCount < 1) errors.push('Số bậc Vế 2 phải >= 1');
+  if (v1RawConcreteLengthCm <= v1RiserGapOffsetCm) errors.push('Chiều dài đo thô Vế 1 phải lớn hơn khoảng hở cổ bậc c1');
+  if (v2RawConcreteLengthCm <= v2RiserGapOffsetCm) errors.push('Chiều dài đo thô Vế 2 phải lớn hơn khoảng hở cổ bậc c2');
+
+  const validation: GeometryValidation = {
+    isValid: errors.length === 0,
+    errors,
+    warnings: [],
+  };
+
+  if (!validation.isValid) {
+    return {
+      stepRiseHCm: 0,
+      riserStoneCutHeightCm: 0,
+      v1NetTotalRunCm: 0,
+      v1StepRunCm: 0,
+      v1CutWidthCm: 0,
+      v1TapeMarksFromConcreteCm: [],
+      v2NetTotalRunCm: 0,
+      v2StepRunCm: 0,
+      v2CutWidthCm: 0,
+      v2TapeMarksFromConcreteCm: [],
+      blondelV1Cm: 0,
+      blondelV2Cm: 0,
+      slopeV1Deg: 0,
+      slopeV2Deg: 0,
+      landingAngleDeg: 90,
+      landingSkewOffsetCm: 0,
+      landingStepCountP,
+      cutPieces: [] as StoneCutPiece[],
+      validation,
+    };
+  }
 
   // 1. Tính Cao Độ (Tổng Cốt) & Khổ Cắt Đá Cổ Bậc
   const stepRiseHCm = round2(totalHeightYCm / Math.max(1, totalStepsC));
@@ -150,6 +188,7 @@ export function calcTwoFlightStairMaster(input: TwoFlightStairInput) {
     landingSkewOffsetCm,
     landingStepCountP,
     cutPieces,
+    validation,
   };
 }
 
@@ -176,6 +215,32 @@ export function calcSpiralStaircaseMaster(params: {
     nosingFCm,
     overlapGCm,
   } = params;
+
+  const errors: string[] = [];
+  if (!Number.isFinite(totalHeightHCm) || totalHeightHCm <= 0) errors.push('Chiều cao thang phải > 0');
+  if (outerDiameterD1Cm <= innerDiameterD2Cm) errors.push('Đường kính ngoài D1 phải lớn hơn đường kính trụ trong D2');
+  if (!Number.isInteger(stepCountC) || stepCountC < 1) errors.push('Số bậc phải là số nguyên >= 1');
+
+  const validation: GeometryValidation = {
+    isValid: errors.length === 0,
+    errors,
+    warnings: [],
+  };
+
+  if (!validation.isValid) {
+    return {
+      stepLengthHCm: 0,
+      stepAngleAlphaDeg: 0,
+      stepRiseCm: 0,
+      riserCutHeightCm: 0,
+      chordW1NetCm: 0,
+      blankStageWidthW2Cm: 0,
+      centerWalkDepthCm: 0,
+      innerSmallWidthCm: 0,
+      cutPieces: [] as StoneCutPiece[],
+      validation,
+    };
+  }
 
   const rOuter = outerDiameterD1Cm / 2;
   const rInner = innerDiameterD2Cm / 2;
@@ -225,5 +290,6 @@ export function calcSpiralStaircaseMaster(params: {
     centerWalkDepthCm,
     innerSmallWidthCm,
     cutPieces,
+    validation,
   };
 }

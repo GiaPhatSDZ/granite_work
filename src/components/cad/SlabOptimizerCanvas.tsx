@@ -67,7 +67,7 @@ export const SlabOptimizerCanvas: React.FC<Props> = ({
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `TẤM ĐÁ NGUYÊN: ${slabL} × ${slabW} cm (Dày ${slab.thicknessMm}mm)`,
+      `TẤM ĐÁ NGUYÊN: ${slabL} × ${slabW} cm (Dày ${slab.thicknessMm}mm)${plan.materialGroupLabel ? ` — [${plan.materialGroupLabel}]` : ''}`,
       ox + drawW / 2,
       oy - 12
     );
@@ -214,7 +214,7 @@ export const SlabOptimizerCanvas: React.FC<Props> = ({
           <div className="flex items-center gap-1.5 text-amber-400 font-bold text-sm">
             <Layers className="w-4 h-4" />
             <span>
-              Tấm {currentSlabIndex} / {totalSlabs}
+              Tấm {currentSlabIndex} / {totalSlabs} {plan.materialGroupLabel ? `— ${plan.materialGroupLabel}` : ''}
             </span>
           </div>
 

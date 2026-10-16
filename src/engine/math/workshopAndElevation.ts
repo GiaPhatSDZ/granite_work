@@ -1,5 +1,5 @@
 // src/engine/math/workshopAndElevation.ts
-import type { StoneCutPiece, StoneMaterial } from '../../types/stone';
+import type { StoneCutPiece, StoneMaterial, GeometryValidation } from '../../types/stone';
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -49,12 +49,16 @@ export interface StairElevationResult {
   riserCutHeightCm: number;
   cumulativeElevationsCm: number[];
   riserPiece: StoneCutPiece;
+  cutPieces: StoneCutPiece[];
   idealRiseCm: number;
   landingFinishElevationCm: number;
   discrepancyCm: number;
   mortarCalibrationTable: MortarCalibrationRow[];
   laserBenchmarkLine100Cm: LaserBenchmarkRow[];
   transitionRiserPlan: TransitionRiserPlan;
+  validation: GeometryValidation;
+  flight1Plan?: { riseCm: number; riserCutCm: number; count: number };
+  flight2Plan?: { riseCm: number; riserCutCm: number; count: number };
 }
 
 export function calcStairElevationAndRiserSection(params: StairElevationParams): StairElevationResult {
@@ -74,52 +78,105 @@ export function calcStairElevationAndRiserSection(params: StairElevationParams):
 
   const validSteps = Math.max(1, stepCount);
   const landingFinishThick = landingFinishThickCm ?? 3.0;
-
-  // 1. Cốt hoàn thiện chiếu nghỉ đích H_landing_finish
-  const landingFinishElevationCm = round2(
-    landingRawElevationCm !== undefined
-      ? landingRawElevationCm + landingFinishThick
-      : totalFloorHeightCm
-  );
-
-  // Vị trí bậc chiếu nghỉ linh hoạt: nếu người dùng chỉ định landingStepNumber (VD: bậc 9, 11, 13) thì dùng số đó
-  const targetLandingStep = landingStepNumber ?? (landingRawElevationCm !== undefined ? 11 : validSteps);
-  const nStepsBelow = Math.max(1, targetLandingStep - 1);
-
-  // 2. Chiều cao bậc lý tưởng chia đều: h_ideal = H_landing_finish / targetLandingStep
-  const idealRiseCm = round2(
-    landingRawElevationCm !== undefined
-      ? landingFinishElevationCm / targetLandingStep
-      : totalFloorHeightCm / validSteps
-  );
-  const finishedStepRiseCm = idealRiseCm;
-
-  // 3. Chiều cao thực cắt chuẩn của đá Cổ bậc
   const rabbetOffsetCm = riserInstallMethod === 'rabbet_joint' ? 0.5 : 0;
-  const riserCutHeightCm = round1(
-    riserInstallMethod === 'under_tread'
-      ? idealRiseCm - treadThicknessCm
-      : riserInstallMethod === 'rabbet_joint'
-      ? idealRiseCm - treadThicknessCm + 0.5
-      : idealRiseCm
-  );
 
-  // 4. Phát hiện sai số / chênh lệch hụt cốt (bẫy hụt 4cm)
-  // ΔH = H_landing_finish - (H_raw_prior + t_tread + h_ideal)
+  // Hàm tính khổ cắt cổ bậc theo phương pháp thi công
+  const calcRiserCut = (riseCm: number): number => {
+    return round1(
+      riserInstallMethod === 'under_tread'
+        ? riseCm - treadThicknessCm
+        : riserInstallMethod === 'rabbet_joint'
+        ? riseCm - treadThicknessCm + 0.5
+        : riseCm
+    );
+  };
+
+  // Vị trí bậc chiếu nghỉ k (VD: 11)
+  const targetLandingStep = landingStepNumber ?? (landingRawElevationCm !== undefined ? 11 : validSteps);
+  const k = Math.min(validSteps, Math.max(1, targetLandingStep));
+  const nStepsBelow = Math.max(1, k - 1);
+  const nStepsAbove = Math.max(0, validSteps - k);
+
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  let idealRiseCm: number;
+  let landingFinishElevationCm: number;
+  let flight1RiseCm: number;
+  let flight1RiserCut: number;
+  let flight2RiseCm: number = 0;
+  let flight2RiserCut: number = 0;
+
+  if (landingRawElevationCm !== undefined) {
+    // 1. Cốt hoàn thiện chiếu nghỉ đích H1 = landingRawElevationCm + landingFinishThick
+    landingFinishElevationCm = round2(landingRawElevationCm + landingFinishThick);
+
+    // Đoạn 1 (Từ nền lên chiếu nghỉ: k bậc): H1 = landingFinishElevationCm
+    flight1RiseCm = round2(landingFinishElevationCm / k);
+    flight1RiserCut = calcRiserCut(flight1RiseCm);
+
+    // Đoạn 2 (Từ chiếu nghỉ lên sàn trên: validSteps - k bậc)
+    if (nStepsAbove > 0) {
+      const H2 = round2(totalFloorHeightCm - landingFinishElevationCm);
+      flight2RiseCm = round2(H2 / nStepsAbove);
+      flight2RiserCut = calcRiserCut(flight2RiseCm);
+    } else {
+      flight2RiseCm = flight1RiseCm;
+      flight2RiserCut = flight1RiserCut;
+    }
+    idealRiseCm = flight1RiseCm;
+  } else {
+    landingFinishElevationCm = totalFloorHeightCm;
+    idealRiseCm = round2(totalFloorHeightCm / validSteps);
+    flight1RiseCm = idealRiseCm;
+    flight1RiserCut = calcRiserCut(flight1RiseCm);
+    flight2RiseCm = idealRiseCm;
+    flight2RiserCut = flight1RiserCut;
+  }
+
+  const finishedStepRiseCm = idealRiseCm;
+  const riserCutHeightCm = flight1RiserCut;
+
+  // 4. Phát hiện sai số / chênh lệch hụt cốt tại bậc áp sát chiếu nghỉ
   let discrepancyCm = 0;
   const hasRawHeights = !!(existingRawStepHeights && existingRawStepHeights.length > 0);
   const priorRawHeight = priorStepRawElevationCm ?? (hasRawHeights ? existingRawStepHeights![existingRawStepHeights!.length - 1] : undefined);
 
   if (priorRawHeight !== undefined && landingRawElevationCm !== undefined) {
-    discrepancyCm = round1(landingFinishElevationCm - (priorRawHeight + treadThicknessCm + idealRiseCm));
+    discrepancyCm = round1(landingFinishElevationCm - (priorRawHeight + treadThicknessCm + flight1RiseCm));
+  }
+
+  const landingAdjacentRiserHeightCm = round1(
+    discrepancyCm !== 0
+      ? flight1RiserCut + discrepancyCm
+      : flight1RiserCut
+  );
+
+  // Kiểm tra an toàn kỹ thuật (Lỗi 3)
+  if (landingRawElevationCm !== undefined && nStepsAbove > 0) {
+    if (Math.abs(flight1RiseCm - flight2RiseCm) > 2.5) {
+      errors.push(
+        `Cốt chiếu nghỉ khóa hiện tại làm cổ bậc bị lùn/chênh bước chân quá giới hạn an toàn, cần đục hạ hoặc đắp bù bê tông thô trước khi cắt đá!`
+      );
+    }
+  }
+
+  if (
+    flight1RiserCut < 3.0 ||
+    (nStepsAbove > 0 && flight2RiserCut < 3.0) ||
+    (discrepancyCm !== 0 && landingAdjacentRiserHeightCm < 3.0)
+  ) {
+    errors.push(
+      `Khổ đá cổ bậc (${Math.min(flight1RiserCut, flight2RiserCut, landingAdjacentRiserHeightCm)}cm) quá lùn (< 3.0cm), không thể thi công hoặc gây nguy cơ nứt gãy đá!`
+    );
   }
 
   // 5. Bảng cân vữa lót khô (mortarCalibrationTable)
   const mortarCalibrationTable: MortarCalibrationRow[] = [];
-  for (let i = 1; i <= targetLandingStep; i++) {
-    const finishElevationCm = round1(i * idealRiseCm);
+  for (let i = 1; i <= k; i++) {
+    const finishElevationCm = round1(i * flight1RiseCm);
     let rawElevationCm: number;
-    if (i === targetLandingStep && landingRawElevationCm !== undefined) {
+    if (i === k && landingRawElevationCm !== undefined) {
       rawElevationCm = landingRawElevationCm;
     } else if (i === nStepsBelow && priorRawHeight !== undefined) {
       rawElevationCm = priorRawHeight;
@@ -129,10 +186,12 @@ export function calcStairElevationAndRiserSection(params: StairElevationParams):
       rawElevationCm = round1(finishElevationCm - treadThicknessCm - 1.0);
     }
 
-    const mortarThickCm = round1(finishElevationCm - rawElevationCm - (i === targetLandingStep ? landingFinishThick - 1.0 : treadThicknessCm));
+    const mortarThickCm = round1(
+      finishElevationCm - rawElevationCm - (i === k ? landingFinishThick - 1.0 : treadThicknessCm)
+    );
 
     let actionNote: string;
-    if (i === targetLandingStep) {
+    if (i === k) {
       actionNote = `★ Chiếu nghỉ bậc ${i}: Cốt thô ${rawElevationCm}cm → Hoàn thiện ${finishElevationCm}cm`;
     } else if (mortarThickCm < 0.5) {
       actionNote = `⚠ Đục bớt bê tông (Dương cốt ${mortarThickCm}cm)`;
@@ -151,10 +210,10 @@ export function calcStairElevationAndRiserSection(params: StairElevationParams):
     });
   }
 
-  // 6. Bảng tia laser tham chiếu +1.00m (laserBenchmarkLine100Cm)
+  // 6. Bảng tia laser tham chiếu +1.00m
   const laserBenchmarkLine100Cm: LaserBenchmarkRow[] = [];
   for (let i = 1; i <= nStepsBelow; i++) {
-    const finishElevationCm = round1(i * idealRiseCm);
+    const finishElevationCm = round1(i * flight1RiseCm);
     laserBenchmarkLine100Cm.push({
       stepIndex: i,
       dropFromLaserCm: round1(100.0 - finishElevationCm),
@@ -162,85 +221,130 @@ export function calcStairElevationAndRiserSection(params: StairElevationParams):
   }
 
   // 7. Phương án cổ chuyển tiếp (transitionRiserPlan)
-  const step1RiserHeightCm = riserCutHeightCm;
-  const typicalRiserHeightCm = riserCutHeightCm;
-  const landingAdjacentRiserHeightCm = round1(
+  const transitionNote =
     discrepancyCm !== 0
-      ? typicalRiserHeightCm + discrepancyCm
-      : typicalRiserHeightCm
-  );
-
-  const transitionNote = discrepancyCm !== 0
-    ? `Cổ bậc ${nStepsBelow} (áp sát chiếu nghỉ) tự động điều chỉnh ${discrepancyCm > 0 ? '+' : ''}${discrepancyCm} cm (cắt cao ${landingAdjacentRiserHeightCm} cm) để ôm sát cốt sàn chiếu nghỉ, khử triệt để bẫy hụt 4cm.`
-    : `Tất cả các cổ bậc cắt đồng bộ chuẩn ${typicalRiserHeightCm} cm.`;
+      ? `Cổ bậc ${nStepsBelow} (áp sát chiếu nghỉ) điều chỉnh ${discrepancyCm > 0 ? '+' : ''}${discrepancyCm} cm (cắt cao ${landingAdjacentRiserHeightCm} cm) để ôm sát cốt sàn chiếu nghỉ.`
+      : landingRawElevationCm !== undefined && nStepsAbove > 0
+      ? `Vế 1 (${k} bậc) cổ cắt ${flight1RiserCut} cm; Vế 2 (${nStepsAbove} bậc) cổ cắt ${flight2RiserCut} cm.`
+      : `Tất cả các cổ bậc cắt đồng bộ chuẩn ${flight1RiserCut} cm.`;
 
   const transitionRiserPlan: TransitionRiserPlan = {
-    step1RiserHeightCm,
-    typicalRiserHeightCm,
+    step1RiserHeightCm: flight1RiserCut,
+    typicalRiserHeightCm: flight1RiserCut,
     landingAdjacentRiserHeightCm,
     method: riserInstallMethod,
     rabbetOffsetCm,
     note: transitionNote,
   };
 
-  // 8. Danh sách cao độ tích lũy hoàn thiện từng bậc từ mặt nền 0.0
+  // 8. Cumulative elevations
   const cumulativeElevationsCm: number[] = [];
-  for (let i = 1; i <= nStepsBelow; i++) {
-    cumulativeElevationsCm.push(round1(i * idealRiseCm));
+  for (let i = 1; i <= k; i++) {
+    cumulativeElevationsCm.push(round1(i * flight1RiseCm));
   }
-  if (landingRawElevationCm !== undefined) {
-    cumulativeElevationsCm.push(round1(landingFinishElevationCm));
+  if (landingRawElevationCm !== undefined && nStepsAbove > 0) {
+    for (let j = 1; j <= nStepsAbove; j++) {
+      cumulativeElevationsCm.push(round1(landingFinishElevationCm + j * flight2RiseCm));
+    }
   }
 
-  // 9. Phôi đá cổ bậc đứng
-  const riserPiece: StoneCutPiece = {
-    id: 'riser_standard_vertical',
-    partName: `Phôi Đá Cổ Bậc Đứng (${
-      riserInstallMethod === 'under_tread'
-        ? 'Đặt dưới mặt bậc trên'
-        : riserInstallMethod === 'rabbet_joint'
-        ? 'Ngàm âm dương 5mm gầm mặt bậc'
-        : 'Chạy suốt chiều cao bậc'
-    })`,
-    colorRole: 'riser',
-    quantity: validSteps,
-    blankWidthCm: riserCutHeightCm,
-    blankLengthCm: stairWidthCm,
-    markingInstructions: [
-      `Mỗi bậc cao hoàn thiện lý tưởng = ${idealRiseCm} cm (${
-        landingRawElevationCm !== undefined
-          ? `Khóa theo chiếu nghỉ ${landingFinishElevationCm} cm ÷ ${nStepsBelow + 1} bậc`
-          : `Tổng cao ${totalFloorHeightCm} cm ÷ ${validSteps} bậc`
-      }).`,
-      riserInstallMethod === 'under_tread'
-        ? `Trừ độ dày đá mặt bậc (${treadThicknessCm} cm) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`
-        : riserInstallMethod === 'rabbet_joint'
-        ? `Phay rãnh âm 5mm ở gầm mặt bậc trên → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm (+0.5cm ngậm rãnh).`
-        : `Kiểu cổ chạy suốt (mặt bậc kịch vào lưng cổ) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`,
-    ],
-    edgeFinishing:
-      riserInstallMethod === 'rabbet_joint'
-        ? `Đá cổ dày ${riserThicknessCm} cm; cạnh đỉnh phay vát nhẹ sập rãnh âm 5mm mặt bậc trên, cạnh chân phẳng ngồi lên gối mặt bậc dưới.`
-        : `Đá cổ dày ${riserThicknessCm} cm; cạnh trên dưới cắt thẳng phẳng để ngồi lên phần gối của mặt bậc dưới.`,
-  };
+  // 9. Danh sách phôi cổ bậc thực tế (BẮT BUỘC TÁCH RIÊNG THEO ĐOẠN - Lỗi 3)
+  const cutPieces: StoneCutPiece[] = [];
+  const hasTransitionDiff = discrepancyCm !== 0 && landingAdjacentRiserHeightCm !== flight1RiserCut;
 
-  if (discrepancyCm !== 0) {
-    riserPiece.markingInstructions.push(
-      `Phát hiện sai số cốt thô ΔH = ${discrepancyCm > 0 ? '+' : ''}${discrepancyCm} cm tại bậc ${nStepsBelow}. Cổ bậc ${nStepsBelow} áp sát chiếu nghỉ cắt riêng ${landingAdjacentRiserHeightCm} cm để ôm khít sàn chiếu nghỉ.`
-    );
+  if (landingRawElevationCm !== undefined && nStepsAbove > 0) {
+    // Vế 1 (Dưới chiếu nghỉ)
+    const flight1Count = hasTransitionDiff ? Math.max(1, k - 1) : k;
+    cutPieces.push({
+      id: 'riser_flight_1',
+      partName: `Cổ Bậc Vế 1 (Dưới chiếu nghỉ — ${flight1Count} bậc)`,
+      colorRole: 'riser',
+      materialLabel: 'Đá Cổ Bậc',
+      thicknessMm: riserThicknessCm * 10,
+      quantity: flight1Count,
+      blankWidthCm: flight1RiserCut,
+      blankLengthCm: stairWidthCm,
+      markingInstructions: [
+        `Khổ cao cổ Vế 1 = ${flight1RiserCut} cm (Cao hoàn thiện h1 = ${flight1RiseCm} cm trừ đá mặt ${treadThicknessCm} cm).`,
+        `Số lượng: ${flight1Count} tấm × dài ${stairWidthCm} cm.`,
+      ],
+      edgeFinishing: 'Cắt thẳng phẳng cạnh trên dưới, giáp mí gối mặt bậc.',
+    });
+
+    // Cổ chuyển tiếp nếu có sai lệch
+    if (hasTransitionDiff) {
+      cutPieces.push({
+        id: 'riser_transition_landing',
+        partName: `Cổ Bậc Chuyển Tiếp Bậc ${nStepsBelow} (Áp sát chiếu nghỉ)`,
+        colorRole: 'riser',
+        materialLabel: 'Đá Cổ Bậc',
+        thicknessMm: riserThicknessCm * 10,
+        quantity: 1,
+        blankWidthCm: landingAdjacentRiserHeightCm,
+        blankLengthCm: stairWidthCm,
+        markingInstructions: [
+          `Cắt riêng 1 tấm cổ bậc ${nStepsBelow} cao = ${landingAdjacentRiserHeightCm} cm (bù sai lệch cốt thô ΔH = ${discrepancyCm}cm).`,
+        ],
+        edgeFinishing: 'Cắt chính xác theo cốt rà máy laser tại chân chiếu nghỉ.',
+      });
+    }
+
+    // Vế 2 (Trên chiếu nghỉ)
+    cutPieces.push({
+      id: 'riser_flight_2',
+      partName: `Cổ Bậc Vế 2 (Trên chiếu nghỉ — ${nStepsAbove} bậc)`,
+      colorRole: 'riser',
+      materialLabel: 'Đá Cổ Bậc',
+      thicknessMm: riserThicknessCm * 10,
+      quantity: nStepsAbove,
+      blankWidthCm: flight2RiserCut,
+      blankLengthCm: stairWidthCm,
+      markingInstructions: [
+        `Khổ cao cổ Vế 2 = ${flight2RiserCut} cm (Cao hoàn thiện h2 = ${flight2RiseCm} cm trừ đá mặt ${treadThicknessCm} cm).`,
+        `Số lượng: ${nStepsAbove} tấm × dài ${stairWidthCm} cm.`,
+      ],
+      edgeFinishing: 'Cắt thẳng phẳng cạnh trên dưới, giáp mí gối mặt bậc.',
+    });
+  } else {
+    // Không khóa chiếu nghỉ hoặc thang 1 vế đồng bộ
+    cutPieces.push({
+      id: 'riser_standard_vertical',
+      partName: `Phôi Đá Cổ Bậc Đứng (${validSteps} bậc đồng bộ)`,
+      colorRole: 'riser',
+      materialLabel: 'Đá Cổ Bậc',
+      thicknessMm: riserThicknessCm * 10,
+      quantity: validSteps,
+      blankWidthCm: flight1RiserCut,
+      blankLengthCm: stairWidthCm,
+      markingInstructions: [
+        `Mỗi bậc cao hoàn thiện = ${flight1RiseCm} cm (Tổng cao ${totalFloorHeightCm} cm ÷ ${validSteps} bậc).`,
+        `Chiều cao cắt đá cổ bậc = ${flight1RiserCut} cm (đã trừ đá mặt ${treadThicknessCm} cm).`,
+      ],
+      edgeFinishing: 'Cắt thẳng phẳng cạnh trên dưới, giáp mí gối mặt bậc.',
+    });
   }
+
+  const riserPiece = cutPieces[0];
 
   return {
     finishedStepRiseCm,
     riserCutHeightCm,
     cumulativeElevationsCm,
     riserPiece,
+    cutPieces,
     idealRiseCm,
     landingFinishElevationCm,
     discrepancyCm,
     mortarCalibrationTable,
     laserBenchmarkLine100Cm,
     transitionRiserPlan,
+    validation: {
+      isValid: errors.length === 0,
+      errors,
+      warnings,
+    },
+    flight1Plan: { riseCm: flight1RiseCm, riserCutCm: flight1RiserCut, count: k },
+    flight2Plan: nStepsAbove > 0 ? { riseCm: flight2RiseCm, riserCutCm: flight2RiserCut, count: nStepsAbove } : undefined,
   };
 }
 
@@ -333,6 +437,8 @@ export function checkKitchenCutoutSafety(params: {
 
   return {
     eachRailWidthCm,
+    frontRimCm: eachRailWidthCm,
+    backRimCm: eachRailWidthCm,
     minSafeRailCm,
     minDistanceToSeamCm,
     pilotDrillDiameterMm,

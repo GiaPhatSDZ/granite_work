@@ -68,3 +68,46 @@ export async function addWorkItem(item: Omit<WorkItemRecord, 'id' | 'createdAt' 
   });
   return id as number;
 }
+
+export async function deleteWorkItem(id: number): Promise<void> {
+  await db.workItems.delete(id);
+}
+
+export async function deleteProject(projectId: number): Promise<void> {
+  await db.workItems.where('projectId').equals(projectId).delete();
+  await db.projects.delete(projectId);
+}
+
+export async function exportProjectData(projectId: number): Promise<string> {
+  const bundle = await getProjectWithItems(projectId);
+  if (!bundle) throw new Error('Không tìm thấy dự án!');
+  return JSON.stringify(bundle, null, 2);
+}
+
+export async function importProjectData(jsonStr: string): Promise<number> {
+  const parsed = JSON.parse(jsonStr);
+  if (!parsed.project || !parsed.project.name) {
+    throw new Error('Dữ liệu JSON không đúng định dạng hồ sơ Thợ Đá CAD Pro');
+  }
+  const now = Date.now();
+  const { id: _oldId, ...projData } = parsed.project;
+  const newProjId = (await db.projects.add({
+    ...projData,
+    name: `${projData.name} (Khôi phục)`,
+    createdAt: now,
+    updatedAt: now,
+  })) as number;
+
+  if (Array.isArray(parsed.items)) {
+    for (const item of parsed.items) {
+      const { id: _oldItemId, projectId: _oldPId, ...itemData } = item;
+      await db.workItems.add({
+        ...itemData,
+        projectId: newProjId,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  }
+  return newProjId;
+}

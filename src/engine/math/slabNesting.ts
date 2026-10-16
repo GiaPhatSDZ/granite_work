@@ -322,9 +322,58 @@ function createSingleSlabPlan(
   };
 }
 
+export function getMaterialGroupLabel(colorRole: string, thicknessMm = 18): string {
+  const colorMap: Record<string, string> = {
+    primary_light: 'Đá Chính Màu Sáng (Kem/Trắng)',
+    core_dark: 'Đá Nhân/Điểm Nhấn Màu Đen',
+    accent_mid: 'Đá Vàng/Hoa Văn',
+    riser: 'Đá Cổ Bậc Đứng',
+  };
+  const label = colorMap[colorRole] ?? colorRole;
+  return `${label} (${thicknessMm}mm)`;
+}
+
+function optimizeSingleGroup(
+  pieces: StoneCutPiece[],
+  slabSpec: SlabSpec,
+  groupLabel: string
+): MultiSlabNestingResult {
+  // Chiến lược 1: Ưu tiên diện tích lớn xếp trước (AREA)
+  const byArea = [...pieces].sort(
+    (a, b) => b.blankLengthCm * b.blankWidthCm - a.blankLengthCm * a.blankWidthCm
+  );
+  const planArea = packShelves(byArea, slabSpec, `Chiến lược 1 (${groupLabel}): Diện tích lớn xếp trước`);
+
+  // Chiến lược 2: Ưu tiên chiều dài dài nhất xếp trước (LONG)
+  const byLong = [...pieces].sort(
+    (a, b) => Math.max(b.blankLengthCm, b.blankWidthCm) - Math.max(a.blankLengthCm, a.blankWidthCm)
+  );
+  const planLong = packShelves(byLong, slabSpec, `Chiến lược 2 (${groupLabel}): Phôi dài xếp trước`);
+
+  // Chiến lược 3: Ưu tiên khổ rộng lớn xếp trước (WIDTH)
+  const byWidth = [...pieces].sort(
+    (a, b) => Math.min(b.blankLengthCm, b.blankWidthCm) - Math.min(a.blankLengthCm, a.blankWidthCm)
+  );
+  const planWidth = packShelves(byWidth, slabSpec, `Chiến lược 3 (${groupLabel}): Khổ rộng xếp trước`);
+
+  const candidates = [planArea, planLong, planWidth];
+
+  candidates.sort((a, b) => {
+    if (a.isFeasible !== b.isFeasible) return a.isFeasible ? -1 : 1;
+    if (a.slabs.length !== b.slabs.length) return a.slabs.length - b.slabs.length;
+    return a.overallWastePercentage - b.overallWastePercentage;
+  });
+
+  const best = candidates[0];
+  best.slabs.forEach((s) => {
+    s.materialGroupLabel = groupLabel;
+  });
+  return best;
+}
+
 /**
  * Tối ưu hóa xếp phôi đa chiến lược (Multi-Strategy Slab Nesting Optimizer)
- * Thử nghiệm 3 chiến lược sắp xếp và chọn ra phương án tiêu hao ít đá nhất
+ * BẮT BUỘC: Nhóm phôi theo màu đá và độ dày trước khi xếp — KHÔNG gom đá khác màu lên cùng 1 tấm slab!
  */
 export function optimizeSlabLayout(
   pieces: StoneCutPiece[],
@@ -343,32 +392,56 @@ export function optimizeSlabLayout(
     };
   }
 
-  // Chiến lược 1: Ưu tiên diện tích lớn xếp trước (AREA)
-  const byArea = [...pieces].sort(
-    (a, b) => b.blankLengthCm * b.blankWidthCm - a.blankLengthCm * a.blankWidthCm
-  );
-  const planArea = packShelves(byArea, slabSpec, 'Chiến lược 1: Diện tích lớn xếp trước (Area Descending)');
+  // 1. Phân nhóm độc lập theo colorRole và độ dày thicknessMm (Lỗi 6)
+  const groups: Record<string, StoneCutPiece[]> = {};
+  for (const piece of pieces) {
+    const thick = piece.thicknessMm ?? slabSpec.thicknessMm ?? 18;
+    const key = `${piece.colorRole}_${thick}mm`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(piece);
+  }
 
-  // Chiến lược 2: Ưu tiên chiều dài dài nhất xếp trước (LONG)
-  const byLong = [...pieces].sort(
-    (a, b) => Math.max(b.blankLengthCm, b.blankWidthCm) - Math.max(a.blankLengthCm, a.blankWidthCm)
-  );
-  const planLong = packShelves(byLong, slabSpec, 'Chiến lược 2: Phôi dài xếp trước (Length Descending)');
+  const allSlabs: SingleSlabPlan[] = [];
+  const allUnplaced: StoneCutPiece[] = [];
+  let totalPieceArea = 0;
+  let totalSlabArea = 0;
+  let totalWasteArea = 0;
+  let allFeasible = true;
+  let slabCounter = 1;
 
-  // Chiến lược 3: Ưu tiên khổ rộng lớn xếp trước (WIDTH)
-  const byWidth = [...pieces].sort(
-    (a, b) => Math.min(b.blankLengthCm, b.blankWidthCm) - Math.min(a.blankLengthCm, a.blankWidthCm)
-  );
-  const planWidth = packShelves(byWidth, slabSpec, 'Chiến lược 3: Khổ rộng xếp trước (Width Descending)');
+  for (const groupPieces of Object.values(groups)) {
+    const first = groupPieces[0];
+    const thick = first.thicknessMm ?? slabSpec.thicknessMm ?? 18;
+    const groupLabel = first.materialLabel ?? getMaterialGroupLabel(first.colorRole, thick);
 
-  const candidates = [planArea, planLong, planWidth];
+    const groupResult = optimizeSingleGroup(groupPieces, slabSpec, groupLabel);
 
-  // Xếp hạng: Khả thi > Số tấm ít nhất > Tỉ lệ hao hụt (%) nhỏ nhất
-  candidates.sort((a, b) => {
-    if (a.isFeasible !== b.isFeasible) return a.isFeasible ? -1 : 1;
-    if (a.slabs.length !== b.slabs.length) return a.slabs.length - b.slabs.length;
-    return a.overallWastePercentage - b.overallWastePercentage;
-  });
+    if (!groupResult.isFeasible) allFeasible = false;
+    allUnplaced.push(...groupResult.unplacedPieces);
+    totalPieceArea += groupResult.totalPieceAreaM2;
+    totalSlabArea += groupResult.totalSlabAreaM2;
+    totalWasteArea += groupResult.totalWasteM2;
 
-  return candidates[0];
+    for (const slab of groupResult.slabs) {
+      allSlabs.push({
+        ...slab,
+        slabIndex: slabCounter++,
+        materialGroupLabel: groupLabel,
+      });
+    }
+  }
+
+  const overallWastePct =
+    totalSlabArea > 0 ? Number(((totalWasteArea / totalSlabArea) * 100).toFixed(1)) : 0;
+
+  return {
+    strategyName: `Xếp phôi theo ${Object.keys(groups).length} nhóm vật liệu độc lập`,
+    slabs: allSlabs,
+    unplacedPieces: allUnplaced,
+    totalPieceAreaM2: Number(totalPieceArea.toFixed(3)),
+    totalSlabAreaM2: Number(totalSlabArea.toFixed(3)),
+    totalWasteM2: Number(totalWasteArea.toFixed(3)),
+    overallWastePercentage: overallWastePct,
+    isFeasible: allFeasible,
+  };
 }

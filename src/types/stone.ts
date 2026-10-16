@@ -17,6 +17,12 @@ export interface ProjectDefaultParams {
   bladeKerfMm: number;        // Độ hao hụt đường lưỡi cắt (Mặc định: 2.0 mm)
 }
 
+export interface GeometryValidation {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
 /**
  * Chuẩn hóa đầu ra: Mọi bài toán đều xuất ra danh sách Phôi Đá để gửi xưởng hoặc cầm thước vạch mực
  */
@@ -24,6 +30,9 @@ export interface StoneCutPiece {
   id: string;
   partName: string;           // VD: "Nhân đen bậc trên", "Viền kem số 1", "Mặt bậc 2"
   colorRole: 'primary_light' | 'core_dark' | 'accent_mid' | 'riser';
+  materialLabel?: string;     // VD: 'Đá Chính (Màu Sáng/Kem)', 'Đá Nhân/Điểm Nhấn (Màu Đen)', 'Đá Cổ Bậc'
+  thicknessMm?: number;       // VD: 18 hoặc 12
+  grainDirection?: 'length' | 'width' | 'free';
   quantity: number;
   // Khổ phôi đá hình chữ nhật tối thiểu cần xẻ tại xưởng (cm)
   blankWidthCm: number;
@@ -37,12 +46,18 @@ export interface StoneCutPiece {
 }
 
 export type WorkItemCategory =
+  | 'cau_thang_2_ve'
+  | 'can_cot_chieu_nghi'
+  | 'chieu_nghi_nhan_3d'
+  | 'thang_xoan_luon'
   | 'tam_cap_thang_goc'
   | 'tam_cap_tron'
   | 'tam_cap_loi'
+  | 'hoa_van_3d'
+  | 'bep_lavabo'
+  | 'cot_mat_tien'
   | 'mam_xeo_thang_luon'
   | 'day_xuong_ca'
-  | 'chieu_nghi_nhan_3d'
   | 'ban_vach_muc_phoi'
   | 'hoa_van_bep_cot';
 
@@ -118,6 +133,7 @@ export interface SlabRemnant {
 export interface SingleSlabPlan {
   slabIndex: number;
   slabSpec: SlabSpec;
+  materialGroupLabel?: string;
   placedPieces: PlacedSlabPiece[];
   remnants: SlabRemnant[];
   usedAreaM2: number;
@@ -192,6 +208,7 @@ export interface LandingWithCoreResult {
   expandedCoreSquareCm: number;
   wallDivision3Steps: { wallA3Cm: number; wallB3Cm: number; slip30Cm: number };
   cutPieces: StoneCutPiece[];
+  validation?: GeometryValidation;
 }
 
 /**
@@ -243,6 +260,7 @@ export interface TamCapStepsResult {
   flareOffsetCm: number;
   flareAngleDeg?: number;
   elevationBenchmarks: TamCapElevationBenchmark[];
+  validation?: GeometryValidation;
 }
 
 /**
@@ -265,6 +283,7 @@ export interface CircularTamCapResult {
   compassRadiiCm: { R3: number; R2: number; R1: number };
   camberHCm?: number;
   cutPieces: StoneCutPiece[];
+  validation?: GeometryValidation;
 }
 
 

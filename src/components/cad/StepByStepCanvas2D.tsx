@@ -23,7 +23,8 @@ export type Canvas2DMode =
   | 'star_3d_patterns'
   | 'kitchen_corner'
   | 'column_bass'
-  | 'square_column';
+  | 'square_column'
+  | 'round_column';
 
 export interface StepByStepCanvas2DProps {
   mode: Canvas2DMode;
@@ -1013,6 +1014,76 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
         ctx.fillStyle = '#34d399';
         ctx.font = '11px sans-serif';
         ctx.fillText(`Chốt Bass nhô: ${pinProj} mm | Tim rãnh xẻ d = ${slotD} mm`, cx, height - 15);
+        break;
+      }
+
+      case 'round_column': {
+        const rawD = params.rawDiameterCm || 40;
+        const finishD = params.finishedDiameterCm || 46;
+        const segments = params.segmentsCount || 12;
+        const outerW = params.segmentOuterWidthCm || 11.9;
+        const miterAngle = params.miterBevelAngleDeg || 15;
+
+        const maxD = finishD + 10;
+        const sc = Math.min((width - 120) / maxD, (height - 120) / maxD);
+        const rRawPx = (rawD / 2) * sc;
+        const rFinPx = (finishD / 2) * sc;
+
+        // Bê tông trụ tròn thô
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rRawPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Vẽ các múi đứng ốp xung quanh
+        const angleStep = (Math.PI * 2) / segments;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.4)';
+
+        for (let i = 0; i < segments; i++) {
+          const a1 = i * angleStep;
+          const a2 = (i + 1) * angleStep;
+          const p1x = cx + rFinPx * Math.cos(a1);
+          const p1y = cy + rFinPx * Math.sin(a1);
+          const p2x = cx + rFinPx * Math.cos(a2);
+          const p2y = cy + rFinPx * Math.sin(a2);
+
+          const innerR = rFinPx - (1.8 * sc);
+          const p3x = cx + innerR * Math.cos(a2);
+          const p3y = cy + innerR * Math.sin(a2);
+          const p4x = cx + innerR * Math.cos(a1);
+          const p4y = cy + innerR * Math.sin(a1);
+
+          ctx.beginPath();
+          ctx.moveTo(p1x, p1y);
+          ctx.lineTo(p2x, p2y);
+          ctx.lineTo(p3x, p3y);
+          ctx.lineTo(p4x, p4y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Tia phân giác vát mòi
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(cx + innerR * Math.cos(a1), cy + innerR * Math.sin(a1));
+          ctx.lineTo(p1x, p1y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CỘT TRÒN: Bê tông thô Ф${rawD} cm → Hoàn thiện phủ bì Ф${finishD} cm`, cx, 25);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(`${segments} Múi Đứng | Bản rộng ngoài ${outerW} cm | Vát mòi 2 mép ${miterAngle}°`, cx, height - 15);
         break;
       }
 

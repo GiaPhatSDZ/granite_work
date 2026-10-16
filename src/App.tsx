@@ -13,9 +13,29 @@ import {
   Scissors,
   AlertTriangle,
   Sparkles,
+  Trash2,
+  Edit3,
+  Download,
+  Upload,
 } from 'lucide-react';
-import { db, createNewProject, addWorkItem } from './db/stoneDb';
-import type { ProjectRecord, WorkItemRecord, StoneCutPiece, StoneMaterial, SlabSpec, VeinDirection } from './types/stone';
+import {
+  db,
+  createNewProject,
+  addWorkItem,
+  deleteWorkItem,
+  exportProjectData,
+  importProjectData,
+} from './db/stoneDb';
+import type {
+  ProjectRecord,
+  WorkItemRecord,
+  StoneCutPiece,
+  StoneMaterial,
+  SlabSpec,
+  VeinDirection,
+  GeometryValidation,
+  WorkItemCategory,
+} from './types/stone';
 import {
   calcTamCapSteps,
   calcCircularTamCap,
@@ -28,6 +48,7 @@ import {
   calcFishboneCurveSlab,
   calc3DStarPatternAndJig,
   calcSquareColumnCover,
+  calcRoundColumnCover,
   calcKitchenAndColumnBass,
   type Star3DType,
 } from './engine/math/fieldModules';
@@ -55,14 +76,16 @@ export function App() {
   const [newProjectName, setNewProjectName] = useState<string>('');
   const [newProjectAddress, setNewProjectAddress] = useState<string>('');
 
-  // Modal Tổng hợp phiếu xẻ đá toàn công trình
+  // Modal Tổng hợp phiếu xẻ đá toàn công trình & Quản lý hạng mục
   const [showCutListModal, setShowCutListModal] = useState<boolean>(false);
+  const [modalSubTab, setModalSubTab] = useState<'cut_list' | 'work_items'>('cut_list');
   const [currentWorkItems, setCurrentWorkItems] = useState<WorkItemRecord[]>([]);
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
 
   // Điều hướng 5 Phân Hệ Trọng Tâm
   const [activeTab, setActiveTab] = useState<number>(0);
   const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Load danh sách dự án
   const loadProjects = async () => {
@@ -170,26 +193,32 @@ export function App() {
   const [spMasterOverlap, setSpMasterOverlap] = useState<number>(2.0);
 
   const [spAB, setSpAB] = useState<number>(95);
-  const [spCD] = useState<number>(96);
+  const [spCD, setSpCD] = useState<number>(96);
   const [spAC, setSpAC] = useState<number>(15);
   const [spBD, setSpBD] = useState<number>(36);
-  const [spAD] = useState<number>(105);
-  const [spF] = useState<number>(2.5);
+  const [spAD, setSpAD] = useState<number>(105);
+  const [spF, setSpF] = useState<number>(2.5);
   const [fbChord, setFbChord] = useState<number>(150);
-  const [fbOffsets] = useState<number[]>([16, 24, 31, 29, 21, 18]);
+  const [fbOffsets, setFbOffsets] = useState<number[]>([16, 24, 31, 29, 21, 18]);
 
   // --- TAB 2: TRỌN BỘ HOA VĂN SAO 3D RÁP MÀI (5 MẪU) ---
   const [starType, setStarType] = useState<Star3DType>('star_6');
   const [starRadius, setStarRadius] = useState<number>(40);
   const [starThickness] = useState<number>(20);
 
-  // --- TAB 3: ỐP CỘT VUÔNG & MÓC BASS (BỎ CỘT TRÒN) ---
+  // --- TAB 3: ỐP CỘT (VUÔNG & TRÒN) & MÓC BASS ---
+  const [colType, setColType] = useState<'square' | 'round'>('square');
   const [colWidth, setColWidth] = useState<number>(40);
   const [colDepth, setColDepth] = useState<number>(40);
   const [colHeight, setColHeight] = useState<number>(300);
   const [colJointGap, setColJointGap] = useState<number>(35); // mm
   const [colSlotD] = useState<number>(10);       // mm
   const [colIsSintered, setColIsSintered] = useState<boolean>(false);
+  // Cột tròn
+  const [colRoundDiameter, setColRoundDiameter] = useState<number>(40);
+  const [colRoundSegments, setColRoundSegments] = useState<number>(12);
+  const [colRoundJointGap, setColRoundJointGap] = useState<number>(30); // mm
+  const [colRoundThick, setColRoundThick] = useState<number>(18);       // mm
   // Đo góc tường bếp L (60-80-100)
   const [kitDiag, setKitDiag] = useState<number>(101.5);
   const [kitWing, setKitWing] = useState<number>(200);
@@ -210,14 +239,14 @@ export function App() {
   // Lavabo & Khoét Bếp
   const [lavOuterL, setLavOuterL] = useState<number>(80);
   const [lavOuterW, setLavOuterW] = useState<number>(50);
-  const [lavApronH] = useState<number>(15);
-  const [lavBasinL] = useState<number>(50);
-  const [lavBasinW] = useState<number>(35);
+  const [lavApronH, setLavApronH] = useState<number>(15);
+  const [lavBasinL, setLavBasinL] = useState<number>(50);
+  const [lavBasinW, setLavBasinW] = useState<number>(35);
   const [lavDropH, setLavDropH] = useState<number>(10);
   const [cutDepth, setCutDepth] = useState<number>(61);
   const [cutHoleW, setCutHoleW] = useState<number>(48);
   const [cutHoleL, setCutHoleL] = useState<number>(75);
-  const [cutMaterial] = useState<StoneMaterial>('sintered_12mm');
+  const [cutMaterial, setCutMaterial] = useState<StoneMaterial>('sintered_12mm');
 
   // ================= 3. KẾT QUẢ TÍNH TOÁN =================
 
@@ -397,43 +426,46 @@ export function App() {
   );
 
   // 4. Bậc Lượn & Xương Cá
-  const spiralResult = useMemo(
-    () =>
-      calcCurvedStairTread6ParamsSafe({
-        lenFrontAB: spAB,
-        lenBackCD: spCD,
-        innerSmallAC: spAC,
-        outerBigBD: spBD,
-        diagAD: spAD,
-        camberFCm: spF,
-        nosingCm: 2.0,
-        overlapCm: 2.0,
-      }),
-    [spAB, spCD, spAC, spBD, spAD, spF]
-  );
-
-  function calcCurvedStairTread6ParamsSafe(p: any) {
-    try {
-      const res = calcCurvedStairTread6Params(p);
-      return {
-        cutSmallCm: res.cutSmallCm,
-        cutBigCm: res.cutBigCm,
-        slabLengthCm: res.slabLengthCm,
-        doubleNestedSlabWidthCm: res.doubleNestedSlabWidthCm,
-        doubleSlabSavedWidthCm: Math.round(((res.cutSmallCm + res.cutBigCm) * 2 - res.doubleNestedSlabWidthCm) * 10) / 10,
-        cutPieces: [] as StoneCutPiece[],
-      };
-    } catch {
-      return {
-        cutSmallCm: 18,
-        cutBigCm: 40,
-        slabLengthCm: 100,
-        doubleNestedSlabWidthCm: 63,
-        doubleSlabSavedWidthCm: 23,
-        cutPieces: [],
-      };
-    }
-  }
+  const spiralResult = useMemo(() => {
+    const res = calcCurvedStairTread6Params({
+      lenFrontAB: spAB,
+      lenBackCD: spCD,
+      innerSmallAC: spAC,
+      outerBigBD: spBD,
+      diagAD: spAD,
+      camberFCm: spF,
+      nosingCm: 2.0,
+      overlapCm: 2.0,
+    });
+    const doubleSlabSavedWidthCm =
+      res.doubleNestedSlabWidthCm > 0
+        ? Math.round(((res.cutSmallCm + res.cutBigCm) * 2 - res.doubleNestedSlabWidthCm) * 10) / 10
+        : 0;
+    const cutPieces: StoneCutPiece[] = res.isValid
+      ? [
+          {
+            id: 'spiral_tread_nested',
+            partName: 'Phôi đôi bậc thang lượn (2 bậc)',
+            colorRole: 'primary_light',
+            materialLabel: 'Đá Bậc Thang Lượn',
+            thicknessMm: 18,
+            quantity: 1,
+            blankWidthCm: res.doubleNestedSlabWidthCm,
+            blankLengthCm: res.slabLengthCm,
+            markingInstructions: [
+              `Đầu nhỏ AC: ${res.cutSmallCm}cm, Đầu to BD: ${res.cutBigCm}cm, Chiều dài phôi ${res.slabLengthCm}cm.`,
+              `Vạch đường chéo cắt đôi tạo 2 bậc trở đầu, tiết kiệm ${doubleSlabSavedWidthCm}cm đá.`,
+            ],
+            edgeFinishing: 'Mài bóng cạnh mũi cung ngoài, giật gối cổ trong 2.0cm.',
+          },
+        ]
+      : [];
+    return {
+      ...res,
+      doubleSlabSavedWidthCm,
+      cutPieces,
+    };
+  }, [spAB, spCD, spAC, spBD, spAD, spF]);
 
   const fishboneResult = useMemo(
     () =>
@@ -456,7 +488,7 @@ export function App() {
     [starType, starRadius, starThickness]
   );
 
-  // 6. Ốp Cột Vuông
+  // 6. Ốp Cột (Vuông & Tròn)
   const columnResult = useMemo(
     () =>
       calcSquareColumnCover({
@@ -468,6 +500,18 @@ export function App() {
         isSinteredStone: colIsSintered,
       }),
     [colWidth, colDepth, colHeight, colJointGap, colSlotD, colIsSintered]
+  );
+
+  const roundColumnResult = useMemo(
+    () =>
+      calcRoundColumnCover({
+        rawDiameterCm: colRoundDiameter,
+        columnHeightCm: colHeight,
+        segmentsCount: colRoundSegments,
+        jointGapMm: colRoundJointGap,
+        stoneThicknessMm: colRoundThick,
+      }),
+    [colRoundDiameter, colHeight, colRoundSegments, colRoundJointGap, colRoundThick]
   );
 
   const kitchenBassResult = useMemo(
@@ -507,6 +551,22 @@ export function App() {
     [cutDepth, cutHoleW, cutHoleL, cutMaterial]
   );
 
+  // Danh sách phôi cắt tam cấp hợp nhất
+  const activeTamCapCutPieces: StoneCutPiece[] = useMemo(() => {
+    if (tcSubMode === 'circular') {
+      return tcRoundMethod === 'from_riser3'
+        ? circularFromRiser3Result.cutPieces
+        : circularResult.cutPieces;
+    }
+    return tamCapResult.cutPieces;
+  }, [
+    tcSubMode,
+    tcRoundMethod,
+    circularFromRiser3Result.cutPieces,
+    circularResult.cutPieces,
+    tamCapResult.cutPieces,
+  ]);
+
   // Cấu hình tấm đá được chọn
   const currentSlabSpec: SlabSpec = useMemo(() => {
     const foundCalibrated = calibratedSlabs.find((s) => s.id === selectedSlabPresetId);
@@ -529,50 +589,282 @@ export function App() {
 
   const piecesToNest: StoneCutPiece[] = useMemo(() => {
     if (slabSourceFilter === 'landing') return landingResult.cutPieces;
-    if (slabSourceFilter === 'tamcap') return tamCapResult.cutPieces;
-    if (slabSourceFilter === 'spiral') {
-      return [
-        {
-          id: 'spiral_tread_nested',
-          partName: 'Phôi đôi bậc thang lượn (2 bậc)',
-          colorRole: 'primary_light',
-          quantity: 1,
-          blankWidthCm: spiralResult.doubleNestedSlabWidthCm,
-          blankLengthCm: spiralResult.slabLengthCm,
-          markingInstructions: [
-            `Đầu nhỏ AC: ${spiralResult.cutSmallCm}cm, Đầu to BD: ${spiralResult.cutBigCm}cm`,
-          ],
-          edgeFinishing: 'Mài bóng cạnh mũi cung ngoài, giật gối cổ trong',
-        },
-      ];
-    }
+    if (slabSourceFilter === 'tamcap') return activeTamCapCutPieces;
+    if (slabSourceFilter === 'spiral') return spiralResult.cutPieces;
     const allProjPieces: StoneCutPiece[] = [];
     currentWorkItems.forEach((it) => allProjPieces.push(...it.generatedCutList));
     if (allProjPieces.length > 0) return allProjPieces;
     return landingResult.cutPieces;
-  }, [slabSourceFilter, currentWorkItems, landingResult, tamCapResult, spiralResult]);
+  }, [slabSourceFilter, currentWorkItems, landingResult.cutPieces, activeTamCapCutPieces, spiralResult.cutPieces]);
 
   const nestingResult = useMemo(
     () => optimizeSlabLayout(piecesToNest, currentSlabSpec),
     [piecesToNest, currentSlabSpec]
   );
 
+  // Kiểm định hình học thời gian thực của phân hệ hiện tại
+  const activeValidation: GeometryValidation | undefined = useMemo(() => {
+    if (activeTab === 0) {
+      if (tcSubMode === 'circular') {
+        return tcRoundMethod === 'from_riser3'
+          ? circularFromRiser3Result.validation
+          : circularResult.validation;
+      }
+      return tamCapResult.validation;
+    }
+    if (activeTab === 1) {
+      if (stairSubMode === 'two_flight') return (twoFlightResult as any).validation;
+      if (stairSubMode === 'elevation') return elevationResult.validation;
+      if (stairSubMode === 'landing') return landingResult.validation;
+      if (stairSubMode === 'spiral') {
+        if (spiralMode === 'master') return (spiralMasterResult as any).validation;
+        if (spiralMode === 'spiral') return spiralResult.validation;
+      }
+    }
+    return undefined;
+  }, [
+    activeTab,
+    tcSubMode,
+    tcRoundMethod,
+    circularFromRiser3Result.validation,
+    circularResult.validation,
+    tamCapResult.validation,
+    stairSubMode,
+    twoFlightResult,
+    elevationResult.validation,
+    landingResult.validation,
+    spiralMode,
+    spiralMasterResult,
+    spiralResult.validation,
+  ]);
+
   // ================= 4. HELPER HANDLERS =================
-  const handleSaveCurrentItem = async (categoryName: string, cutList: StoneCutPiece[]) => {
+  const handleSaveWorkItem = async (
+    categoryName: string,
+    category: WorkItemCategory,
+    inputMeasurements: Record<string, any>,
+    cutList: StoneCutPiece[],
+    validation?: GeometryValidation
+  ) => {
     if (!selectedProjectId) {
       alert('Vui lòng tạo hoặc chọn một Công Trình trước khi lưu!');
+      return;
+    }
+    if (validation && !validation.isValid) {
+      alert(`Không thể lưu do dữ liệu đo không hợp lệ:\n- ${validation.errors.join('\n- ')}`);
+      return;
+    }
+    if (!cutList || cutList.length === 0) {
+      alert('Danh sách phôi cắt đang trống hoặc bị lỗi.');
       return;
     }
     await addWorkItem({
       projectId: selectedProjectId,
       name: `${categoryName} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
-      category: 'chieu_nghi_nhan_3d',
-      inputMeasurements: { cnLength, cnWidth, cnBorder, cnMode },
+      category,
+      inputMeasurements,
       generatedCutList: cutList,
     });
     const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
     setCurrentWorkItems(items);
     alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
+  };
+
+  const handleRestoreWorkItem = (item: WorkItemRecord) => {
+    const inp = item.inputMeasurements;
+    if (!inp) return;
+    switch (item.category) {
+      case 'tam_cap_thang_goc':
+      case 'tam_cap_loi':
+        setActiveTab(0);
+        if (inp.tcSubMode) setTcSubMode(inp.tcSubMode);
+        if (inp.tcRawRun !== undefined) setTcRawRun(inp.tcRawRun);
+        if (inp.tcStepCount !== undefined) setTcStepCount(inp.tcStepCount);
+        if (inp.tcMortar !== undefined) setTcMortar(inp.tcMortar);
+        if (inp.tcStoneThick !== undefined) setTcStoneThick(inp.tcStoneThick);
+        if (inp.tcNosing !== undefined) setTcNosing(inp.tcNosing);
+        if (inp.tcOverlap !== undefined) setTcOverlap(inp.tcOverlap);
+        if (inp.tcLength !== undefined) setTcLength(inp.tcLength);
+        if (inp.tcMiter !== undefined) setTcMiter(inp.tcMiter);
+        if (inp.tcFlareOffset !== undefined) setTcFlareOffset(inp.tcFlareOffset);
+        break;
+      case 'tam_cap_tron':
+        setActiveTab(0);
+        setTcSubMode('circular');
+        if (inp.tcRoundMethod) setTcRoundMethod(inp.tcRoundMethod);
+        if (inp.tcRiser3L3 !== undefined) setTcRiser3L3(inp.tcRiser3L3);
+        if (inp.tcRiser3L2 !== undefined) setTcRiser3L2(inp.tcRiser3L2);
+        if (inp.tcRiser3L1 !== undefined) setTcRiser3L1(inp.tcRiser3L1);
+        if (inp.tcArchBellyH !== undefined) setTcArchBellyH(inp.tcArchBellyH);
+        if (inp.tcRadiusRaw !== undefined) setTcRadiusRaw(inp.tcRadiusRaw);
+        if (inp.tcRoundRun !== undefined) setTcRoundRun(inp.tcRoundRun);
+        if (inp.tcRoundSegments !== undefined) setTcRoundSegments(inp.tcRoundSegments);
+        break;
+      case 'cau_thang_2_ve':
+        setActiveTab(1);
+        setStairSubMode('two_flight');
+        if (inp.tfTotalHeight !== undefined) setTfTotalHeight(inp.tfTotalHeight);
+        if (inp.tfTotalSteps !== undefined) setTfTotalSteps(inp.tfTotalSteps);
+        if (inp.tfStoneThick !== undefined) setTfStoneThick(inp.tfStoneThick);
+        if (inp.tfNosing !== undefined) setTfNosing(inp.tfNosing);
+        if (inp.tfOverlap !== undefined) setTfOverlap(inp.tfOverlap);
+        if (inp.v1Steps !== undefined) setV1Steps(inp.v1Steps);
+        if (inp.v1RawLen !== undefined) setV1RawLen(inp.v1RawLen);
+        if (inp.v1Gap !== undefined) setV1Gap(inp.v1Gap);
+        if (inp.v1Width !== undefined) setV1Width(inp.v1Width);
+        if (inp.v2Steps !== undefined) setV2Steps(inp.v2Steps);
+        if (inp.v2RawLen !== undefined) setV2RawLen(inp.v2RawLen);
+        if (inp.v2Gap !== undefined) setV2Gap(inp.v2Gap);
+        if (inp.v2Width !== undefined) setV2Width(inp.v2Width);
+        if (inp.tfLandingSteps !== undefined) setTfLandingSteps(inp.tfLandingSteps);
+        if (inp.tfLandingDiag !== undefined) setTfLandingDiag(inp.tfLandingDiag);
+        break;
+      case 'can_cot_chieu_nghi':
+        setActiveTab(1);
+        setStairSubMode('elevation');
+        if (inp.stairTotalHeight !== undefined) setStairTotalHeight(inp.stairTotalHeight);
+        if (inp.stairSteps !== undefined) setStairSteps(inp.stairSteps);
+        if (inp.stairTreadThick !== undefined) setStairTreadThick(inp.stairTreadThick);
+        if (inp.stairRiserMethod) setStairRiserMethod(inp.stairRiserMethod);
+        if (inp.enableLandingLock !== undefined) setEnableLandingLock(inp.enableLandingLock);
+        if (inp.landingStepNumber !== undefined) setLandingStepNumber(inp.landingStepNumber);
+        if (inp.landingRawElev !== undefined) setLandingRawElev(inp.landingRawElev);
+        if (inp.rawPriorHeight !== undefined) setRawPriorHeight(inp.rawPriorHeight);
+        break;
+      case 'chieu_nghi_nhan_3d':
+        setActiveTab(1);
+        setStairSubMode('landing');
+        if (inp.cnLength !== undefined) setCnLength(inp.cnLength);
+        if (inp.cnWidth !== undefined) setCnWidth(inp.cnWidth);
+        if (inp.cnBorder !== undefined) setCnBorder(inp.cnBorder);
+        if (inp.cnMode !== undefined) setCnMode(inp.cnMode);
+        if (inp.cnViewType !== undefined) setCnViewType(inp.cnViewType);
+        break;
+      case 'thang_xoan_luon':
+        setActiveTab(1);
+        setStairSubMode('spiral');
+        setSpiralMode('master');
+        if (inp.spMasterHeight !== undefined) setSpMasterHeight(inp.spMasterHeight);
+        if (inp.spMasterD1 !== undefined) setSpMasterD1(inp.spMasterD1);
+        if (inp.spMasterD2 !== undefined) setSpMasterD2(inp.spMasterD2);
+        if (inp.spMasterSteps !== undefined) setSpMasterSteps(inp.spMasterSteps);
+        if (inp.spMasterAngle !== undefined) setSpMasterAngle(inp.spMasterAngle);
+        if (inp.spMasterStoneZ !== undefined) setSpMasterStoneZ(inp.spMasterStoneZ);
+        if (inp.spMasterNosing !== undefined) setSpMasterNosing(inp.spMasterNosing);
+        if (inp.spMasterOverlap !== undefined) setSpMasterOverlap(inp.spMasterOverlap);
+        break;
+      case 'mam_xeo_thang_luon':
+        setActiveTab(1);
+        setStairSubMode('spiral');
+        setSpiralMode('spiral');
+        if (inp.spAB !== undefined) setSpAB(inp.spAB);
+        if (inp.spCD !== undefined) setSpCD(inp.spCD);
+        if (inp.spAC !== undefined) setSpAC(inp.spAC);
+        if (inp.spBD !== undefined) setSpBD(inp.spBD);
+        if (inp.spAD !== undefined) setSpAD(inp.spAD);
+        if (inp.spF !== undefined) setSpF(inp.spF);
+        break;
+      case 'day_xuong_ca':
+        setActiveTab(1);
+        setStairSubMode('spiral');
+        setSpiralMode('fishbone');
+        if (inp.fbChord !== undefined) setFbChord(inp.fbChord);
+        if (inp.fbOffsets !== undefined) setFbOffsets(inp.fbOffsets);
+        break;
+      case 'hoa_van_3d':
+        setActiveTab(2);
+        if (inp.starType) setStarType(inp.starType);
+        if (inp.starRadius !== undefined) setStarRadius(inp.starRadius);
+        break;
+      case 'cot_mat_tien':
+        setActiveTab(3);
+        if (inp.colType) setColType(inp.colType);
+        if (inp.colWidth !== undefined) setColWidth(inp.colWidth);
+        if (inp.colDepth !== undefined) setColDepth(inp.colDepth);
+        if (inp.colHeight !== undefined) setColHeight(inp.colHeight);
+        if (inp.colJointGap !== undefined) setColJointGap(inp.colJointGap);
+        if (inp.colIsSintered !== undefined) setColIsSintered(inp.colIsSintered);
+        if (inp.colRoundDiameter !== undefined) setColRoundDiameter(inp.colRoundDiameter);
+        if (inp.colRoundSegments !== undefined) setColRoundSegments(inp.colRoundSegments);
+        if (inp.colRoundJointGap !== undefined) setColRoundJointGap(inp.colRoundJointGap);
+        if (inp.colRoundThick !== undefined) setColRoundThick(inp.colRoundThick);
+        break;
+      case 'bep_lavabo':
+        if (inp.tab === 'kitchen_angle') {
+          setActiveTab(3);
+          if (inp.kitDiag !== undefined) setKitDiag(inp.kitDiag);
+          if (inp.kitWing !== undefined) setKitWing(inp.kitWing);
+        } else {
+          setActiveTab(4);
+          if (inp.tab === 'lavabo') {
+            setSlabTabMode('lavabo');
+            if (inp.lavOuterL !== undefined) setLavOuterL(inp.lavOuterL);
+            if (inp.lavOuterW !== undefined) setLavOuterW(inp.lavOuterW);
+            if (inp.lavApronH !== undefined) setLavApronH(inp.lavApronH);
+            if (inp.lavBasinL !== undefined) setLavBasinL(inp.lavBasinL);
+            if (inp.lavBasinW !== undefined) setLavBasinW(inp.lavBasinW);
+            if (inp.lavDropH !== undefined) setLavDropH(inp.lavDropH);
+          } else {
+            setSlabTabMode('cutout');
+            if (inp.cutDepth !== undefined) setCutDepth(inp.cutDepth);
+            if (inp.cutHoleW !== undefined) setCutHoleW(inp.cutHoleW);
+            if (inp.cutHoleL !== undefined) setCutHoleL(inp.cutHoleL);
+            if (inp.cutMaterial) setCutMaterial(inp.cutMaterial);
+          }
+        }
+        break;
+      default:
+        break;
+    }
+    setShowCutListModal(false);
+    alert(`Đã khôi phục số đo cho hạng mục: "${item.name}"!`);
+  };
+
+  const handleDeleteWorkItem = async (itemId?: number) => {
+    if (!itemId) return;
+    if (confirm('Bạn có chắc chắn muốn xóa hạng mục này khỏi hồ sơ công trình?')) {
+      await deleteWorkItem(itemId);
+      if (selectedProjectId) {
+        const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
+        setCurrentWorkItems(items);
+      }
+    }
+  };
+
+  const handleExportJson = async () => {
+    if (!selectedProjectId) return;
+    try {
+      const jsonStr = await exportProjectData(selectedProjectId);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const curProj = projects.find((p) => p.id === selectedProjectId);
+      a.download = `HoSo_${(curProj?.name || 'DuAn').replace(/\s+/g, '_')}_${Date.now()}.json`;
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`Lỗi xuất file: ${err.message}`);
+    }
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const content = ev.target?.result as string;
+        const newId = await importProjectData(content);
+        await loadProjects();
+        setSelectedProjectId(newId);
+        alert('Nhập hồ sơ công trình JSON thành công!');
+      } catch (err: any) {
+        alert(`Lỗi nhập file: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const groupedPieces = useMemo(() => {
@@ -700,8 +992,13 @@ export function App() {
 
           <button
             onClick={exportCanvasWithTicketPng}
-            className="p-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg font-bold transition shadow"
-            title="Xuất Ảnh Bản Vẽ + Phiếu Cắt Gửi Zalo"
+            disabled={activeValidation && !activeValidation.isValid}
+            className={`p-1.5 rounded-lg font-bold transition shadow ${
+              activeValidation && !activeValidation.isValid
+                ? 'bg-slate-800 text-slate-600 cursor-not-allowed'
+                : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+            }`}
+            title={activeValidation && !activeValidation.isValid ? 'Dữ liệu đo không hợp lệ - Không thể xuất ảnh' : 'Xuất Ảnh Bản Vẽ + Phiếu Cắt Gửi Zalo'}
           >
             <Camera className="w-4 h-4" />
           </button>
@@ -709,10 +1006,10 @@ export function App() {
           <button
             onClick={() => setShowCutListModal(true)}
             className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 rounded-lg text-xs font-black transition shadow"
-            title="Phiếu Cắt Toàn Công Trình"
+            title="Phiếu Cắt Toàn Công Trình & Quản Lý Hạng Mục"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Phiếu Xẻ Đá</span>
+            <span className="hidden sm:inline">Hồ Sơ & Phiếu Cắt</span>
           </button>
         </div>
       </header>
@@ -723,7 +1020,7 @@ export function App() {
           { label: '1. Tam Cấp (Thẳng · Tròn · Lơi)', icon: Ruler },
           { label: '2. Cầu Thang & Chiếu Nghỉ', icon: TrendingUp },
           { label: '3. Hoa Văn Sao 3D (5 Mẫu)', icon: Sparkles },
-          { label: '4. Ốp Cột Vuông & Móc Bass', icon: Box },
+          { label: '4. Ốp Cột (Vuông & Tròn)', icon: Box },
           { label: '5. Xếp Phôi Slab & Xưởng', icon: Scissors },
         ].map((tab, idx) => {
           const Icon = tab.icon;
@@ -747,6 +1044,41 @@ export function App() {
 
       {/* ================= NỘI DUNG CHÍNH ================= */}
       <main className="flex-1 max-w-4xl w-full mx-auto p-3 flex flex-col gap-3">
+        {/* Banner Cảnh Báo Lỗi Kiểm Định Hình Học & Bất Đẳng Thức Tam Giác */}
+        {activeValidation && !activeValidation.isValid && (
+          <div className="bg-red-950/90 border-2 border-red-500 rounded-xl p-3.5 text-red-100 flex items-start gap-3 shadow-xl">
+            <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <div className="font-bold text-xs uppercase tracking-wider text-red-300 flex items-center gap-2">
+                <span>CẢNH BÁO KỸ THUẬT: SỐ ĐO KHÔNG HỢP LỆ (LỖI HÌNH HỌC)</span>
+                <span className="bg-red-900 text-red-200 text-[10px] px-1.5 py-0.5 rounded font-mono">Chặn Gia Công</span>
+              </div>
+              <ul className="mt-1.5 list-disc list-inside text-xs text-red-200 space-y-0.5 font-medium">
+                {activeValidation.errors.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-[11px] text-amber-300 font-mono">
+                * Nút Lưu Hồ Sơ Công Trình & Xuất Phiếu Tạm Thời Bị Khóa để ngăn ngừa cắt hỏng đá tại xưởng.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Khuyến Cáo Kỹ Thuật (Warnings) */}
+        {activeValidation && activeValidation.warnings && activeValidation.warnings.length > 0 && (
+          <div className="bg-amber-950/70 border border-amber-500/60 rounded-xl p-3 text-amber-100 flex items-start gap-2.5 shadow-md">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <div className="font-bold text-xs uppercase text-amber-300">Khuyến Cáo Thi Công Thực Chiến:</div>
+              <ul className="mt-1 list-disc list-inside text-xs text-amber-200 space-y-0.5">
+                {activeValidation.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
         {/* ================================================================= */}
         {/* TAB 0: TAM CẤP (Thẳng 45° · Tròn Compa · Lơi Cánh Cung)           */}
         {/* ================================================================= */}
@@ -814,11 +1146,7 @@ export function App() {
                 blankLengthStep2Cm: circularFromRiser3Result.blankLengthStep2Cm,
                 blankLengthStep1Cm: circularFromRiser3Result.blankLengthStep1Cm,
               }}
-              cutPieces={
-                tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
-                  ? circularFromRiser3Result.cutPieces
-                  : tamCapResult.cutPieces
-              }
+              cutPieces={activeTamCapCutPieces}
               canvasRefOut={activeCanvasRef}
             />
 
@@ -1095,17 +1423,56 @@ export function App() {
                   </div>
                 )}
                 <button
-                  onClick={() =>
-                    handleSaveCurrentItem(
-                      tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
-                        ? 'Tam cấp tròn (Đo Cổ 3)'
-                        : 'Tam cấp sảnh',
-                      tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
-                        ? circularFromRiser3Result.cutPieces
-                        : tamCapResult.cutPieces
-                    )
-                  }
-                  className="mt-2 w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                  disabled={activeValidation && !activeValidation.isValid}
+                  onClick={() => {
+                    const cat: WorkItemCategory =
+                      tcSubMode === 'circular'
+                        ? 'tam_cap_tron'
+                        : tcSubMode === 'flared'
+                        ? 'tam_cap_loi'
+                        : 'tam_cap_thang_goc';
+                    const title =
+                      tcSubMode === 'circular'
+                        ? tcRoundMethod === 'from_riser3'
+                          ? 'Tam cấp tròn (Đo Cổ 3)'
+                          : 'Tam cấp tròn (Quay Compa)'
+                        : tcSubMode === 'flared'
+                        ? 'Tam cấp lơi cánh cung'
+                        : 'Tam cấp sảnh thẳng mòi';
+                    const inputs =
+                      tcSubMode === 'circular'
+                        ? {
+                            tcSubMode,
+                            tcRoundMethod,
+                            tcRiser3L3,
+                            tcRiser3L2,
+                            tcRiser3L1,
+                            tcArchBellyH,
+                            tcRadiusRaw,
+                            tcRoundRun,
+                            tcRoundSegments,
+                            tcNosing,
+                            tcOverlap,
+                          }
+                        : {
+                            tcSubMode,
+                            tcRawRun,
+                            tcStepCount,
+                            tcMortar,
+                            tcStoneThick,
+                            tcNosing,
+                            tcOverlap,
+                            tcLength,
+                            tcMiter,
+                            tcFlareOffset,
+                          };
+                    handleSaveWorkItem(title, cat, inputs, activeTamCapCutPieces, activeValidation);
+                  }}
+                  className={`mt-2 w-full py-2 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow ${
+                    activeValidation && !activeValidation.isValid
+                      ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                  }`}
                 >
                   <Plus className="w-4 h-4" /> Lưu Phôi Tam Cấp Vào Dự Án
                 </button>
@@ -1123,12 +1490,12 @@ export function App() {
               ]}
               workshopFabricationSteps={[
                 'Khổ xẻ phôi chữ nhật: Bắt buộc xẻ Rộng = Mặt bậc (28cm) + Lơi mũi (2cm) + Gối cổ (0.5cm) + Độ phình bụng h -> Tránh đền đá do hụt 2 đầu cánh cung!',
-                'Cắt mòi xéo 2 đầu đường ron tam cấp tròn: Lấy cạnh dài ngoài L_ngoài trừ cạnh trong L_trong rồi chia đôi -> Đo thụt vào mỗi đầu vạch chéo về cạnh trong là cắt chuẩn góc 100% không cần thước đo độ!',
+                'Cắt mòi xéo 2 đầu đường ron tam cấp tròn: Lấy cạnh dài ngoài L_ngoài trừ cạnh trong L_trong rồi chia đôi -> Đo thụt vào mỗi đầu vạch chéo về cạnh trong là cắt chuẩn góc theo dung sai thi công ghép mí khít ron mà không cần thước đo độ!',
                 'Tam cấp thẳng chữ U: Chiều dài mũi ngoài = Chiều dài cổ + 2 × Khổ đá xẻ R. Từ góc ngoài đo thụt vào đúng bằng R nối chéo 45° vào lưng trong.',
                 'Mài líp mòi: Dùng lưỡi mài nước vát mòi 45° cạnh mũi và 2 đầu hồi, ghép mộng chỉ ngậm cổ 0.5cm để chống thấm nước.',
               ]}
               proTips={[
-                'Khi thợ hồ xây gạch tam cấp tròn bị méo, chỉ cần lấy chuẩn đường ron trên Cổ bậc 3 rồi phóng thước ke 90° ra ngoài là toàn bộ bậc 2 và bậc 1 tự động tròn đều tăm tắp.',
+                'Khi thợ hồ xây gạch tam cấp tròn bị méo, chỉ cần lấy chuẩn đường ron trên Cổ bậc 3 rồi phóng thước ke 90° ra ngoài là toàn bộ bậc 2 và bậc 1 tự động tròn đều chuẩn xác.',
                 'Luôn xẻ phôi dài hơn dây cung đo ngoài +2cm để trừ hao mạch cắt lưỡi cưa và chỉnh mép đá.',
               ]}
             />
@@ -1430,8 +1797,37 @@ export function App() {
                   </div>
 
                   <button
-                    onClick={() => handleSaveCurrentItem('Cầu thang 2 vế (Mốc 0 trừ c)', twoFlightResult.cutPieces)}
-                    className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 shadow"
+                    disabled={(twoFlightResult as any).validation && !(twoFlightResult as any).validation.isValid}
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        'Cầu thang 2 vế (Mốc 0 trừ c)',
+                        'cau_thang_2_ve',
+                        {
+                          tfTotalHeight,
+                          tfTotalSteps,
+                          tfStoneThick,
+                          tfNosing,
+                          tfOverlap,
+                          v1Steps,
+                          v1RawLen,
+                          v1Gap,
+                          v1Width,
+                          v2Steps,
+                          v2RawLen,
+                          v2Gap,
+                          v2Width,
+                          tfLandingSteps,
+                          tfLandingDiag,
+                        },
+                        twoFlightResult.cutPieces,
+                        (twoFlightResult as any).validation
+                      )
+                    }
+                    className={`w-full py-2.5 font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 shadow ${
+                      (twoFlightResult as any).validation && !(twoFlightResult as any).validation.isValid
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
                   >
                     <Plus className="w-4 h-4" /> Lưu Bộ Phôi 2 Vế & Cổ Bậc Vào Dự Án
                   </button>
@@ -1610,8 +2006,33 @@ export function App() {
                   )}
 
                   <button
-                    onClick={() => handleSaveCurrentItem('Cổ bậc cầu thang', [elevationResult.riserPiece])}
-                    className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                    disabled={elevationResult.validation && !elevationResult.validation.isValid}
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        'Cổ bậc & Cốt cao độ thang',
+                        'can_cot_chieu_nghi',
+                        {
+                          stairTotalHeight,
+                          stairSteps,
+                          stairTreadThick,
+                          stairRiserThick,
+                          stairRiserMethod,
+                          stairWidth,
+                          enableLandingLock,
+                          landingStepNumber,
+                          landingRawElev,
+                          landingFinishThick,
+                          rawPriorHeight,
+                        },
+                        elevationResult.cutPieces,
+                        elevationResult.validation
+                      )
+                    }
+                    className={`w-full py-2 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow ${
+                      elevationResult.validation && !elevationResult.validation.isValid
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
                   >
                     <Plus className="w-4 h-4" /> Lưu Bộ Cổ Bậc Vào Dự Án
                   </button>
@@ -1743,8 +2164,21 @@ export function App() {
                   </div>
 
                   <button
-                    onClick={() => handleSaveCurrentItem('Chiếu nghỉ L×W', landingResult.cutPieces)}
-                    className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                    disabled={landingResult.validation && !landingResult.validation.isValid}
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        `Chiếu nghỉ L×W (${cnMode === 1 ? 'Phẳng' : cnMode === 2 ? '2 Bậc Chéo' : '3 Bậc Tam Giác'})`,
+                        'chieu_nghi_nhan_3d',
+                        { cnLength, cnWidth, cnBorder, cnMode, cnViewType },
+                        landingResult.cutPieces,
+                        landingResult.validation
+                      )
+                    }
+                    className={`w-full py-2 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow ${
+                      landingResult.validation && !landingResult.validation.isValid
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
                   >
                     <Plus className="w-4 h-4" /> Lưu Chiếu Nghỉ Vào Dự Án
                   </button>
@@ -1925,8 +2359,30 @@ export function App() {
                       </div>
 
                       <button
-                        onClick={() => handleSaveCurrentItem('Thang xoắn ốc kỹ thuật', spiralMasterResult.cutPieces)}
-                        className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                        disabled={spiralMasterResult.validation && !spiralMasterResult.validation.isValid}
+                        onClick={() =>
+                          handleSaveWorkItem(
+                            'Thang xoắn ốc kỹ thuật master',
+                            'thang_xoan_luon',
+                            {
+                              spMasterHeight,
+                              spMasterD1,
+                              spMasterD2,
+                              spMasterSteps,
+                              spMasterAngle,
+                              spMasterStoneZ,
+                              spMasterNosing,
+                              spMasterOverlap,
+                            },
+                            spiralMasterResult.cutPieces,
+                            spiralMasterResult.validation
+                          )
+                        }
+                        className={`w-full py-2 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow ${
+                          spiralMasterResult.validation && !spiralMasterResult.validation.isValid
+                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        }`}
                       >
                         <Plus className="w-4 h-4" /> Lưu Bộ Phôi Thang Xoắn Ốc Vào Dự Án
                       </button>
@@ -1947,10 +2403,28 @@ export function App() {
                     <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2.5 text-xs">
                       {spiralMode === 'spiral' ? (
                         <>
-                          <div className="font-bold text-amber-400">Bậc Thang Lượn (Cắt Phôi Đôi Ghép Trở Đầu Đuôi):</div>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="font-bold text-amber-400">Bậc Thang Lượn 6 Số Đo (Cắt Phôi Đôi Ghép Trở Đầu):</div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <div>
-                              <label className="text-[11px] text-slate-400 block">Đầu nhỏ AC (cm)</label>
+                              <label className="text-[11px] text-slate-400 block">Dài cổ dưới AB (cm)</label>
+                              <input
+                                type="number"
+                                value={spAB}
+                                onChange={(e) => setSpAB(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Dài cổ trên CD (cm)</label>
+                              <input
+                                type="number"
+                                value={spCD}
+                                onChange={(e) => setSpCD(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Đầu nhỏ trong AC (cm)</label>
                               <input
                                 type="number"
                                 value={spAC}
@@ -1959,7 +2433,7 @@ export function App() {
                               />
                             </div>
                             <div>
-                              <label className="text-[11px] text-slate-400 block">Đầu to BD (cm)</label>
+                              <label className="text-[11px] text-slate-400 block">Đầu to ngoài BD (cm)</label>
                               <input
                                 type="number"
                                 value={spBD}
@@ -1968,11 +2442,21 @@ export function App() {
                               />
                             </div>
                             <div>
-                              <label className="text-[11px] text-slate-400 block">Chiều dài AB (cm)</label>
+                              <label className="text-[11px] text-slate-400 block">Đường chéo khóa AD (cm)</label>
                               <input
                                 type="number"
-                                value={spAB}
-                                onChange={(e) => setSpAB(Number(e.target.value))}
+                                value={spAD}
+                                onChange={(e) => setSpAD(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Độ vồng cong f (cm)</label>
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={spF}
+                                onChange={(e) => setSpF(Number(e.target.value))}
                                 className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
                               />
                             </div>
@@ -1983,6 +2467,25 @@ export function App() {
                               {spiralResult.doubleNestedSlabWidthCm} cm (Tiết kiệm được {spiralResult.doubleSlabSavedWidthCm}cm đá)
                             </span>
                           </div>
+                          <button
+                            disabled={spiralResult.validation && !spiralResult.validation.isValid}
+                            onClick={() =>
+                              handleSaveWorkItem(
+                                'Bậc thang lượn (Phôi đôi)',
+                                'mam_xeo_thang_luon',
+                                { spAB, spCD, spAC, spBD, spAD, spF },
+                                spiralResult.cutPieces,
+                                spiralResult.validation
+                              )
+                            }
+                            className={`w-full py-2 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow ${
+                              spiralResult.validation && !spiralResult.validation.isValid
+                                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            }`}
+                          >
+                            <Plus className="w-4 h-4" /> Lưu Phôi Đôi Thang Lượn Vào Dự Án
+                          </button>
                         </>
                       ) : (
                         <>
@@ -1998,6 +2501,66 @@ export function App() {
                               />
                             </div>
                           </div>
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-[11px] text-slate-400">Các tung độ vạch mực vuông góc (cm):</label>
+                              <button
+                                type="button"
+                                onClick={() => setFbOffsets([...fbOffsets, 20])}
+                                className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded text-[11px]"
+                              >
+                                + Thêm điểm đo
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                              {fbOffsets.map((val, idx) => (
+                                <div key={idx} className="flex flex-col gap-0.5">
+                                  <span className="text-[10px] text-slate-500">Mốc {idx + 1} ({Math.round((idx + 1) * (fbChord / (fbOffsets.length + 1)))}cm)</span>
+                                  <div className="flex items-center">
+                                    <input
+                                      type="number"
+                                      value={val}
+                                      onChange={(e) => {
+                                        const newArr = [...fbOffsets];
+                                        newArr[idx] = Number(e.target.value);
+                                        setFbOffsets(newArr);
+                                      }}
+                                      className="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-amber-300 font-mono text-xs"
+                                    />
+                                    {fbOffsets.length > 2 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setFbOffsets(fbOffsets.filter((_, i) => i !== idx))}
+                                        className="ml-0.5 text-red-400 hover:text-red-300 px-1 font-bold"
+                                        title="Xóa điểm"
+                                      >
+                                        ×
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="bg-slate-950 p-2 rounded border border-slate-800 text-xs text-emerald-400 font-mono flex justify-between">
+                            <span>Khổ phôi đá cần xẻ:</span>
+                            <span className="font-bold">
+                              {fishboneResult.cutPiece.blankLengthCm} × {fishboneResult.cutPiece.blankWidthCm} cm
+                            </span>
+                          </div>
+                          <button
+                            onClick={() =>
+                              handleSaveWorkItem(
+                                'Dây xương cá lượn cong tự do',
+                                'day_xuong_ca',
+                                { fbChord, fbOffsets },
+                                [fishboneResult.cutPiece]
+                              )
+                            }
+                            className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                          >
+                            <Plus className="w-4 h-4" /> Lưu Phôi Dây Xương Cá Vào Dự Án
+                          </button>
                         </>
                       )}
                     </div>
@@ -2019,7 +2582,7 @@ export function App() {
               workshopFabricationSteps={[
                 'Cắt đá cổ bậc: Chiều cao tấm đá cổ H_cổ = h - Z (chiều cao hoàn thiện h trừ độ dày đá mặt Z = 1.8cm hoặc 2.0cm). Bậc 1 dưới cùng chôn âm nền bao nhiêu thì cộng thêm bấy nhiêu.',
                 'Xẻ phôi đá mặt bậc: Khổ rộng xẻ W = d + F + G (Mặt bậc thông thủy d + Lơi mũi F 2.0-2.5cm + Ngậm gối cổ sau G 0.5cm).',
-                'Vạch mực thước từ dầm bê tông: Vạch các mốc [c, c+d, c+2d, ...]. Đặt đá gióng theo vạch mực thước giúp toàn bộ mặt bậc chuẩn xác 100%, triệt tiêu mọi sai số xây gạch lồi lõm của thợ hồ.',
+                'Vạch mực thước từ dầm bê tông: Vạch các mốc [c, c+d, c+2d, ...]. Đặt đá gióng theo vạch mực thước giúp các mặt bậc đồng đều, hạn chế tối đa sai lệch của cốt gạch thô.',
                 'Xẻ phôi đôi thang xoắn (Ghép trở đầu đuôi): Xẻ khổ phôi đôi W = AC + BD + mạch cưa (0.5cm), cắt 1 đường chéo ra ngay 2 bậc thang, tiết kiệm từ 30% - 45% diện tích đá.',
               ]}
               proTips={[
@@ -2206,7 +2769,14 @@ export function App() {
               </div>
 
               <button
-                onClick={() => handleSaveCurrentItem(star3DResult.starName, star3DResult.cutPieces)}
+                onClick={() =>
+                  handleSaveWorkItem(
+                    star3DResult.starName,
+                    'hoa_van_3d',
+                    { starType, starRadius, starThickness },
+                    star3DResult.cutPieces
+                  )
+                }
                 className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
               >
                 <Plus className="w-4 h-4" /> Lưu Bộ Hoa Văn Sao 3D Vào Dự Án
@@ -2224,7 +2794,7 @@ export function App() {
               workshopFabricationSteps={[
                 'Bước 1 - Cắt tấm dưỡng vuông chuẩn: Cắt tấm bìa cứng hoặc Alu kích thước S × S cm. Kẻ 2 đường trục chính vuông góc và 2 đường chéo qua tâm O.',
                 'Bước 2 - Lấy 1 miếng dưỡng tam giác duy nhất (O - Đỉnh - Eo): Chấm Đỉnh sao trên trục chính (cách O = S/2 = R), chấm Điểm eo trên đường chéo (cách O = 0.4 × R). Cắt rời 1 miếng tam giác mẫu duy nhất này.',
-                'Bước 3 - Cắt đá bằng phương pháp Lật Ngửa / Lật Úp: Đặt NGỬA miếng dưỡng lên phôi Đá Sáng cắt đủ 8 mảnh; LẬT ÚP miếng dưỡng lên phôi Đá Tối cắt đủ 8 mảnh. Hai bộ mảnh ghép khớp nhau 100% không sợ lệch góc, hoàn toàn không cần máy CNC!',
+                'Bước 3 - Cắt đá bằng phương pháp Lật Ngửa / Lật Úp: Đặt NGỬA miếng dưỡng lên phôi Đá Sáng cắt đủ 8 mảnh; LẬT ÚP miếng dưỡng lên phôi Đá Tối cắt đủ 8 mảnh. Hai bộ mảnh ghép khớp mí chuẩn xác theo dưỡng, hạn chế tối đa sai lệch góc mà không cần máy CNC!',
                 'Bước 4 - Mài sống gân 3D: Dùng máy mài cầm tay vát nhẹ cạnh sống lưng góc 12° - 15° để ánh sáng phản chiếu tạo chiều sâu khối hộp 3D.',
                 'Bước 5 - Ráp vỉ lưới sợi thủy tinh: Xếp xen kẽ 1 viên Sáng - 1 viên Tối chụm mũi vào tâm O, bôi keo AB dán cố định mặt sau lên tấm lưới sợi thủy tinh rồi bọc nilon chuyển ra công trình.',
               ]}
@@ -2241,97 +2811,242 @@ export function App() {
         {/* ================================================================= */}
         {activeTab === 3 && (
           <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+              <button
+                onClick={() => setColType('square')}
+                className={`py-2 text-xs font-bold rounded-lg transition ${
+                  colType === 'square'
+                    ? 'bg-amber-500 text-slate-950 shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                1. Cột Vuông / Chữ Nhật (Mòi 45°)
+              </button>
+              <button
+                onClick={() => setColType('round')}
+                className={`py-2 text-xs font-bold rounded-lg transition ${
+                  colType === 'round'
+                    ? 'bg-amber-500 text-slate-950 shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                2. Cột Tròn (Múi Đứng Ghép Khối)
+              </button>
+            </div>
+
             <StepByStepCanvas2D
-              mode="square_column"
-              params={{
-                columnWidthCm: colWidth,
-                columnDepthCm: colDepth,
-                pinProjectionMm: columnResult.pinProjectionMm,
-                slotOffsetDMm: colSlotD,
-              }}
-              cutPieces={columnResult.facadePieces}
+              mode={colType === 'round' ? 'round_column' : 'square_column'}
+              params={
+                colType === 'round'
+                  ? {
+                      rawDiameterCm: colRoundDiameter,
+                      finishedDiameterCm: roundColumnResult.finishedDiameterCm,
+                      segmentsCount: colRoundSegments,
+                      segmentOuterWidthCm: roundColumnResult.segmentOuterWidthCm,
+                      miterBevelAngleDeg: roundColumnResult.miterBevelAngleDeg,
+                    }
+                  : {
+                      columnWidthCm: colWidth,
+                      columnDepthCm: colDepth,
+                      pinProjectionMm: columnResult.pinProjectionMm,
+                      slotOffsetDMm: colSlotD,
+                    }
+              }
+              cutPieces={colType === 'round' ? roundColumnResult.facadePieces : columnResult.facadePieces}
               canvasRefOut={activeCanvasRef}
             />
 
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                  <Box className="w-4 h-4" />
-                  Ốp Cột Vuông / Chữ Nhật Mòi 45° & Móc Bass Inox
-                </span>
-                <label className="flex items-center gap-1.5 text-xs text-sky-300 font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={colIsSintered}
-                    onChange={(e) => setColIsSintered(e.target.checked)}
-                    className="rounded accent-amber-500"
-                  />
-                  Đá Nung Kết (Dày 12mm)
-                </label>
-              </div>
+              {colType === 'square' ? (
+                <>
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                      <Box className="w-4 h-4" />
+                      Ốp Cột Vuông / Chữ Nhật Mòi 45° & Móc Bass Inox
+                    </span>
+                    <label className="flex items-center gap-1.5 text-xs text-sky-300 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={colIsSintered}
+                        onChange={(e) => setColIsSintered(e.target.checked)}
+                        className="rounded accent-amber-500"
+                      />
+                      Đá Nung Kết (Dày 12mm)
+                    </label>
+                  </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Rộng bê tông W (cm)</label>
-                  <input
-                    type="number"
-                    value={colWidth}
-                    onChange={(e) => setColWidth(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Sâu bê tông D (cm)</label>
-                  <input
-                    type="number"
-                    value={colDepth}
-                    onChange={(e) => setColDepth(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Chiều cao cột H (cm)</label>
-                  <input
-                    type="number"
-                    value={colHeight}
-                    onChange={(e) => setColHeight(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Bê tông ra laser K (mm)</label>
-                  <input
-                    type="number"
-                    value={colJointGap}
-                    onChange={(e) => setColJointGap(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                  />
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Rộng bê tông W (cm)</label>
+                      <input
+                        type="number"
+                        value={colWidth}
+                        onChange={(e) => setColWidth(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Sâu bê tông D (cm)</label>
+                      <input
+                        type="number"
+                        value={colDepth}
+                        onChange={(e) => setColDepth(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Chiều cao cột H (cm)</label>
+                      <input
+                        type="number"
+                        value={colHeight}
+                        onChange={(e) => setColHeight(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Bê tông ra laser K (mm)</label>
+                      <input
+                        type="number"
+                        value={colJointGap}
+                        onChange={(e) => setColJointGap(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                  </div>
 
-              <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Khổ hoàn thiện phủ bì cột:</span>
-                  <span className="font-mono font-bold text-amber-400">
-                    {columnResult.finishedWidthCm} × {columnResult.finishedDepthCm} cm
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Độ nhô tim chốt Bass khỏi bê tông (K - d):</span>
-                  <span className="font-mono font-bold text-emerald-400">
-                    {columnResult.pinProjectionMm} mm ({Math.round((columnResult.pinProjectionMm / 10) * 10) / 10} cm)
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Khoảng hở lưng đá tới mặt bê tông:</span>
-                  <span className="font-mono text-sky-400">{columnResult.cavityGapMm} mm</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Ước tính số Bass inox cần kẹp:</span>
-                  <span className="font-mono text-yellow-400">{columnResult.bassCountEstimate} chốt</span>
-                </div>
-              </div>
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">Khổ hoàn thiện phủ bì cột:</span>
+                      <span className="font-mono font-bold text-amber-400">
+                        {columnResult.finishedWidthCm} × {columnResult.finishedDepthCm} cm
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">Độ nhô tim chốt Bass khỏi bê tông (K - d):</span>
+                      <span className="font-mono font-bold text-emerald-400">
+                        {columnResult.pinProjectionMm} mm ({Math.round((columnResult.pinProjectionMm / 10) * 10) / 10} cm)
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">Khoảng hở lưng đá tới mặt bê tông:</span>
+                      <span className="font-mono text-sky-400">{columnResult.cavityGapMm} mm</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">Ước tính số Bass inox cần kẹp:</span>
+                      <span className="font-mono text-yellow-400">{columnResult.bassCountEstimate} chốt</span>
+                    </div>
+                  </div>
 
+                  <button
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        `Ốp cột vuông ${colWidth}×${colDepth}cm`,
+                        'cot_mat_tien',
+                        { colType: 'square', colWidth, colDepth, colHeight, colJointGap, colSlotD, colIsSintered },
+                        columnResult.facadePieces
+                      )
+                    }
+                    className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-4 h-4" /> Lưu 4 Mặt Đá Ốp Cột Vuông Vào Dự Án
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                      <Box className="w-4 h-4" />
+                      Ốp Cột Tròn Đa Giác Đứng Vát Mòi Cạnh & Phào Chân
+                    </span>
+                    <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
+                      Vát mòi {roundColumnResult.miterBevelAngleDeg}° mỗi cạnh
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Bê tông thô Ф (cm)</label>
+                      <input
+                        type="number"
+                        value={colRoundDiameter}
+                        onChange={(e) => setColRoundDiameter(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Số múi đứng ghép</label>
+                      <input
+                        type="number"
+                        value={colRoundSegments}
+                        onChange={(e) => setColRoundSegments(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Chiều cao cột H (cm)</label>
+                      <input
+                        type="number"
+                        value={colHeight}
+                        onChange={(e) => setColHeight(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Độ dày hồ K (mm)</label>
+                      <input
+                        type="number"
+                        value={colRoundJointGap}
+                        onChange={(e) => setColRoundJointGap(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs font-mono">
+                    <div className="flex justify-between items-center text-slate-300">
+                      <span>Đường kính phủ bì hoàn thiện:</span>
+                      <span className="text-amber-400 font-bold">Ф {roundColumnResult.finishedDiameterCm} cm</span>
+                    </div>
+                    <div className="flex justify-between items-center text-slate-300">
+                      <span>Bản rộng phôi mỗi múi (Mặt ngoài / Mặt trong):</span>
+                      <span className="text-emerald-400 font-bold">
+                        {roundColumnResult.segmentOuterWidthCm} cm / {roundColumnResult.segmentInnerWidthCm} cm
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-slate-300">
+                      <span>Góc vát mòi dọc 2 mép cạnh đứng:</span>
+                      <span className="text-sky-300 font-bold">{roundColumnResult.miterBevelAngleDeg}°</span>
+                    </div>
+                    <div className="flex justify-between items-center text-slate-300">
+                      <span>Đường kính phào chỉ chân cột:</span>
+                      <span className="text-yellow-400 font-bold">Ф {roundColumnResult.plinthDiameterCm} cm</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        `Ốp cột tròn Ф${roundColumnResult.finishedDiameterCm}cm (${colRoundSegments} múi)`,
+                        'cot_mat_tien',
+                        {
+                          colType: 'round',
+                          colRoundDiameter,
+                          colRoundSegments,
+                          colHeight,
+                          colRoundJointGap,
+                          colRoundThick,
+                        },
+                        roundColumnResult.facadePieces
+                      )
+                    }
+                    className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-4 h-4" /> Lưu Bộ Múi Đá Ốp Cột Tròn Vào Dự Án
+                  </button>
+                </>
+              )}
+
+              {/* Đo góc tường bếp L */}
               <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs">
                 <div className="font-bold text-amber-400 flex items-center gap-1.5">
                   <Flame className="w-4 h-4" />
@@ -2362,13 +3077,6 @@ export function App() {
                   Góc tường: {kitchenBassResult.actualAngleDeg}° ({kitchenBassResult.diffDeg > 0 ? 'Góc Tù Mở' : 'Góc Nhọn'}) · Độ vát lưng đá bù: {Math.abs(kitchenBassResult.backWallTaperCm)} cm
                 </div>
               </div>
-
-              <button
-                onClick={() => handleSaveCurrentItem('Ốp cột vuông', columnResult.facadePieces)}
-                className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
-              >
-                <Plus className="w-4 h-4" /> Lưu 4 Mặt Đá Ốp Cột Vào Dự Án
-              </button>
             </div>
 
             {/* CẨM NANG THỰC CHIẾN ỐP CỘT VUÔNG MÓC BASS INOX & ĐO GÓC BẾP L */}
@@ -2493,6 +3201,27 @@ export function App() {
                   <div className="text-emerald-400 font-mono">
                     Khổ cắt tấm đáy dốc nghiêng: {lavaboResult.cutPieces[0].blankLengthCm} × {lavaboResult.cutPieces[0].blankWidthCm} cm
                   </div>
+                  <button
+                    onClick={() =>
+                      handleSaveWorkItem(
+                        `Lavabo đá liền khối (${lavOuterL}×${lavOuterW}cm)`,
+                        'bep_lavabo',
+                        {
+                          tab: 'lavabo',
+                          lavOuterL,
+                          lavOuterW,
+                          lavApronH,
+                          lavBasinL,
+                          lavBasinW,
+                          lavDropH,
+                        },
+                        lavaboResult.cutPieces
+                      )
+                    }
+                    className="w-full mt-2 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-4 h-4" /> Lưu Phôi Lavabo Liền Khối Vào Dự Án
+                  </button>
                 </div>
               </div>
             )}
@@ -2500,9 +3229,9 @@ export function App() {
             {slabTabMode === 'cutout' && (
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3 text-xs">
                 <div className="font-bold text-amber-400">Kiểm Tra Đố Đá Khoét Lỗ Bếp Chống Nứt Nung Kết:</div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <label className="text-[11px] text-slate-400 block">Khổ rộng mặt bàn (cm)</label>
+                    <label className="text-[11px] text-slate-400 block">Khổ rộng bàn (cm)</label>
                     <input
                       type="number"
                       value={cutDepth}
@@ -2528,6 +3257,18 @@ export function App() {
                       className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
                     />
                   </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block">Chủng loại đá</label>
+                    <select
+                      value={cutMaterial}
+                      onChange={(e) => setCutMaterial(e.target.value as StoneMaterial)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono text-xs"
+                    >
+                      <option value="sintered_12mm">Đá Nung Kết 12mm</option>
+                      <option value="granite_18mm">Đá Granite 18mm</option>
+                      <option value="marble_18mm">Đá Marble 18mm</option>
+                    </select>
+                  </div>
                 </div>
                 <div
                   className={`p-2.5 rounded border ${
@@ -2541,9 +3282,45 @@ export function App() {
                   </div>
                   <p>{cutoutSafetyResult.safetyChecklist[0]}</p>
                   <p className="mt-1 text-amber-300 font-mono">
-                    Mũi khoan mồi 4 góc: {cutoutSafetyResult.pilotDrillDiameterMm}
+                    Mũi khoan mồi 4 góc: {cutoutSafetyResult.pilotDrillDiameterMm} | Sườn trước: {cutoutSafetyResult.frontRimCm}cm, Sườn sau: {cutoutSafetyResult.backRimCm}cm
                   </p>
                 </div>
+                <button
+                  onClick={() =>
+                    handleSaveWorkItem(
+                      `Mặt bếp khoét lỗ (${cutDepth}×${cutHoleL}cm)`,
+                      'bep_lavabo',
+                      {
+                        tab: 'cutout',
+                        cutDepth,
+                        cutHoleW,
+                        cutHoleL,
+                        cutMaterial,
+                      },
+                      [
+                        {
+                          id: 'kitchen_countertop_piece',
+                          partName: `Tấm đá mặt bếp khoét lỗ (${cutDepth} × ${cutHoleL + 30} cm)`,
+                          colorRole: 'primary_light',
+                          materialLabel: cutMaterial === 'sintered_12mm' ? 'Đá Nung Kết 12mm' : 'Đá Granite 18mm',
+                          thicknessMm: cutMaterial === 'sintered_12mm' ? 12 : 18,
+                          quantity: 1,
+                          blankWidthCm: cutDepth,
+                          blankLengthCm: cutHoleL + 30,
+                          markingInstructions: [
+                            `Khổ mặt bàn rộng ${cutDepth} cm × dài ${cutHoleL + 30} cm.`,
+                            `Khoét lỗ ${cutHoleW} × ${cutHoleL} cm. Sườn trước = ${cutoutSafetyResult.frontRimCm} cm, sườn sau = ${cutoutSafetyResult.backRimCm} cm.`,
+                            `Khoan 4 góc mũi rút lõi Ф${cutoutSafetyResult.pilotDrillDiameterMm} trước khi cắt.`,
+                          ],
+                          edgeFinishing: 'Mài bóng cạnh ngoài, líp vát mép lỗ khoét 1mm.',
+                        },
+                      ]
+                    )
+                  }
+                  className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                >
+                  <Plus className="w-4 h-4" /> Lưu Hạng Mục Mặt Bếp Vào Dự Án
+                </button>
               </div>
             )}
 
@@ -2590,59 +3367,174 @@ export function App() {
         )}
       </main>
 
-      {/* ================= MODAL TỔNG HỢP PHIẾU XẺ ĐÁ ================= */}
+      {/* ================= MODAL TỔNG HỢP PHIẾU XẺ ĐÁ & QUẢN LÝ HẠNG MỤC ================= */}
       {showCutListModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="p-3.5 border-b border-slate-800 flex items-center justify-between">
-              <span className="font-bold text-amber-400 text-sm flex items-center gap-1.5">
-                <FileSpreadsheet className="w-4 h-4" />
-                Phiếu Xẻ Đá Toàn Công Trình ({currentWorkItems.length} hạng mục)
-              </span>
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-amber-400" />
+                <span className="font-bold text-amber-400 text-sm">
+                  Hồ Sơ & Phiếu Xẻ Toàn Công Trình ({currentWorkItems.length} hạng mục)
+                </span>
+              </div>
               <button
                 onClick={() => setShowCutListModal(false)}
-                className="text-slate-400 hover:text-white text-xs px-2 py-1 rounded bg-slate-800"
+                className="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded bg-slate-800 transition"
               >
                 Đóng
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 text-xs">
-              {Object.entries(groupedPieces).map(([role, pieces]) => {
-                if (pieces.length === 0) return null;
-                const labels: Record<string, string> = {
-                  core_dark: '🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)',
-                  primary_light: '🤍 NHÓM ĐÁ SÁNG (VIỀN KEM / MẶT SÁNG)',
-                  accent_mid: '🔶 NHÓM ĐÁ VÀNG / HOA VĂN',
-                  riser: '🧱 BỘ CỔ BẬC (ĐỨNG)',
-                };
-                return (
-                  <div key={role} className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                    <div className="font-bold text-amber-300 mb-2">{labels[role] || role}</div>
-                    <div className="flex flex-col gap-1.5 font-mono">
-                      {pieces.map((p, idx) => (
-                        <div key={idx} className="flex justify-between items-center border-b border-slate-900 pb-1">
-                          <span className="text-slate-200">
-                            {idx + 1}. {p.partName}
-                          </span>
-                          <span className="text-emerald-400 font-bold">
-                            {p.blankLengthCm} × {p.blankWidthCm} cm (SL: {p.quantity})
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Sub-tab navigation */}
+            <div className="flex border-b border-slate-800 bg-slate-950/60 px-3 pt-2 gap-2 text-xs">
+              <button
+                onClick={() => setModalSubTab('cut_list')}
+                className={`px-3 py-1.5 rounded-t-lg font-bold transition flex items-center gap-1.5 ${
+                  modalSubTab === 'cut_list'
+                    ? 'bg-slate-900 text-amber-400 border-t border-x border-slate-700'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Scissors className="w-3.5 h-3.5" />
+                Phiếu Xẻ Gộp Xưởng
+              </button>
+              <button
+                onClick={() => setModalSubTab('work_items')}
+                className={`px-3 py-1.5 rounded-t-lg font-bold transition flex items-center gap-1.5 ${
+                  modalSubTab === 'work_items'
+                    ? 'bg-slate-900 text-amber-400 border-t border-x border-slate-700'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                Hạng Mục Đã Lưu ({currentWorkItems.length})
+              </button>
             </div>
 
-            <div className="p-3 border-t border-slate-800 flex justify-end gap-2 bg-slate-950">
-              <button
-                onClick={copyCutListToClipboard}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow"
-              >
-                <Copy className="w-4 h-4" /> {copiedNotice ? 'Đã Sao Chép!' : 'Sao Chép Gửi Zalo Xưởng'}
-              </button>
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 text-xs">
+              {modalSubTab === 'cut_list' ? (
+                Object.keys(groupedPieces).length === 0 || Object.values(groupedPieces).every((p) => p.length === 0) ? (
+                  <div className="text-center py-10 text-slate-400 flex flex-col items-center gap-2">
+                    <FileSpreadsheet className="w-8 h-8 text-slate-600" />
+                    <span>Chưa có phôi cắt nào. Vui lòng bấm <b>"Lưu Vào Hồ Sơ"</b> ở các phân hệ để gom phôi xẻ đá.</span>
+                  </div>
+                ) : (
+                  Object.entries(groupedPieces).map(([role, pieces]) => {
+                    if (pieces.length === 0) return null;
+                    const labels: Record<string, string> = {
+                      core_dark: '🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)',
+                      primary_light: '🤍 NHÓM ĐÁ SÁNG (VIỀN KEM / MẶT SÁNG)',
+                      accent_mid: '🔶 NHÓM ĐÁ VÀNG / HOA VĂN',
+                      riser: '🧱 BỘ CỔ BẬC (ĐỨNG)',
+                    };
+                    return (
+                      <div key={role} className="bg-slate-950 border border-slate-800 rounded-lg p-3">
+                        <div className="font-bold text-amber-300 mb-2 flex items-center justify-between">
+                          <span>{labels[role] || role}</span>
+                          <span className="text-[11px] text-slate-400 font-normal">
+                            Tổng: {pieces.reduce((s, p) => s + p.quantity, 0)} chi tiết
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-1.5 font-mono">
+                          {pieces.map((p, idx) => (
+                            <div key={idx} className="flex justify-between items-center border-b border-slate-900 pb-1">
+                              <span className="text-slate-200">
+                                {idx + 1}. {p.partName}
+                              </span>
+                              <span className="text-emerald-400 font-bold">
+                                {p.blankLengthCm} × {p.blankWidthCm} cm (SL: {p.quantity})
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })
+                )
+              ) : (
+                currentWorkItems.length === 0 ? (
+                  <div className="text-center py-10 text-slate-400 flex flex-col items-center gap-2">
+                    <Box className="w-8 h-8 text-slate-600" />
+                    <span>Chưa có hạng mục nào được lưu trong hồ sơ công trình này.</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {currentWorkItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex items-center justify-between gap-3 hover:border-slate-700 transition"
+                      >
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <div className="font-bold text-amber-300 truncate">{item.name}</div>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                            <span className="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono">
+                              {item.category}
+                            </span>
+                            <span>• {item.generatedCutList.length} chi tiết phôi</span>
+                            {item.createdAt && (
+                              <span>• {new Date(item.createdAt).toLocaleDateString('vi-VN')}</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            onClick={() => handleRestoreWorkItem(item)}
+                            className="px-2.5 py-1.5 bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-800 rounded text-xs flex items-center gap-1 transition"
+                            title="Khôi phục số đo vào màn hình tính toán"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Mở & Sửa
+                          </button>
+                          <button
+                            onClick={() => handleDeleteWorkItem(item.id)}
+                            className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/80 rounded transition"
+                            title="Xóa hạng mục này"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              )}
+            </div>
+
+            <div className="p-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950">
+              <div className="flex items-center gap-2">
+                <input
+                  type="file"
+                  ref={jsonFileInputRef}
+                  accept=".json"
+                  onChange={handleImportJson}
+                  className="hidden"
+                />
+                <button
+                  onClick={handleExportJson}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg transition flex items-center gap-1.5 border border-slate-700"
+                  title="Sao lưu toàn bộ hồ sơ công trình sang tệp JSON"
+                >
+                  <Download className="w-3.5 h-3.5 text-sky-400" />
+                  Xuất JSON
+                </button>
+                <button
+                  onClick={() => jsonFileInputRef.current?.click()}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg transition flex items-center gap-1.5 border border-slate-700"
+                  title="Khôi phục hồ sơ công trình từ tệp JSON"
+                >
+                  <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                  Nhập JSON
+                </button>
+              </div>
+
+              {modalSubTab === 'cut_list' && (
+                <button
+                  onClick={copyCutListToClipboard}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow"
+                >
+                  <Copy className="w-4 h-4" /> {copiedNotice ? 'Đã Sao Chép!' : 'Sao Chép Gửi Zalo Xưởng'}
+                </button>
+              )}
             </div>
           </div>
         </div>

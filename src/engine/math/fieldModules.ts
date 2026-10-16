@@ -969,8 +969,8 @@ export function calcSquareColumnCover(params: SquareColumnParams): SquareColumnR
   // Thông số kỹ thuật Bass Inox & Rãnh Xẻ Lưng
   const pinProjectionMm = round1(jointGapMm - pinOffsetMm);
   const cavityGapMm = round1(jointGapMm - stoneThickMm);
-  const grooveDepthMm = isSintered ? 6.0 : 12.0; // Đá nung kết rãnh nông 6mm, Granite rãnh sâu 12mm
-  const pinSlotWidthMm = isSintered ? 4.0 : 5.0; // Lưỡi cắt rãnh dày 4-5mm
+  const grooveDepthMm = isSintered ? 4.0 : 8.0; // Đá nung kết 12mm rãnh tối đa 4.0mm (chừa 8mm thịt đá), Granite 18-20mm rãnh sâu 8.0mm
+  const pinSlotWidthMm = isSintered ? 3.0 : 4.0; // Mạch cưa rãnh bass mỏng chuyên dụng
 
   // Ước tính bass: Mỗi tấm đá dọc cần tối thiểu 4 bass (2 bass đỡ đáy + 2 bass neo đỉnh)
   // Nếu cột cao > 150cm, thêm 2 bass ở giữa mỗi tấm
@@ -1058,5 +1058,94 @@ export function calcKitchenAndColumnBass(params: {
     cavityGapMm,
     maxSafeBackGrooveMm,
     cornerHoleDiameterMm,
+  };
+}
+
+// ============================================================================
+// 5. PHÂN HỆ ỐP CỘT TRÒN (CHIA MÚI ĐỨNG VÁT MÒI & CHỈ CHÂN CỘT)
+// ============================================================================
+
+export interface RoundColumnParams {
+  rawDiameterCm: number;        // Đường kính cột bê tông thô (VD: 40 cm)
+  columnHeightCm: number;       // Chiều cao cột (VD: 280 cm)
+  segmentsCount?: number;       // Số múi đứng ghép tròn (mặc định 12 múi)
+  jointGapMm?: number;          // Khoảng cách hồ vữa từ bê tông ra mặt đá (mặc định 30 mm)
+  stoneThicknessMm?: number;    // Độ dày đá (VD: 18mm hoặc 12mm)
+}
+
+export interface RoundColumnResult {
+  rawDiameterCm: number;
+  finishedDiameterCm: number;   // Đường kính hoàn thiện phủ bì (cm)
+  segmentCount: number;         // Số múi ghép tròn
+  segmentOuterWidthCm: number;  // Bản rộng mặt ngoài mỗi múi (cm)
+  segmentInnerWidthCm: number;  // Bản rộng mặt trong mỗi múi (cm)
+  miterBevelAngleDeg: number;   // Góc vát mòi 2 mép cạnh đứng (180 / segmentCount)
+  columnHeightCm: number;
+  plinthDiameterCm: number;     // Đường kính phào chân cột (cm)
+  facadePieces: StoneCutPiece[];
+}
+
+export function calcRoundColumnCover(params: RoundColumnParams): RoundColumnResult {
+  const { rawDiameterCm, columnHeightCm } = params;
+  const segments = params.segmentsCount && params.segmentsCount >= 4 ? params.segmentsCount : 12;
+  const jointGapMm = params.jointGapMm ?? 30;
+  const stoneThickMm = params.stoneThicknessMm ?? 18;
+
+  const rawRadiusCm = rawDiameterCm / 2;
+  const finishRadiusCm = rawRadiusCm + jointGapMm / 10;
+  const finishedDiameterCm = round1(finishRadiusCm * 2);
+
+  const anglePerSegmentRad = (2 * Math.PI) / segments;
+  const miterBevelAngleDeg = round1(180 / segments);
+
+  const segmentOuterWidthCm = round1(2 * finishRadiusCm * Math.sin(anglePerSegmentRad / 2));
+  const innerRadiusCm = finishRadiusCm - stoneThickMm / 10;
+  const segmentInnerWidthCm = round1(2 * innerRadiusCm * Math.sin(anglePerSegmentRad / 2));
+
+  const plinthDiameterCm = round1(finishedDiameterCm + 6.0);
+
+  const facadePieces: StoneCutPiece[] = [
+    {
+      id: 'round_col_segments',
+      partName: `Bộ ${segments} Múi Đứng Ốp Cột Tròn (Ф${finishedDiameterCm} cm × Cao ${columnHeightCm} cm)`,
+      colorRole: 'primary_light',
+      materialLabel: 'Đá Chính Ốp Cột Tròn',
+      thicknessMm: stoneThickMm,
+      quantity: segments,
+      blankWidthCm: segmentOuterWidthCm,
+      blankLengthCm: columnHeightCm,
+      markingInstructions: [
+        `Khổ phôi chữ nhật mỗi thanh: Rộng ${segmentOuterWidthCm} cm × Dài ${columnHeightCm} cm.`,
+        `Vát mòi 2 mép cạnh đứng góc ${miterBevelAngleDeg}° suốt chiều cao (mặt trong còn rộng ${segmentInnerWidthCm} cm) để ráp kín thành khối trụ tròn.`,
+        `Mài bóng/lưng phẳng mặt ngoài, dán keo lưới sợi thủy tinh mặt sau trước khi ốp.`,
+      ],
+      edgeFinishing: `Vát mòi ${miterBevelAngleDeg}° cả 2 cạnh mép đứng.`,
+    },
+    {
+      id: 'round_col_plinth',
+      partName: `Chỉ Phào Chân Cột Tròn (Ф${plinthDiameterCm} cm — ${segments} đoạn)`,
+      colorRole: 'accent_mid',
+      materialLabel: 'Đá Chỉ Phào Chân Cột',
+      thicknessMm: stoneThickMm,
+      quantity: segments,
+      blankWidthCm: 15.0,
+      blankLengthCm: round1(segmentOuterWidthCm + 1.5),
+      markingInstructions: [
+        `Xẻ ${segments} thanh chỉ chân cột rộng 15 cm × dài ${round1(segmentOuterWidthCm + 1.5)} cm, vát mòi 2 đầu ${miterBevelAngleDeg}°.`,
+      ],
+      edgeFinishing: 'Soi chỉ phào cong R=20mm mặt trước.',
+    },
+  ];
+
+  return {
+    rawDiameterCm,
+    finishedDiameterCm,
+    segmentCount: segments,
+    segmentOuterWidthCm,
+    segmentInnerWidthCm,
+    miterBevelAngleDeg,
+    columnHeightCm,
+    plinthDiameterCm,
+    facadePieces,
   };
 }
