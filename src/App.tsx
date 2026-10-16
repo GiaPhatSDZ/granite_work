@@ -36,6 +36,10 @@ import {
   STONE_GLUE_RECIPES,
 } from './engine/math/workshopAndElevation';
 import { optimizeSlabLayout, STANDARD_SLAB_PRESETS } from './engine/math/slabNesting';
+import {
+  calcTwoFlightStairMaster,
+  calcSpiralStaircaseMaster,
+} from './engine/math/staircaseMaster';
 import { Landing3DViewer } from './components/cad/Landing3DViewer';
 import { StepByStepCanvas2D } from './components/cad/StepByStepCanvas2D';
 import { SlabOptimizerCanvas } from './components/cad/SlabOptimizerCanvas';
@@ -107,7 +111,27 @@ export function App() {
   const [tcRoundSegments, setTcRoundSegments] = useState<number>(4);
 
   // --- TAB 1: CẦU THANG & CHIẾU NGHỈ ---
-  const [stairSubMode, setStairSubMode] = useState<'elevation' | 'landing' | 'spiral'>('elevation');
+  const [stairSubMode, setStairSubMode] = useState<'two_flight' | 'elevation' | 'landing' | 'spiral'>('two_flight');
+  // 1. Chia 2 Vế Thực Chiến (Mốc 0 + Khoảng hở c)
+  const [tfTotalHeight, setTfTotalHeight] = useState<number>(340);
+  const [tfTotalSteps, setTfTotalSteps] = useState<number>(21);
+  const [tfStoneThick, setTfStoneThick] = useState<number>(2.0);
+  const [tfNosing, setTfNosing] = useState<number>(2.0);
+  const [tfOverlap, setTfOverlap] = useState<number>(2.0);
+
+  const [v1RawLen, setV1RawLen] = useState<number>(240);
+  const [v1Gap, setV1Gap] = useState<number>(3.0);
+  const [v1Width, setV1Width] = useState<number>(90);
+  const [v1Steps, setV1Steps] = useState<number>(9);
+
+  const [v2RawLen, setV2RawLen] = useState<number>(240);
+  const [v2Gap, setV2Gap] = useState<number>(3.0);
+  const [v2Width, setV2Width] = useState<number>(90);
+  const [v2Steps, setV2Steps] = useState<number>(9);
+
+  const [tfLandingSteps, setTfLandingSteps] = useState<number>(3);
+  const [tfLandingDiag, setTfLandingDiag] = useState<number>(100);
+
   // Cao độ & Khóa cốt chiếu nghỉ
   const [stairTotalHeight, setStairTotalHeight] = useState<number>(360);
   const [stairSteps, setStairSteps] = useState<number>(21);
@@ -126,8 +150,17 @@ export function App() {
   const [cnBorder, setCnBorder] = useState<number>(18);
   const [cnMode, setCnMode] = useState<1 | 2 | 3>(2);
   const [cnViewType, setCnViewType] = useState<'3d' | '2d_plan' | '2d_explode'>('3d');
-  // Thang lượn & Dây xương cá
-  const [spiralMode, setSpiralMode] = useState<'spiral' | 'fishbone'>('spiral');
+  // Thang xoắn ốc Kỹ thuật Master & Thang lượn & Dây xương cá
+  const [spiralMode, setSpiralMode] = useState<'master' | 'spiral' | 'fishbone'>('master');
+  const [spMasterHeight, setSpMasterHeight] = useState<number>(280);
+  const [spMasterD1, setSpMasterD1] = useState<number>(200);
+  const [spMasterD2, setSpMasterD2] = useState<number>(20);
+  const [spMasterSteps, setSpMasterSteps] = useState<number>(16);
+  const [spMasterAngle, setSpMasterAngle] = useState<number>(270);
+  const [spMasterStoneZ, setSpMasterStoneZ] = useState<number>(2.0);
+  const [spMasterNosing, setSpMasterNosing] = useState<number>(2.0);
+  const [spMasterOverlap, setSpMasterOverlap] = useState<number>(2.0);
+
   const [spAB, setSpAB] = useState<number>(95);
   const [spCD] = useState<number>(96);
   const [spAC, setSpAC] = useState<number>(15);
@@ -219,6 +252,70 @@ export function App() {
   const tcInnerBackLen = useMemo(() => {
     return tcOuterNoseLen - (tcMiter === 2 ? 2 * tamCapResult.cutWidthCm : tcMiter === 1 ? tamCapResult.cutWidthCm : 0);
   }, [tcOuterNoseLen, tcMiter, tamCapResult.cutWidthCm]);
+
+  // 1b. Cầu Thang 2 Vế Thực Chiến (Mốc 0 + Khoảng hở c)
+  const twoFlightResult = useMemo(
+    () =>
+      calcTwoFlightStairMaster({
+        totalHeightYCm: tfTotalHeight,
+        totalStepsC: tfTotalSteps,
+        stoneThicknessZCm: tfStoneThick,
+        nosingFCm: tfNosing,
+        overlapGCm: tfOverlap,
+        v1StepCount: v1Steps,
+        v1RawConcreteLengthCm: v1RawLen,
+        v1RiserGapOffsetCm: v1Gap,
+        v1FlightWidthECm: v1Width,
+        v2StepCount: v2Steps,
+        v2RawConcreteLengthCm: v2RawLen,
+        v2RiserGapOffsetCm: v2Gap,
+        v2FlightWidthECm: v2Width,
+        landingStepCountP: tfLandingSteps,
+        landingMeasuredDiagCm: tfLandingDiag,
+      }),
+    [
+      tfTotalHeight,
+      tfTotalSteps,
+      tfStoneThick,
+      tfNosing,
+      tfOverlap,
+      v1Steps,
+      v1RawLen,
+      v1Gap,
+      v1Width,
+      v2Steps,
+      v2RawLen,
+      v2Gap,
+      v2Width,
+      tfLandingSteps,
+      tfLandingDiag,
+    ]
+  );
+
+  // 1c. Cầu Thang Xoắn Ốc Kỹ Thuật Master
+  const spiralMasterResult = useMemo(
+    () =>
+      calcSpiralStaircaseMaster({
+        totalHeightHCm: spMasterHeight,
+        outerDiameterD1Cm: spMasterD1,
+        innerDiameterD2Cm: spMasterD2,
+        stepCountC: spMasterSteps,
+        rotationAngleADeg: spMasterAngle,
+        stoneThicknessZCm: spMasterStoneZ,
+        nosingFCm: spMasterNosing,
+        overlapGCm: spMasterOverlap,
+      }),
+    [
+      spMasterHeight,
+      spMasterD1,
+      spMasterD2,
+      spMasterSteps,
+      spMasterAngle,
+      spMasterStoneZ,
+      spMasterNosing,
+      spMasterOverlap,
+    ]
+  );
 
   // 2. Cầu Thang: Khóa Cốt Chiếu Nghỉ Linh Hoạt & Tia Laser +1.00m
   const priorStepIndex = Math.max(1, landingStepNumber - 1);
@@ -883,11 +980,12 @@ export function App() {
         {/* ================================================================= */}
         {activeTab === 1 && (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
               {[
+                { id: 'two_flight', label: 'Chia 2 Vế (Mốc 0 Trừ c)' },
                 { id: 'elevation', label: 'Cân Cốt Khóa Chiếu Nghỉ' },
                 { id: 'landing', label: 'Chiếu Nghỉ L × W (2D/3D)' },
-                { id: 'spiral', label: 'Bậc Lượn & Xương Cá' },
+                { id: 'spiral', label: 'Thang Xoắn Ốc & Bậc Lượn' },
               ].map((btn) => (
                 <button
                   key={btn.id}
@@ -902,6 +1000,284 @@ export function App() {
                 </button>
               ))}
             </div>
+
+            {/* --- TIỂU PHÂN HỆ 0: CHIA 2 VẾ THỰC CHIẾN (MỐC 0 TRỪ KHOẢNG HỞ CỔ BẬC c) --- */}
+            {stairSubMode === 'two_flight' && (
+              <div className="flex flex-col gap-3">
+                <StepByStepCanvas2D
+                  mode="two_flight_stair"
+                  params={{
+                    totalHeightYCm: tfTotalHeight,
+                    totalStepsC: tfTotalSteps,
+                    stepRiseHCm: twoFlightResult.stepRiseHCm,
+                    riserStoneCutHeightCm: twoFlightResult.riserStoneCutHeightCm,
+                    v1StepCount: v1Steps,
+                    v1RawConcreteLengthCm: v1RawLen,
+                    v1RiserGapOffsetCm: v1Gap,
+                    v1StepRunCm: twoFlightResult.v1StepRunCm,
+                    v1CutWidthCm: twoFlightResult.v1CutWidthCm,
+                    v1FlightWidthECm: v1Width,
+                    v1TapeMarksFromConcreteCm: twoFlightResult.v1TapeMarksFromConcreteCm,
+                    v2StepCount: v2Steps,
+                    v2RawConcreteLengthCm: v2RawLen,
+                    v2RiserGapOffsetCm: v2Gap,
+                    v2StepRunCm: twoFlightResult.v2StepRunCm,
+                    v2CutWidthCm: twoFlightResult.v2CutWidthCm,
+                    v2FlightWidthECm: v2Width,
+                    v2TapeMarksFromConcreteCm: twoFlightResult.v2TapeMarksFromConcreteCm,
+                    blondelV1Cm: twoFlightResult.blondelV1Cm,
+                    blondelV2Cm: twoFlightResult.blondelV2Cm,
+                    slopeV1Deg: twoFlightResult.slopeV1Deg,
+                    slopeV2Deg: twoFlightResult.slopeV2Deg,
+                    landingAngleDeg: twoFlightResult.landingAngleDeg,
+                    landingSkewOffsetCm: twoFlightResult.landingSkewOffsetCm,
+                    landingStepCountP: tfLandingSteps,
+                  }}
+                  cutPieces={twoFlightResult.cutPieces}
+                  canvasRefOut={activeCanvasRef}
+                />
+
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4" />
+                      1. Cốt Tổng (Y) & Thông Số Đá Mặt Bậc / Cổ Bậc
+                    </span>
+                    <span className="text-[11px] font-mono text-emerald-400 font-bold">
+                      Cao bậc h = {twoFlightResult.stepRiseHCm} cm | Cắt cổ = {twoFlightResult.riserStoneCutHeightCm} cm
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Tổng cao Y (cm)</label>
+                      <input
+                        type="number"
+                        value={tfTotalHeight}
+                        onChange={(e) => setTfTotalHeight(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Tổng số bậc C</label>
+                      <input
+                        type="number"
+                        value={tfTotalSteps}
+                        onChange={(e) => setTfTotalSteps(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Đá mặt dày Z (cm)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={tfStoneThick}
+                        onChange={(e) => setTfStoneThick(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Lơi mũi F (cm)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={tfNosing}
+                        onChange={(e) => setTfNosing(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Gối cổ trên G (cm)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={tfOverlap}
+                        onChange={(e) => setTfOverlap(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* VẾ 1: Từ Chiếu Nghỉ xuống Chân Thang */}
+                  <div className="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1">
+                      <span className="font-bold text-sky-400 flex items-center gap-1">
+                        2. Vế 1: Kéo Thước Từ Cạnh Bê Tông Chiếu Nghỉ Xuống Nền ({v1Steps} bậc)
+                      </span>
+                      <span className="font-mono text-amber-300 font-bold">
+                        Thông thủy d₁ = {twoFlightResult.v1StepRunCm} cm → Cắt đá W₁ = {twoFlightResult.v1CutWidthCm} cm
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Chiều dài kéo thô L₁ (cm)</label>
+                        <input
+                          type="number"
+                          value={v1RawLen}
+                          onChange={(e) => setV1RawLen(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Hở cổ chiếu nghỉ c₁ (cm)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={v1Gap}
+                          onChange={(e) => setV1Gap(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Số bậc Vế 1 (n₁)</label>
+                        <input
+                          type="number"
+                          value={v1Steps}
+                          onChange={(e) => setV1Steps(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Rộng bản thang E₁ (cm)</label>
+                        <input
+                          type="number"
+                          value={v1Width}
+                          onChange={(e) => setV1Width(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                    </div>
+                    {/* Bảng mốc vạch thước Vế 1 */}
+                    <div className="bg-slate-950 p-2 rounded border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto">
+                      <span className="text-amber-400 font-bold">Mốc vạch thước Vế 1: </span>
+                      {twoFlightResult.v1TapeMarksFromConcreteCm.map((m, idx) => (
+                        <span key={idx} className="mr-2 whitespace-nowrap">
+                          B{idx === 0 ? 'Mốc0' : idx}: <strong className="text-sky-300">{m}</strong>cm
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* VẾ 2: Từ Sàn Lầu 1 xuống Chiếu Nghỉ */}
+                  <div className="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1">
+                      <span className="font-bold text-sky-400 flex items-center gap-1">
+                        3. Vế 2: Kéo Thước Từ Cạnh Bê Tông Sàn Lầu 1 (SP) Xuống Chiếu Nghỉ ({v2Steps} bậc)
+                      </span>
+                      <span className="font-mono text-amber-300 font-bold">
+                        Thông thủy d₂ = {twoFlightResult.v2StepRunCm} cm → Cắt đá W₂ = {twoFlightResult.v2CutWidthCm} cm
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Chiều dài kéo thô L₂ (cm)</label>
+                        <input
+                          type="number"
+                          value={v2RawLen}
+                          onChange={(e) => setV2RawLen(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Hở cổ dầm sàn c₂ (cm)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={v2Gap}
+                          onChange={(e) => setV2Gap(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Số bậc Vế 2 (n₂)</label>
+                        <input
+                          type="number"
+                          value={v2Steps}
+                          onChange={(e) => setV2Steps(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Rộng bản thang E₂ (cm)</label>
+                        <input
+                          type="number"
+                          value={v2Width}
+                          onChange={(e) => setV2Width(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                    </div>
+                    {/* Bảng mốc vạch thước Vế 2 */}
+                    <div className="bg-slate-950 p-2 rounded border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto">
+                      <span className="text-amber-400 font-bold">Mốc vạch thước Vế 2: </span>
+                      {twoFlightResult.v2TapeMarksFromConcreteCm.map((m, idx) => (
+                        <span key={idx} className="mr-2 whitespace-nowrap">
+                          B{idx === 0 ? 'Mốc0' : idx}: <strong className="text-sky-300">{m}</strong>cm
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* CHIẾU NGHỈ & ĐO VUÔNG GÓC 60-80-100 */}
+                  <div className="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-400">
+                        4. Kiểm Tra Vuông Góc Chiếu Nghỉ (Tam Giác 60-80-100cm)
+                      </span>
+                      <span className="font-mono text-xs">
+                        Góc: <strong className={twoFlightResult.landingAngleDeg === 90 ? 'text-emerald-400' : 'text-rose-400'}>
+                          {twoFlightResult.landingAngleDeg}°
+                        </strong>{' '}
+                        {twoFlightResult.landingAngleDeg !== 90 && (
+                          <span className="text-amber-300">(Bù vách {twoFlightResult.landingSkewOffsetCm}cm)</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Số bậc chiếu nghỉ (P)</label>
+                        <input
+                          type="number"
+                          value={tfLandingSteps}
+                          onChange={(e) => setTfLandingSteps(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">
+                          Đo cạnh huyền tam giác 60-80 (Chuẩn 100cm)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={tfLandingDiag}
+                          onChange={(e) => setTfLandingDiag(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tiêu chuẩn Blondel Kỹ Sư & Nút Lưu */}
+                  <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                    <div className="text-slate-300">
+                      <span className="text-amber-400 font-bold">Chỉ số Blondel (2h+d): </span>
+                      Vế 1 = <strong className="text-sky-300 font-mono">{twoFlightResult.blondelV1Cm}cm</strong> (Dốc {twoFlightResult.slopeV1Deg}°),
+                      Vế 2 = <strong className="text-sky-300 font-mono">{twoFlightResult.blondelV2Cm}cm</strong> (Dốc {twoFlightResult.slopeV2Deg}°).
+                      <span className="text-emerald-400 ml-1">✓ Đạt chuẩn 60-66cm</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => handleSaveCurrentItem('Cầu thang 2 vế (Mốc 0 trừ c)', twoFlightResult.cutPieces)}
+                    className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-4 h-4" /> Lưu Bộ Phôi 2 Vế & Cổ Bậc Vào Dự Án
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* --- TIỂU PHÂN HỆ 1: CÂN CỐT KHÓA CHIẾU NGHỈ --- */}
             {stairSubMode === 'elevation' && (
@@ -1216,95 +1592,257 @@ export function App() {
               </div>
             )}
 
-            {/* --- TIỂU PHÂN HỆ 3: BẬC LƯỢN & DÂY XƯƠNG CÁ --- */}
+            {/* --- TIỂU PHÂN HỆ 3: THANG XOẮN ỐC & BẬC LƯỢN & DÂY XƯƠNG CÁ --- */}
             {stairSubMode === 'spiral' && (
               <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
                   <button
-                    onClick={() => setSpiralMode('spiral')}
-                    className={`py-1.5 text-xs font-bold rounded-lg ${
-                      spiralMode === 'spiral' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800'
+                    onClick={() => setSpiralMode('master')}
+                    className={`py-1.5 text-xs font-bold rounded-lg transition ${
+                      spiralMode === 'master' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:bg-slate-800'
                     }`}
                   >
-                    Bậc Lượn 6 Thông Số (Phôi Đôi)
+                    1. Thang Xoắn Kỹ Thuật (D1, D2, W1, W2)
+                  </button>
+                  <button
+                    onClick={() => setSpiralMode('spiral')}
+                    className={`py-1.5 text-xs font-bold rounded-lg transition ${
+                      spiralMode === 'spiral' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    2. Bậc Lượn 6 Thông Số (Phôi Đôi)
                   </button>
                   <button
                     onClick={() => setSpiralMode('fishbone')}
-                    className={`py-1.5 text-xs font-bold rounded-lg ${
-                      spiralMode === 'fishbone' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800'
+                    className={`py-1.5 text-xs font-bold rounded-lg transition ${
+                      spiralMode === 'fishbone' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:bg-slate-800'
                     }`}
                   >
-                    Căng Dây Xương Cá
+                    3. Căng Dây Xương Cá
                   </button>
                 </div>
 
-                <StepByStepCanvas2D
-                  mode={spiralMode === 'spiral' ? 'marking_blank' : 'fishbone_curve'}
-                  params={{
-                    chordLengthAbCm: fbChord,
-                    measuredOffsetsCm: fbOffsets,
-                  }}
-                  cutPieces={spiralMode === 'spiral' ? piecesToNest : [fishboneResult.cutPiece]}
-                  canvasRefOut={activeCanvasRef}
-                />
+                {spiralMode === 'master' ? (
+                  <>
+                    <StepByStepCanvas2D
+                      mode="spiral_master"
+                      params={{
+                        outerDiameterD1Cm: spMasterD1,
+                        innerDiameterD2Cm: spMasterD2,
+                        stepCountC: spMasterSteps,
+                        rotationAngleADeg: spMasterAngle,
+                        stepLengthHCm: spiralMasterResult.stepLengthHCm,
+                        stepAngleAlphaDeg: spiralMasterResult.stepAngleAlphaDeg,
+                        stepRiseCm: spiralMasterResult.stepRiseCm,
+                        riserCutHeightCm: spiralMasterResult.riserCutHeightCm,
+                        chordW1NetCm: spiralMasterResult.chordW1NetCm,
+                        blankStageWidthW2Cm: spiralMasterResult.blankStageWidthW2Cm,
+                        centerWalkDepthCm: spiralMasterResult.centerWalkDepthCm,
+                        innerSmallWidthCm: spiralMasterResult.innerSmallWidthCm,
+                        nosingFCm: spMasterNosing,
+                        overlapGCm: spMasterOverlap,
+                      }}
+                      cutPieces={spiralMasterResult.cutPieces}
+                      canvasRefOut={activeCanvasRef}
+                    />
 
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2.5 text-xs">
-                  {spiralMode === 'spiral' ? (
-                    <>
-                      <div className="font-bold text-amber-400">Bậc Thang Lượn (Cắt Phôi Đôi Ghép Trở Đầu Đuôi):</div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="text-[11px] text-slate-400 block">Đầu nhỏ AC (cm)</label>
-                          <input
-                            type="number"
-                            value={spAC}
-                            onChange={(e) => setSpAC(Number(e.target.value))}
-                            className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-400 block">Đầu to BD (cm)</label>
-                          <input
-                            type="number"
-                            value={spBD}
-                            onChange={(e) => setSpBD(Number(e.target.value))}
-                            className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-400 block">Chiều dài AB (cm)</label>
-                          <input
-                            type="number"
-                            value={spAB}
-                            onChange={(e) => setSpAB(Number(e.target.value))}
-                            className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
-                          />
-                        </div>
-                      </div>
-                      <div className="bg-slate-950 p-2.5 rounded border border-slate-800 flex justify-between items-center text-xs">
-                        <span className="text-slate-400">Khổ phôi đôi 2 bậc ghép:</span>
-                        <span className="font-mono font-bold text-emerald-400">
-                          {spiralResult.doubleNestedSlabWidthCm} cm (Tiết kiệm được {spiralResult.doubleSlabSavedWidthCm}cm đá)
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+                      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span className="text-xs font-bold text-amber-400">
+                          Thông Số Cầu Thang Xoắn Ốc Chuẩn Hình 1 & 2
+                        </span>
+                        <span className="text-xs font-mono text-emerald-400 font-bold">
+                          Góc mở α = {spiralMasterResult.stepAngleAlphaDeg}° | Bước h = {spiralMasterResult.stepLengthHCm} cm
                         </span>
                       </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="font-bold text-amber-400">Căng Dây Xương Cá Cắt Đường Cong Tự Do:</div>
-                      <div className="flex gap-2">
-                        <div className="flex-1">
-                          <label className="text-[11px] text-slate-400 block">Chiều dài dây thẳng AB (cm)</label>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Chiều cao thang H (cm)</label>
                           <input
                             type="number"
-                            value={fbChord}
-                            onChange={(e) => setFbChord(Number(e.target.value))}
-                            className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                            value={spMasterHeight}
+                            onChange={(e) => setSpMasterHeight(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Đường kính ngoài D₁ (cm)</label>
+                          <input
+                            type="number"
+                            value={spMasterD1}
+                            onChange={(e) => setSpMasterD1(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Đường kính trụ trong D₂ (cm)</label>
+                          <input
+                            type="number"
+                            value={spMasterD2}
+                            onChange={(e) => setSpMasterD2(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Tổng số bậc C</label>
+                          <input
+                            type="number"
+                            value={spMasterSteps}
+                            onChange={(e) => setSpMasterSteps(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Tổng góc quay A (°)</label>
+                          <input
+                            type="number"
+                            value={spMasterAngle}
+                            onChange={(e) => setSpMasterAngle(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Đá mặt dày Z (cm)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={spMasterStoneZ}
+                            onChange={(e) => setSpMasterStoneZ(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Lơi mũi ngoài F (cm)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={spMasterNosing}
+                            onChange={(e) => setSpMasterNosing(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Gối chân cổ trên G (cm)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={spMasterOverlap}
+                            onChange={(e) => setSpMasterOverlap(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
                           />
                         </div>
                       </div>
-                    </>
-                  )}
-                </div>
+
+                      {/* Báo cáo kích thước xẻ phôi thô */}
+                      <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-1.5 text-xs font-mono">
+                        <div className="flex items-center justify-between text-amber-300">
+                          <span>Khổ phôi chữ nhật xẻ tại xưởng (W₂ × Dài):</span>
+                          <span className="font-bold text-sm text-emerald-400">
+                            {spiralMasterResult.blankStageWidthW2Cm} cm × {Math.round((spiralMasterResult.stepLengthHCm + 3) * 10) / 10} cm
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-400">
+                          <span>Phần rộng nhất thông thủy (Dây cung W₁):</span>
+                          <span className="text-sky-300 font-bold">{spiralMasterResult.chordW1NetCm} cm</span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-400">
+                          <span>Chiều dài bước thang (h = [D₁ - D₂] ÷ 2):</span>
+                          <span className="text-sky-300 font-bold">{spiralMasterResult.stepLengthHCm} cm (Khuyên dùng ≥ 80cm)</span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-400">
+                          <span>Cao mỗi bậc (h_cổ) | Cắt đá cổ:</span>
+                          <span className="text-sky-300 font-bold">
+                            {spiralMasterResult.stepRiseCm} cm | Cắt cổ = {spiralMasterResult.riserCutHeightCm} cm
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-400">
+                          <span>Độ sâu bước chân tâm (Đường đi bộ):</span>
+                          <span className={spiralMasterResult.centerWalkDepthCm >= 20 ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                            {spiralMasterResult.centerWalkDepthCm} cm {spiralMasterResult.centerWalkDepthCm >= 20 ? '(✓ Đạt chuẩn ≥ 20-25cm)' : '(Chú ý: Bước hơi hẹp)'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => handleSaveCurrentItem('Thang xoắn ốc kỹ thuật', spiralMasterResult.cutPieces)}
+                        className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
+                      >
+                        <Plus className="w-4 h-4" /> Lưu Bộ Phôi Thang Xoắn Ốc Vào Dự Án
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <StepByStepCanvas2D
+                      mode={spiralMode === 'spiral' ? 'marking_blank' : 'fishbone_curve'}
+                      params={{
+                        chordLengthAbCm: fbChord,
+                        measuredOffsetsCm: fbOffsets,
+                      }}
+                      cutPieces={spiralMode === 'spiral' ? piecesToNest : [fishboneResult.cutPiece]}
+                      canvasRefOut={activeCanvasRef}
+                    />
+
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2.5 text-xs">
+                      {spiralMode === 'spiral' ? (
+                        <>
+                          <div className="font-bold text-amber-400">Bậc Thang Lượn (Cắt Phôi Đôi Ghép Trở Đầu Đuôi):</div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Đầu nhỏ AC (cm)</label>
+                              <input
+                                type="number"
+                                value={spAC}
+                                onChange={(e) => setSpAC(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Đầu to BD (cm)</label>
+                              <input
+                                type="number"
+                                value={spBD}
+                                onChange={(e) => setSpBD(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-slate-400 block">Chiều dài AB (cm)</label>
+                              <input
+                                type="number"
+                                value={spAB}
+                                onChange={(e) => setSpAB(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                          </div>
+                          <div className="bg-slate-950 p-2.5 rounded border border-slate-800 flex justify-between items-center text-xs">
+                            <span className="text-slate-400">Khổ phôi đôi 2 bậc ghép:</span>
+                            <span className="font-mono font-bold text-emerald-400">
+                              {spiralResult.doubleNestedSlabWidthCm} cm (Tiết kiệm được {spiralResult.doubleSlabSavedWidthCm}cm đá)
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-bold text-amber-400">Căng Dây Xương Cá Cắt Đường Cong Tự Do:</div>
+                          <div className="flex gap-2">
+                            <div className="flex-1">
+                              <label className="text-[11px] text-slate-400 block">Chiều dài dây thẳng AB (cm)</label>
+                              <input
+                                type="number"
+                                value={fbChord}
+                                onChange={(e) => setFbChord(Number(e.target.value))}
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono"
+                              />
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

@@ -11,6 +11,8 @@ export type Canvas2DMode =
   | 'landing_explode'
   | 'stair_riser_section'
   | 'stair_laser_elevation'
+  | 'two_flight_stair'
+  | 'spiral_master'
   | 'lavabo_monolithic'
   | 'winder_3steps'
   | 'spiral_6params'
@@ -1021,6 +1023,402 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
           `Chiều dài nghiêng cắt phôi: ${(Math.hypot(bL, dropH) - 1.2).toFixed(1)} cm (Đã trừ 1.2cm khe thoát ẩn)`,
           30,
           55
+        );
+        break;
+      }
+
+      // =======================================================================
+      // 13. CẦU THANG 2 VẾ THỰC CHIẾN (two_flight_stair)
+      // MỐC 0 + KHOẢNG HỞ CỔ BẬC c (cm) KHỬ LỖI BÊ TÔNG LỆCH
+      // =======================================================================
+      case 'two_flight_stair': {
+        const totalY = params.totalHeightYCm || 340;
+        const totalC = params.totalStepsC || 21;
+        const hRise = params.stepRiseHCm || 16.19;
+        const hCutRiser = params.riserStoneCutHeightCm || 14.19;
+
+        const v1Steps = params.v1StepCount || 9;
+        const v1Gap = params.v1RiserGapOffsetCm || 3.0;
+        const v1Run = params.v1StepRunCm || 26.33;
+        const v1CutW = params.v1CutWidthCm || 30.33;
+        const v1Width = params.v1FlightWidthECm || 90;
+        const v1Marks: number[] = params.v1TapeMarksFromConcreteCm || [];
+
+        const v2Steps = params.v2StepCount || 9;
+        const v2Gap = params.v2RiserGapOffsetCm || 3.0;
+        const v2Run = params.v2StepRunCm || 26.33;
+        const v2CutW = params.v2CutWidthCm || 30.33;
+        const v2Width = params.v2FlightWidthECm || 90;
+        const v2Marks: number[] = params.v2TapeMarksFromConcreteCm || [];
+
+        const blondel1 = params.blondelV1Cm || 58.7;
+        const blondel2 = params.blondelV2Cm || 58.7;
+        const slope1 = params.slopeV1Deg || 31.6;
+        const slope2 = params.slopeV2Deg || 31.6;
+        const lAngle = params.landingAngleDeg || 90;
+        const lSkew = params.landingSkewOffsetCm || 0;
+        const pLandingSteps = params.landingStepCountP || 3;
+
+        // Tiêu đề & Cốt tổng
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`CHIA 2 VẾ THỰC CHIẾN: MỐC 0 + KHOẢNG HỞ CỔ BẬC c (KHỬ LỆCH BÊ TÔNG)`, 20, 24);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(
+          `Tổng Cốt Y: ${totalY}cm ÷ ${totalC} bậc → Cao bậc h = ${hRise}cm | Cắt Đá Cổ H = ${hCutRiser}cm (Đá 2cm)`,
+          20,
+          40
+        );
+
+        const groundY = height - 50;
+        const landingY = groundY - 100;
+        const topSlabY = landingY - 90;
+
+        const v1StartX = 35;
+        const v1EndX = width * 0.38;
+        const landingStartX = v1EndX;
+        const landingEndX = landingStartX + 72;
+        const v2StartX = landingEndX;
+        const v2EndX = width - 40;
+
+        // 1. SÀN LẦU 1 (Dầm bê tông SP)
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(v2EndX, topSlabY - 20, 32, 20);
+        ctx.strokeRect(v2EndX, topSlabY - 20, 32, 20);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`DẦM SÀN`, v2EndX + 16, topSlabY - 11);
+        ctx.fillText(`LẦU 1 (SP)`, v2EndX + 16, topSlabY - 2);
+
+        // Mốc 0 Vế 2 (Trừ khoảng hở c2)
+        const v2OffsetPx = 16;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(v2EndX, topSlabY - 26);
+        ctx.lineTo(v2EndX, topSlabY + 12);
+        ctx.moveTo(v2EndX - v2OffsetPx, topSlabY - 26);
+        ctx.lineTo(v2EndX - v2OffsetPx, topSlabY + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`c₂=${v2Gap}cm`, v2EndX - 2, topSlabY - 20);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`MỐC 0 VẾ 2`, v2EndX - v2OffsetPx - 3, topSlabY - 8);
+
+        // VẾ 2 STEPS (từ sàn lầu 1 xuống chiếu nghỉ)
+        const v2StepCountDisp = Math.min(v2Steps, 5);
+        const v2Dx = (v2EndX - v2OffsetPx - v2StartX) / v2StepCountDisp;
+        const v2Dy = (landingY - topSlabY) / v2StepCountDisp;
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(v2EndX - v2OffsetPx, topSlabY);
+        for (let i = 1; i <= v2StepCountDisp; i++) {
+          const sx = v2EndX - v2OffsetPx - i * v2Dx;
+          const syPrev = topSlabY + (i - 1) * v2Dy;
+          const syCur = topSlabY + i * v2Dy;
+          ctx.lineTo(sx, syPrev);
+          ctx.lineTo(sx, syCur);
+        }
+        ctx.stroke();
+
+        // Vế 2 badge
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`VẾ 2: ${v2Steps} bậc × d₂ = ${v2Run} cm`, (v2StartX + v2EndX) / 2, topSlabY + 30);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '9px sans-serif';
+        ctx.fillText(`Khổ cắt W₂ = ${v2CutW} cm | Dốc ${slope2}°`, (v2StartX + v2EndX) / 2, topSlabY + 44);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`Blondel: 2h + d₂ = ${blondel2} cm`, (v2StartX + v2EndX) / 2, topSlabY + 58);
+
+        // 2. CHIẾU NGHỈ (P / CP)
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.fillRect(landingStartX, landingY - 8, landingEndX - landingStartX, 8);
+        ctx.strokeRect(landingStartX, landingY - 8, landingEndX - landingStartX, 8);
+
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(landingStartX, landingY, landingEndX - landingStartX, 14);
+        ctx.strokeRect(landingStartX, landingY, landingEndX - landingStartX, 14);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CHIẾU NGHỈ (${pLandingSteps} bậc)`, (landingStartX + landingEndX) / 2, landingY - 12);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8.5px sans-serif';
+        ctx.fillText(`Bản thang E: ${v1Width}×${v2Width}cm`, (landingStartX + landingEndX) / 2, landingY + 10);
+
+        ctx.fillStyle = lAngle === 90 ? '#34d399' : '#f87171';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.fillText(
+          `Góc ${lAngle}° ${lAngle === 90 ? '(VUÔNG 90°)' : `(Lệch ${lSkew}cm)`}`,
+          (landingStartX + landingEndX) / 2,
+          landingY + 22
+        );
+
+        // Mốc 0 Vế 1 (Trừ khoảng hở c1 tại cạnh bê tông chiếu nghỉ)
+        const v1OffsetPx = 16;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(landingStartX, landingY - 20);
+        ctx.lineTo(landingStartX, landingY + 14);
+        ctx.moveTo(landingStartX - v1OffsetPx, landingY - 20);
+        ctx.lineTo(landingStartX - v1OffsetPx, landingY + 14);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`c₁=${v1Gap}cm`, landingStartX - v1OffsetPx + 1, landingY - 14);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`MỐC 0 VẾ 1`, landingStartX - v1OffsetPx - 56, landingY - 4);
+
+        // 3. VẾ 1 STEPS (từ chiếu nghỉ xuống nền tầng trệt)
+        const v1StepCountDisp = Math.min(v1Steps, 5);
+        const v1Dx = (landingStartX - v1OffsetPx - v1StartX) / v1StepCountDisp;
+        const v1Dy = (groundY - landingY) / v1StepCountDisp;
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(landingStartX - v1OffsetPx, landingY);
+        for (let i = 1; i <= v1StepCountDisp; i++) {
+          const sx = landingStartX - v1OffsetPx - i * v1Dx;
+          const syPrev = landingY + (i - 1) * v1Dy;
+          const syCur = landingY + i * v1Dy;
+          ctx.lineTo(sx, syPrev);
+          ctx.lineTo(sx, syCur);
+        }
+        ctx.stroke();
+
+        // Vế 1 badge
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`VẾ 1: ${v1Steps} bậc × d₁ = ${v1Run} cm`, (v1StartX + landingStartX) / 2, landingY + 30);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '9px sans-serif';
+        ctx.fillText(`Khổ cắt W₁ = ${v1CutW} cm | Dốc ${slope1}°`, (v1StartX + landingStartX) / 2, landingY + 44);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`Blondel: 2h + d₁ = ${blondel1} cm`, (v1StartX + landingStartX) / 2, landingY + 58);
+
+        // Nền tầng trệt
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(8, groundY, v1StartX + 10, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`NỀN TRỆT (Cổ 1)`, 10, groundY + 12);
+
+        // Ruy băng vạch thước dưới đáy
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#334155';
+        ctx.fillRect(10, height - 30, width - 20, 24);
+        ctx.strokeRect(10, height - 30, width - 20, 24);
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'left';
+        const v1Summary = v1Marks.slice(0, 5).join(' → ') + (v1Marks.length > 5 ? '...' : '');
+        const v2Summary = v2Marks.slice(0, 5).join(' → ') + (v2Marks.length > 5 ? '...' : '');
+        ctx.fillText(
+          `Vạch thước V1 (kẹp bê tông chiếu nghỉ): [${v1Summary}] cm | Vạch V2 (kẹp dầm SP): [${v2Summary}] cm`,
+          14,
+          height - 14
+        );
+        break;
+      }
+
+      // =======================================================================
+      // 14. CẦU THANG XOẮN ỐC KỸ THUẬT MASTER (spiral_master)
+      // D1, D2, H, C, A, alpha, h, W1, W2
+      // =======================================================================
+      case 'spiral_master': {
+        const d1 = params.outerDiameterD1Cm || 200;
+        const d2 = params.innerDiameterD2Cm || 20;
+        const cSteps = params.stepCountC || 16;
+        const aAngle = params.rotationAngleADeg || 270;
+        const hRise = params.stepRiseCm || 17.5;
+        const riserH = params.riserCutHeightCm || 15.5;
+        const hStep = params.stepLengthHCm || 90;
+        const alpha = params.stepAngleAlphaDeg || 16.88;
+        const w1 = params.chordW1NetCm || 29.3;
+        const w2 = params.blankStageWidthW2Cm || 34.4;
+        const dCenter = params.centerWalkDepthCm || 16.2;
+        const nosing = params.nosingFCm || 2.0;
+        const overlap = params.overlapGCm || 2.0;
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`THANG XOẮN ỐC KỸ THUẬT: ĐƯỜNG KÍNH D1, D2 & PHÔI XẺ W1, W2`, 20, 24);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(
+          `D₁=${d1}cm, D₂=${d2}cm | ${cSteps} bậc (α=${alpha}°) | Cổ bậc h=${hRise}cm (Đá cổ cắt=${riserH}cm)`,
+          20,
+          40
+        );
+
+        const planCenterX = width * 0.32;
+        const planCenterY = height * 0.55;
+        const planRadiusOuter = Math.min(width * 0.23, height * 0.34);
+        const planRadiusInner = Math.max(14, planRadiusOuter * (d2 / d1));
+
+        // 1. Mặt bằng xoắn ốc
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(planCenterX, planCenterY, planRadiusOuter, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(planCenterX, planCenterY, planRadiusInner, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const planRadiusMid = (planRadiusOuter + planRadiusInner) / 2;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(planCenterX, planCenterY, planRadiusMid, -Math.PI / 2, -Math.PI / 2 + (aAngle * Math.PI) / 180);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const alphaRad = (alpha * Math.PI) / 180;
+        const numDrawn = Math.min(cSteps, Math.round(aAngle / Math.max(1, alpha)));
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= numDrawn; i++) {
+          const ang = -Math.PI / 2 + i * alphaRad;
+          ctx.beginPath();
+          ctx.moveTo(planCenterX + planRadiusInner * Math.cos(ang), planCenterY + planRadiusInner * Math.sin(ang));
+          ctx.lineTo(planCenterX + planRadiusOuter * Math.cos(ang), planCenterY + planRadiusOuter * Math.sin(ang));
+          ctx.stroke();
+        }
+
+        // Bậc chuẩn được tô sáng
+        const ang0 = -Math.PI / 2;
+        const ang1 = ang0 + alphaRad;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(planCenterX, planCenterY, planRadiusOuter, ang0, ang1);
+        ctx.lineTo(planCenterX + planRadiusInner * Math.cos(ang1), planCenterY + planRadiusInner * Math.sin(ang1));
+        ctx.arc(planCenterX, planCenterY, planRadiusInner, ang1, ang0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ký hiệu h
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        const midRayX = planCenterX + ((planRadiusInner + planRadiusOuter) / 2) * Math.cos(ang0);
+        const midRayY = planCenterY + ((planRadiusInner + planRadiusOuter) / 2) * Math.sin(ang0);
+        ctx.fillText(`h = ${hStep} cm`, midRayX - 16, midRayY + 11);
+
+        // Ký hiệu W1
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 9px sans-serif';
+        const chordMidX = planCenterX + planRadiusOuter * Math.cos((ang0 + ang1) / 2);
+        const chordMidY = planCenterY + planRadiusOuter * Math.sin((ang0 + ang1) / 2);
+        ctx.fillText(`W₁=${w1}cm`, chordMidX + 16, chordMidY);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px sans-serif';
+        ctx.fillText(`Trụ D₂=${d2}`, planCenterX, planCenterY + 3);
+
+        // 2. KHUNG PHÔI ĐÁ CHỮ NHẬT XẺ TẠI XƯỞNG (W2)
+        const boxX = width * 0.62;
+        const boxY = height * 0.26;
+        const boxW = width * 0.35;
+        const boxH = height * 0.56;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`PHÔI CHỮ NHẬT XẺ TẠI XƯỞNG`, boxX + 8, boxY + 16);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(`W₂ = ${w2} cm  ×  ${hStep + 3} cm`, boxX + 8, boxY + 34);
+
+        const padX = boxX + 14;
+        const padY = boxY + 48;
+        const padW = boxW - 28;
+        const padH = boxH - 64;
+
+        ctx.strokeStyle = '#64748b';
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(padX, padY, padW, padH);
+        ctx.setLineDash([]);
+
+        const topWedgeW = padW * 0.88;
+        const btmWedgeW = Math.max(16, padW * 0.25);
+        const wx0 = padX + (padW - topWedgeW) / 2;
+        const wx1 = wx0 + topWedgeW;
+        const bx0 = padX + (padW - btmWedgeW) / 2;
+        const bx1 = bx0 + btmWedgeW;
+
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wx0, padY + 8);
+        ctx.quadraticCurveTo((wx0 + wx1) / 2, padY - 2, wx1, padY + 8);
+        ctx.lineTo(bx1, padY + padH);
+        ctx.lineTo(bx0, padY + padH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Mũi lượn (+Lơi ${nosing}cm)`, (wx0 + wx1) / 2, padY + 16);
+        ctx.fillText(`Đầu sát trụ (+Gối ${overlap}cm)`, (bx0 + bx1) / 2, padY + padH - 6);
+
+        // Chú thích dưới cùng
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `Độ sâu bước chân tâm: ${dCenter} cm ${dCenter >= 20 ? '(✓ ĐẠT BLONDEL)' : '(CẢNH BÁO: BƯỚC HƠI HẸP)'}`,
+          20,
+          height - 12
         );
         break;
       }
