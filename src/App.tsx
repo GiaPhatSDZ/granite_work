@@ -19,9 +19,11 @@ import type { ProjectRecord, WorkItemRecord, StoneCutPiece, StoneMaterial, SlabS
 import {
   calcTamCapSteps,
   calcCircularTamCap,
+  calcCircularTamCapFromRiser3,
   calcLandingWithCore,
   calcCurvedStairTread6Params,
 } from './engine/math/stoneGeometry';
+import { CraftsmanFieldManual } from './components/CraftsmanFieldManual';
 import {
   calcFishboneCurveSlab,
   calc3DStarPatternAndJig,
@@ -105,7 +107,13 @@ export function App() {
   const [tcLength, setTcLength] = useState<number>(200);
   const [tcMiter, setTcMiter] = useState<0 | 1 | 2>(2);
   const [tcFlareOffset, setTcFlareOffset] = useState<number>(15);
-  // Tam cấp tròn
+  // Tam cấp tròn: Cách 1 (Đo từ Cổ 3 thước ke 90° - Khuyên dùng) & Cách 2 (Quay Compa)
+  const [tcRoundMethod, setTcRoundMethod] = useState<'from_riser3' | 'compa_center'>('from_riser3');
+  const [tcRiser3L3, setTcRiser3L3] = useState<number>(100);
+  const [tcRiser3L2, setTcRiser3L2] = useState<number>(118);
+  const [tcRiser3L1, setTcRiser3L1] = useState<number>(136);
+  const [tcArchBellyH, setTcArchBellyH] = useState<number>(6.0);
+  // Cách 2: Compa đồng tâm
   const [tcRadiusRaw, setTcRadiusRaw] = useState<number>(100);
   const [tcRoundRun, setTcRoundRun] = useState<number>(28);
   const [tcRoundSegments, setTcRoundSegments] = useState<number>(4);
@@ -243,6 +251,20 @@ export function App() {
         segmentsPerStep: tcRoundSegments,
       }),
     [tcRadiusRaw, tcRoundRun, tcRoundSegments]
+  );
+
+  const circularFromRiser3Result = useMemo(
+    () =>
+      calcCircularTamCapFromRiser3({
+        chordInnerL3Cm: tcRiser3L3,
+        chordOuterL2Cm: tcRiser3L2,
+        chordOuterL1Cm: tcRiser3L1,
+        archBellyHCm: tcArchBellyH,
+        stepRunCm: tcRoundRun,
+        nosingCm: tcNosing,
+        overlapCm: tcOverlap,
+      }),
+    [tcRiser3L3, tcRiser3L2, tcRiser3L1, tcArchBellyH, tcRoundRun, tcNosing, tcOverlap]
   );
 
   const tcOuterNoseLen = useMemo(() => {
@@ -734,8 +756,8 @@ export function App() {
             <div className="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
               {[
                 { id: 'straight', label: 'Thẳng Mòi 45° (I, L, U)' },
-                { id: 'circular', label: 'Tròn Compa Đồng Tâm' },
-                { id: 'flared', label: 'Lơi Cánh Cung Xòe Sảnh' },
+                { id: 'circular', label: 'Tam Cấp Tròn (Cổ 3 / Compa)' },
+                { id: 'flared', label: 'Độ Phình Bụng Cung (Hình Trái Chuối)' },
               ].map((btn) => (
                 <button
                   key={btn.id}
@@ -755,7 +777,9 @@ export function App() {
             <StepByStepCanvas2D
               mode={
                 tcSubMode === 'circular'
-                  ? 'circular_compa'
+                  ? tcRoundMethod === 'from_riser3'
+                    ? 'circular_from_riser3'
+                    : 'circular_compa'
                   : tcSubMode === 'flared'
                   ? 'tam_cap_flared'
                   : tcMiter > 0
@@ -779,8 +803,22 @@ export function App() {
                 topStepLengthCm: tcLength,
                 flareOffsetCm: tcFlareOffset,
                 stepRunCm: tamCapResult.stepRunCm,
+                // Circular from Riser 3
+                chordInnerL3Cm: tcRiser3L3,
+                chordOuterL2Cm: tcRiser3L2,
+                chordOuterL1Cm: tcRiser3L1,
+                archBellyHCm: tcArchBellyH,
+                miterPullbackStep2Cm: circularFromRiser3Result.miterPullbackStep2Cm,
+                miterPullbackStep1Cm: circularFromRiser3Result.miterPullbackStep1Cm,
+                blankWidthCm: circularFromRiser3Result.blankWidthCm,
+                blankLengthStep2Cm: circularFromRiser3Result.blankLengthStep2Cm,
+                blankLengthStep1Cm: circularFromRiser3Result.blankLengthStep1Cm,
               }}
-              cutPieces={tamCapResult.cutPieces}
+              cutPieces={
+                tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
+                  ? circularFromRiser3Result.cutPieces
+                  : tamCapResult.cutPieces
+              }
               canvasRefOut={activeCanvasRef}
             />
 
@@ -827,7 +865,7 @@ export function App() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400 block mb-1">Độ dày đá (cm)</label>
+                    <label className="text-[11px] text-slate-400 block mb-1">Đá mặt dày (cm)</label>
                     <input
                       type="number"
                       step="0.1"
@@ -880,35 +918,123 @@ export function App() {
                 </div>
               )}
 
+              {/* PHÂN HỆ TAM CẤP TRÒN (CHUYỂN ĐỔI 2 CÁCH ĐO) */}
               {tcSubMode === 'circular' && (
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="text-[11px] text-slate-400 block mb-1">Bán kính thô R3 (cm)</label>
-                    <input
-                      type="number"
-                      value={tcRadiusRaw}
-                      onChange={(e) => setTcRadiusRaw(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                    />
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+                    <button
+                      onClick={() => setTcRoundMethod('from_riser3')}
+                      className={`py-1.5 px-2 text-xs font-bold rounded transition text-center ${
+                        tcRoundMethod === 'from_riser3'
+                          ? 'bg-amber-500 text-slate-950 shadow'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Cách 1: Đo Từ Cổ 3 (Thước Ke 90° — Khuyên Dùng)
+                    </button>
+                    <button
+                      onClick={() => setTcRoundMethod('compa_center')}
+                      className={`py-1.5 px-2 text-xs font-bold rounded transition text-center ${
+                        tcRoundMethod === 'compa_center'
+                          ? 'bg-amber-500 text-slate-950 shadow'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Cách 2: Quay Compa Khi Có Tâm O
+                    </button>
                   </div>
-                  <div>
-                    <label className="text-[11px] text-slate-400 block mb-1">Độ rộng mặt bậc (cm)</label>
-                    <input
-                      type="number"
-                      value={tcRoundRun}
-                      onChange={(e) => setTcRoundRun(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] text-slate-400 block mb-1">Số múi compa chia</label>
-                    <input
-                      type="number"
-                      value={tcRoundSegments}
-                      onChange={(e) => setTcRoundSegments(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
-                    />
-                  </div>
+
+                  {tcRoundMethod === 'from_riser3' ? (
+                    <div className="flex flex-col gap-2.5">
+                      <div className="text-[11px] text-amber-300 font-semibold bg-amber-950/30 p-2 rounded border border-amber-500/30">
+                        ⚡ Quy tắc thợ cả: Lấy vạch ron trên Cổ 3 làm chuẩn gốc, áp thước ke 90° phóng ra 28cm (Cổ 2) và 56cm (Cổ 1).
+                        Không cần tìm tâm O, không cần thước đo độ!
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Dây thẳng Cổ 3 L₃ (cm)</label>
+                          <input
+                            type="number"
+                            value={tcRiser3L3}
+                            onChange={(e) => setTcRiser3L3(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Dây thẳng Cổ 2 L₂ (cm)</label>
+                          <input
+                            type="number"
+                            value={tcRiser3L2}
+                            onChange={(e) => setTcRiser3L2(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Dây thẳng Cổ 1 L₁ (cm)</label>
+                          <input
+                            type="number"
+                            value={tcRiser3L1}
+                            onChange={(e) => setTcRiser3L1(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-amber-300 block mb-1 font-bold">Phình bụng h (trái chuối)</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={tcArchBellyH}
+                            onChange={(e) => setTcArchBellyH(Number(e.target.value))}
+                            className="w-full bg-slate-950 border border-amber-500/50 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div className="bg-slate-950 p-2.5 rounded border border-slate-800 text-xs font-mono flex flex-col gap-1">
+                        <div className="flex justify-between text-slate-300">
+                          <span>Độ thụt cắt xéo mỗi đầu Bậc 2:</span>
+                          <span className="text-amber-400 font-bold">({tcRiser3L2} - {tcRiser3L3}) ÷ 2 = {circularFromRiser3Result.miterPullbackStep2Cm} cm</span>
+                        </div>
+                        <div className="flex justify-between text-slate-300">
+                          <span>Độ thụt cắt xéo mỗi đầu Bậc 1:</span>
+                          <span className="text-amber-400 font-bold">({tcRiser3L1} - {tcRiser3L2}) ÷ 2 = {circularFromRiser3Result.miterPullbackStep1Cm} cm</span>
+                        </div>
+                        <div className="flex justify-between text-emerald-400 font-bold">
+                          <span>Khổ phôi chữ nhật xẻ thô (tránh hụt bụng):</span>
+                          <span>{circularFromRiser3Result.blankWidthCm} cm × {circularFromRiser3Result.blankLengthStep2Cm} cm</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Bán kính thô R3 (cm)</label>
+                        <input
+                          type="number"
+                          value={tcRadiusRaw}
+                          onChange={(e) => setTcRadiusRaw(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Độ rộng mặt bậc (cm)</label>
+                        <input
+                          type="number"
+                          value={tcRoundRun}
+                          onChange={(e) => setTcRoundRun(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Số múi compa chia</label>
+                        <input
+                          type="number"
+                          value={tcRoundSegments}
+                          onChange={(e) => setTcRoundSegments(Number(e.target.value))}
+                          className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -948,7 +1074,11 @@ export function App() {
               <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-400">Khổ đá xẻ chuẩn (R):</span>
-                  <span className="font-mono font-bold text-amber-400 text-sm">{tamCapResult.cutWidthCm} cm</span>
+                  <span className="font-mono font-bold text-amber-400 text-sm">
+                    {tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
+                      ? `${circularFromRiser3Result.blankWidthCm} cm (Phôi chữ nhật)`
+                      : `${tamCapResult.cutWidthCm} cm`}
+                  </span>
                 </div>
                 {tcMiter === 2 && (
                   <div className="flex items-center justify-between text-xs">
@@ -958,20 +1088,50 @@ export function App() {
                     </span>
                   </div>
                 )}
-                {tcSubMode === 'circular' && (
+                {tcSubMode === 'circular' && tcRoundMethod === 'compa_center' && (
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-400">Độ vồng cung h (Cổ 3):</span>
                     <span className="font-mono font-bold text-sky-400">{circularResult.camberHCm} cm</span>
                   </div>
                 )}
                 <button
-                  onClick={() => handleSaveCurrentItem('Tam cấp sảnh', tamCapResult.cutPieces)}
+                  onClick={() =>
+                    handleSaveCurrentItem(
+                      tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
+                        ? 'Tam cấp tròn (Đo Cổ 3)'
+                        : 'Tam cấp sảnh',
+                      tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
+                        ? circularFromRiser3Result.cutPieces
+                        : tamCapResult.cutPieces
+                    )
+                  }
                   className="mt-2 w-full py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow"
                 >
                   <Plus className="w-4 h-4" /> Lưu Phôi Tam Cấp Vào Dự Án
                 </button>
               </div>
             </div>
+
+            {/* CẨM NANG THỰC CHIẾN CHO BẬC TAM CẤP SẢNH */}
+            <CraftsmanFieldManual
+              title="CẨM NANG ĐO ĐẠC & GIA CÔNG BẬC TAM CẤP SẢNH"
+              fieldMeasuringSteps={[
+                'Đo cao độ tổng từ mặt nền sân lên mặt nền sảnh hoàn thiện -> Chia đều cho số bậc (thường 3 bậc hoặc 5 bậc sinh lão bệnh tử).',
+                'Tam cấp thẳng mòi: Đo chiều dài Cổ 3 giáp cửa sảnh. Kiểm tra 2 đầu hồi có vuông góc 90° hay vát xéo để chọn kiểu I, L hoặc U.',
+                'Tam cấp tròn không có tâm O: Đo chiều dài thẳng L3 giữa 2 vạch ron trên Cổ 3. Áp thước ke 90° vào vạch ron Cổ 3 phóng thẳng ra ngoài 28cm đo được L2 (Cổ 2), phóng tiếp 56cm đo được L1 (Cổ 1).',
+                'Căng sợi dây thẳng giữa 2 vạch ron Cổ 2 hoặc Cổ 1, dùng thước đo vuông góc từ sợi dây ra bụng cong nhất để lấy Độ phình bụng cung h (Hình trái chuối).',
+              ]}
+              workshopFabricationSteps={[
+                'Khổ xẻ phôi chữ nhật: Bắt buộc xẻ Rộng = Mặt bậc (28cm) + Lơi mũi (2cm) + Gối cổ (0.5cm) + Độ phình bụng h -> Tránh đền đá do hụt 2 đầu cánh cung!',
+                'Cắt mòi xéo 2 đầu đường ron tam cấp tròn: Lấy cạnh dài ngoài L_ngoài trừ cạnh trong L_trong rồi chia đôi -> Đo thụt vào mỗi đầu vạch chéo về cạnh trong là cắt chuẩn góc 100% không cần thước đo độ!',
+                'Tam cấp thẳng chữ U: Chiều dài mũi ngoài = Chiều dài cổ + 2 × Khổ đá xẻ R. Từ góc ngoài đo thụt vào đúng bằng R nối chéo 45° vào lưng trong.',
+                'Mài líp mòi: Dùng lưỡi mài nước vát mòi 45° cạnh mũi và 2 đầu hồi, ghép mộng chỉ ngậm cổ 0.5cm để chống thấm nước.',
+              ]}
+              proTips={[
+                'Khi thợ hồ xây gạch tam cấp tròn bị méo, chỉ cần lấy chuẩn đường ron trên Cổ bậc 3 rồi phóng thước ke 90° ra ngoài là toàn bộ bậc 2 và bậc 1 tự động tròn đều tăm tắp.',
+                'Luôn xẻ phôi dài hơn dây cung đo ngoài +2cm để trừ hao mạch cắt lưỡi cưa và chỉnh mép đá.',
+              ]}
+            />
           </div>
         )}
 
@@ -1845,6 +2005,28 @@ export function App() {
                 )}
               </div>
             )}
+
+            {/* CẨM NANG THỰC CHIẾN CẦU THANG 2 VẾ, CHIẾU NGHỈ & XOẮN ỐC */}
+            <CraftsmanFieldManual
+              title="CẨM NANG ĐO ĐẠC & GIA CÔNG CẦU THANG 2 VẾ, CHIẾU NGHỈ & XOẮN ỐC"
+              fieldMeasuringSteps={[
+                'Đo tổng chiều cao Y từ mặt sàn hoàn thiện tầng trệt lên sàn hoàn thiện lầu 1. Chia cho tổng số bậc C để ra chiều cao hoàn thiện mỗi bậc h = Y / C.',
+                'Bẫy hụt 4cm dầm bê tông & Khoảng hở cổ bậc c: Tuyệt đối KHÔNG kẹp đầu thước số 0 vào sát mép dầm bê tông dầm chiếu nghỉ hay sàn lầu 1. Bắt buộc phải cộng đẩy ra khoảng hở c (2.5 - 4.0cm) làm Mốc 0 hoàn thiện để đắp hồ dầu + tấm đá cổ bậc.',
+                'Đo thông thủy chiều dài vế L: Từ dầm sàn lầu 1 (vị trí SP) hoặc dầm chiếu nghỉ đo tới mép bậc đầu tiên, trừ khoảng hở c rồi chia đều cho n bậc: d = (L - c) / n. Toàn bộ sai số gạch thẻ xây lệch ở giữa đều bị ép phẳng.',
+                'Đo vuông góc chiếu nghỉ bằng tam giác 60-80-100cm: Nếu đường chéo đo được khác 100cm (bị xéo/loe), phần mềm tự động tính độ bù vách mép ngoài để xẻ phôi không bị hở tường.',
+                'Thang xoắn ốc / quạt lượn: Đo trực tiếp đầu nhỏ AC, đầu to BD, chiều dài bậc AB. Dùng chế độ xẻ phôi đôi ghép trở đầu đuôi.',
+              ]}
+              workshopFabricationSteps={[
+                'Cắt đá cổ bậc: Chiều cao tấm đá cổ H_cổ = h - Z (chiều cao hoàn thiện h trừ độ dày đá mặt Z = 1.8cm hoặc 2.0cm). Bậc 1 dưới cùng chôn âm nền bao nhiêu thì cộng thêm bấy nhiêu.',
+                'Xẻ phôi đá mặt bậc: Khổ rộng xẻ W = d + F + G (Mặt bậc thông thủy d + Lơi mũi F 2.0-2.5cm + Ngậm gối cổ sau G 0.5cm).',
+                'Vạch mực thước từ dầm bê tông: Vạch các mốc [c, c+d, c+2d, ...]. Đặt đá gióng theo vạch mực thước giúp toàn bộ mặt bậc chuẩn xác 100%, triệt tiêu mọi sai số xây gạch lồi lõm của thợ hồ.',
+                'Xẻ phôi đôi thang xoắn (Ghép trở đầu đuôi): Xẻ khổ phôi đôi W = AC + BD + mạch cưa (0.5cm), cắt 1 đường chéo ra ngay 2 bậc thang, tiết kiệm từ 30% - 45% diện tích đá.',
+              ]}
+              proTips={[
+                'Khi thi công thực tế, luôn lấy tia laser rà cốt mặt sàn lầu 1 bắn phẳng sang dầm chiếu nghỉ để kiểm tra độ chênh lệch bê tông trước khi đặt xẻ lô đá cổ.',
+                'Chiếu nghỉ nếu bị lệch góc (không vuông 90°), xẻ phôi tấm đá chiếu nghỉ rộng hơn số đo thực tế 2cm ở cạnh tường để khi đưa vào công trình thợ cầm máy tay mài mòi bo sát chân tường xây tô méo.',
+              ]}
+            />
           </div>
         )}
 
@@ -2030,6 +2212,27 @@ export function App() {
                 <Plus className="w-4 h-4" /> Lưu Bộ Hoa Văn Sao 3D Vào Dự Án
               </button>
             </div>
+
+            {/* CẨM NANG THỰC CHIẾN GIA CÔNG HOA VĂN SAO 3D */}
+            <CraftsmanFieldManual
+              title="CẨM NANG GIA CÔNG HOA VĂN SAO 3D (PHƯƠNG PHÁP BÌA VUÔNG CẮT DƯỠNG)"
+              fieldMeasuringSteps={[
+                'Xác định kích thước ô vuông sàn S × S (VD: 60×60cm, 80×80cm hoặc 120×120cm) tại vị trí chiếu nghỉ hoặc sảnh thang máy.',
+                'Bắn tia laser chữ thập kiểm tra độ vuông góc 90° của 4 góc ô vuông âm sàn và đánh dấu tâm O.',
+                'Chọn 2 chủng loại đá tương phản màu mạnh (Đá Sáng như Trắng Moka, Vàng Hoàng Gia & Đá Tối như Đen Tia Chớp, Nâu Tây Ban Nha) để tạo hiệu ứng khối 3D chìm nổi.',
+              ]}
+              workshopFabricationSteps={[
+                'Bước 1 - Cắt tấm dưỡng vuông chuẩn: Cắt tấm bìa cứng hoặc Alu kích thước S × S cm. Kẻ 2 đường trục chính vuông góc và 2 đường chéo qua tâm O.',
+                'Bước 2 - Lấy 1 miếng dưỡng tam giác duy nhất (O - Đỉnh - Eo): Chấm Đỉnh sao trên trục chính (cách O = S/2 = R), chấm Điểm eo trên đường chéo (cách O = 0.4 × R). Cắt rời 1 miếng tam giác mẫu duy nhất này.',
+                'Bước 3 - Cắt đá bằng phương pháp Lật Ngửa / Lật Úp: Đặt NGỬA miếng dưỡng lên phôi Đá Sáng cắt đủ 8 mảnh; LẬT ÚP miếng dưỡng lên phôi Đá Tối cắt đủ 8 mảnh. Hai bộ mảnh ghép khớp nhau 100% không sợ lệch góc, hoàn toàn không cần máy CNC!',
+                'Bước 4 - Mài sống gân 3D: Dùng máy mài cầm tay vát nhẹ cạnh sống lưng góc 12° - 15° để ánh sáng phản chiếu tạo chiều sâu khối hộp 3D.',
+                'Bước 5 - Ráp vỉ lưới sợi thủy tinh: Xếp xen kẽ 1 viên Sáng - 1 viên Tối chụm mũi vào tâm O, bôi keo AB dán cố định mặt sau lên tấm lưới sợi thủy tinh rồi bọc nilon chuyển ra công trình.',
+              ]}
+              proTips={[
+                'Luôn đánh số thứ tự từ 1 đến 8 quanh vòng tròn trước khi vào keo AB để tránh nhầm lẫn chiều vân đá tự nhiên.',
+                'Khi ghép tại công trình, đặt trọn vỉ hoa văn đã dán lưới xuống hố khoét âm sàn gạch, chèn ke nêm cân bằng phẳng mặt rồi mới châm xi măng trắng / keo chà ron.',
+              ]}
+            />
           </div>
         )}
 
@@ -2167,6 +2370,26 @@ export function App() {
                 <Plus className="w-4 h-4" /> Lưu 4 Mặt Đá Ốp Cột Vào Dự Án
               </button>
             </div>
+
+            {/* CẨM NANG THỰC CHIẾN ỐP CỘT VUÔNG MÓC BASS INOX & ĐO GÓC BẾP L */}
+            <CraftsmanFieldManual
+              title="CẨM NANG ỐP CỘT VUÔNG MÓC BASS INOX & ĐO GÓC BẾP L"
+              fieldMeasuringSteps={[
+                'Đo kích thước cột bê tông thô: Đo chiều rộng W, chiều sâu D tại 3 vị trí (chân cột, giữa cột, đỉnh cột) để kiểm tra độ nghiêng vặn xoắn bê tông.',
+                'Bắn tia laser 4 mặt cột: Xác định khoảng cách K từ mặt bê tông lồi nhất ra tia laser hoàn thiện (thường 35mm - 50mm tùy độ dày hồ và móc bass).',
+                'Đo góc tường bếp chữ L bằng thước tam giác 60-80-100: Kẻ mốc 60cm trên cánh 1, 80cm trên cánh 2. Đo đường chéo nối 2 điểm. Nếu > 100cm là góc tù mở, < 100cm là góc nhọn kẹp.',
+              ]}
+              workshopFabricationSteps={[
+                'Cắt liếc mòi 45° mép đá: Cắt chuẩn góc 45° mép ngoài, chừa lại 1-2mm sống chỉ mép để tránh mẻ cạnh khi va quẹt vận chuyển.',
+                'Xẻ rãnh móc bass âm lưng đá: Khoan/xẻ rãnh âm sâu 10mm - 12mm, cách mép lưng đá d = 35mm theo đúng tính toán để khớp chốt pin bass inox.',
+                'Khoét mộng đá nung kết (12mm): Tuyệt đối không xẻ rãnh quá 4mm đối với đá nung kết mỏng, sử dụng bass móc kẹp cạnh chuyên dụng.',
+                'Cắt vát bù vách mặt bếp L: Khi góc tường sai lệch so với 90°, xẻ vát cạnh lưng áp tường theo thông số bù vách phần mềm tính toán để mặt trước luôn vuông thẳng với thùng tủ bếp.',
+              ]}
+              proTips={[
+                'Khi lắp bass inox lên cột bê tông, dùng nở sắt / tắc kê đạn siết cứng thân bass, bôi keo AB Epoxy chuyên dụng vào rãnh xẻ lưng đá trước khi sập chốt pin vào rãnh.',
+                'Góc bếp chữ L luôn để dư 1-2cm chiều dài cánh áp tường để thợ mài tỉa tại hiện trường khớp khít từng gợn sóng tường gạch trát.',
+              ]}
+            />
           </div>
         )}
 
@@ -2342,6 +2565,27 @@ export function App() {
                 </div>
               </div>
             )}
+
+            {/* CẨM NANG THỰC CHIẾN XẾP PHÔI SLAB, KHOÉT BẾP & LAVABO KHE THOÁT */}
+            <CraftsmanFieldManual
+              title="CẨM NANG XẾP PHÔI SLAB, KHOÉT BẾP & LAVABO KHE THOÁT NƯỚC"
+              fieldMeasuringSteps={[
+                'Đo kích thước phủ bì thùng tủ lavabo / tủ bếp: Đo lọt lòng chậu rửa, bếp từ và vị trí tim chậu để căn chuẩn sườn đá.',
+                'Đo khổ tấm đá slab thực tế tại kho: Trừ biên 1.0cm quanh mép tấm slab (loại bỏ nứt vỡ cạnh viền khi cẩu nâng và mép sần sùi của nhà máy).',
+                'Kiểm tra chiều vân đá tự nhiên: Xác định chiều vân chính để xếp các chi tiết giáp nhau (như mặt bàn bếp và chỉ len tường, hoặc 2 vế chữ L) ăn khớp tiếp nối vân hoa đá.',
+              ]}
+              workshopFabricationSteps={[
+                'Bù hao mạch cưa đĩa xẻ: Luôn chừa khe mạch cưa 2.5mm - 3.2mm giữa các thanh phôi cắt kề nhau trên sơ đồ xếp phôi.',
+                'Khoét lỗ bếp nung kết an toàn: Bắt buộc dùng mũi khoan rút lõi phi 20mm - 35mm khoan mồi 4 góc trước, KHÔNG được cắt đĩa cưa phóng đâm góc 90° gây nứt vỡ đá.',
+                'Sườn đá chịu lực khoét bếp: Chiều rộng sườn đá trước và sau lỗ khoét bếp bắt buộc >= 7.0cm. Nếu dải sườn mỏng < 7cm, phải dán kẹp cây sắt la hoặc thanh đá gia cường mặt dưới.',
+                'Gia công lavabo đáy dốc khe thoát nước: Tấm đáy khoét rãnh dốc chênh 10mm về phía khe thoát sau (khe hở 1.0 - 1.2cm). Dán nẹp chặn rác inox và ghép mòi 4 thành xung quanh.',
+                'Pha màu keo đá: Trộn keo Teeniax hoặc keo AB Epoxy với tinh màu chuyên dụng, thử chấm lên mẩu đá vụn đợi khô kiểm tra độ tệp màu trước khi trét ron công trình.',
+              ]}
+              proTips={[
+                'Khi xẻ đá nhân tạo gốc thạch anh hoặc đá nung kết, tốc độ cắt đĩa phải chậm hơn đá granite tự nhiên và tưới nước liên tục giải nhiệt tránh nứt xé tấm đá.',
+                'Gia công chậu lavabo âm toàn phần bằng đá: Dán mặt sau bằng keo bọt nở kèm lưới gia cường và bát treo chữ Z chịu lực, không để sức nặng chậu đè lên tấm đá mặt.',
+              ]}
+            />
           </div>
         )}
       </main>

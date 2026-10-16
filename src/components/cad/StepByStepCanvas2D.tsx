@@ -7,6 +7,7 @@ export type Canvas2DMode =
   | 'tam_cap_miter45'
   | 'tam_cap_flared'
   | 'circular_compa'
+  | 'circular_from_riser3'
   | 'landing_plan'
   | 'landing_explode'
   | 'stair_riser_section'
@@ -152,7 +153,7 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
       }
 
       // =======================================================================
-      // 2. TAM CẤP LƠI CÁNH CUNG XÒE 2 BÊN (tam_cap_flared)
+      // 2. TAM CẤP ĐỘ PHÌNH BỤNG CUNG (HÌNH TRÁI CHUỐI) / XÒE SẢNH (tam_cap_flared)
       // =======================================================================
       case 'tam_cap_flared': {
         const topLen = params.topStepLengthCm || 200;
@@ -305,6 +306,183 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
 
         ctx.fillStyle = '#fde047';
         ctx.fillText(`💡 Chia ${N} múi: Mọi đường ron bắt buộc căng dây hướng về Tâm O!`, cx, 25);
+        break;
+      }
+
+      // =======================================================================
+      // 4B. TAM CẤP TRÒN: ĐO THỰC TẾ TỪ CỔ BẬC 3 (DÙNG THƯỚC KE 90° - KHÔNG CẦN TÂM O)
+      // =======================================================================
+      case 'circular_from_riser3': {
+        const l3 = params.chordInnerL3Cm || 100;
+        const l2 = params.chordOuterL2Cm || 118;
+        const l1 = params.chordOuterL1Cm || 136;
+        const hBelly = params.archBellyHCm || 6.0;
+        const p2 = params.miterPullbackStep2Cm || 9.0;
+        const p1 = params.miterPullbackStep1Cm || 9.0;
+        const blankW = params.blankWidthCm || 36.5;
+        const blankL2 = params.blankLengthStep2Cm || 120;
+
+        // Tiêu đề & Thông số
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`TAM CẤP TRÒN: ĐO TỪ CỔ BẬC 3 (THƯỚC KE 90° — KHÔNG CẦN TÂM O)`, 20, 24);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(
+          `Cổ 3 = ${l3}cm | Cổ 2 = ${l2}cm (phóng 28cm) | Cổ 1 = ${l1}cm (phóng 56cm) | Phình bụng h = ${hBelly}cm`,
+          20,
+          40
+        );
+
+        const scale = Math.min((width - 120) / l1, (height - 150) / 75);
+        const yBase3 = 68;
+        const yBase2 = yBase3 + 28 * scale;
+        const yBase1 = yBase2 + 28 * scale;
+
+        const w3Px = l3 * scale;
+        const w2Px = l2 * scale;
+        const w1Px = l1 * scale;
+
+        const x3Left = cx - w3Px / 2;
+        const x3Right = cx + w3Px / 2;
+        const x2Left = cx - w2Px / 2;
+        const x2Right = cx + w2Px / 2;
+        const x1Left = cx - w1Px / 2;
+        const x1Right = cx + w1Px / 2;
+
+        const bellyPx = hBelly * scale * 1.4;
+
+        // 1. CỔ BẬC 3 (Chuẩn gốc công trình)
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x3Left, yBase3);
+        ctx.lineTo(x3Right, yBase3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CỔ BẬC 3 GỐC: L₃ = ${l3} cm (Vạch 2 đường ron)`, cx, yBase3 - 8);
+
+        // 2. HAI THƯỚC KE 90° PHÓNG TIA TỪ RON CỔ 3 RA NGOÀI
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x3Left, yBase3);
+        ctx.lineTo(x2Left, yBase2);
+        ctx.lineTo(x1Left, yBase1);
+        ctx.moveTo(x3Right, yBase3);
+        ctx.lineTo(x2Right, yBase2);
+        ctx.lineTo(x1Right, yBase1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Biểu tượng thước vuông ke góc 90° tại 2 đầu vạch ron Cổ 3
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        const sqSize = 10;
+        ctx.strokeRect(x3Left, yBase3, sqSize, sqSize);
+        ctx.strokeRect(x3Right - sqSize, yBase3, sqSize, sqSize);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Ke 90° phóng 28cm`, x3Left - 6, yBase3 + 14);
+        ctx.textAlign = 'left';
+        ctx.fillText(`Ke 90° phóng 28cm`, x3Right + 6, yBase3 + 14);
+
+        // 3. MẶT BẬC 2 (Tấm đá uốn cong + Vát 2 đầu)
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x3Left, yBase3);
+        ctx.lineTo(x3Right, yBase3);
+        ctx.lineTo(x2Right, yBase2);
+        ctx.quadraticCurveTo(cx, yBase2 + bellyPx, x2Left, yBase2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dây căng thẳng giữa 2 vạch ron Bậc 2
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x2Left, yBase2);
+        ctx.lineTo(x2Right, yBase2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Dây căng thẳng = ${l2} cm`, cx, yBase2 - 4);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`↓ Độ phình bụng cung (Hình trái chuối) h = ${hBelly} cm`, cx, yBase2 + bellyPx + 13);
+
+        // Mũi tên chỉ thụt thước 2 đầu Bậc 2
+        ctx.fillStyle = '#f43f5e';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Thụt ${p2}cm`, x2Left + (x3Left - x2Left) / 2, yBase2 - 8);
+        ctx.fillText(`Thụt ${p2}cm`, x2Right - (x2Right - x3Right) / 2, yBase2 - 8);
+
+        // 4. MẶT BẬC 1 (Cung ngoài cùng)
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x2Left, yBase2);
+        ctx.quadraticCurveTo(cx, yBase2 + bellyPx, x2Right, yBase2);
+        ctx.lineTo(x1Right, yBase1);
+        ctx.quadraticCurveTo(cx, yBase1 + bellyPx, x1Left, yBase1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`BẬC 1 NGOÀI CÙNG: L₁ = ${l1} cm (Thụt mỗi đầu = [${l1}-${l2}]÷2 = ${p1}cm)`, cx, yBase1 + bellyPx + 14);
+
+        // 5. KHUNG PHÔI CHỮ NHẬT XẺ TẠI XƯỞNG (Dashed Box)
+        const boxPadX = 12;
+        const boxPadY = 10;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.strokeRect(x2Left - boxPadX, yBase3 - 4, w2Px + boxPadX * 2, (yBase2 - yBase3) + bellyPx + boxPadY);
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(
+          `Khổ phôi chữ nhật xẻ: ${blankW} cm × ${blankL2} cm`,
+          x2Right + boxPadX,
+          yBase3 + 12
+        );
+
+        // Ruy băng thông điệp chân trang
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.fillRect(10, height - 28, width - 20, 22);
+        ctx.strokeRect(10, height - 28, width - 20, 22);
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `CÔNG THỨC THỢ CẢ: Thụt 2 đầu = (L_ngoài - L_trong) ÷ 2 cm nối chéo vạch ron | Phôi xẻ R = 28 + Lơi 2 + Gối 0.5 + Bụng ${hBelly} = ${blankW} cm`,
+          14,
+          height - 14
+        );
         break;
       }
 

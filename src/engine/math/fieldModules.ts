@@ -601,8 +601,11 @@ export function calc3DStarPatternAndJig(params: {
 
     // ------------------------------------------------------------------------
     // 5. SAO 8 CÁNH 3D: Bát Giác Phong Thủy Khí Thịnh (16 Tam Giác Ghép Sống Gân)
+    // PHƯƠNG PHÁP BÌA VUÔNG CẮT 1 MIẾNG DƯỠNG (NGỬA 8 SÁNG + ÚP 8 TỐI)
     // ------------------------------------------------------------------------
     case 'star_8': {
+      const squareSizeS = round1(R * 2); // Kích thước ô vuông bao quanh (VD: 60 cm khi R = 30 cm)
+      const waistCm = round1(R * 0.4);   // Điểm eo ngôi sao trên đường chéo (VD: 12.0 cm)
       const r = round1(R * 0.54);
       const ridgeLen = round1(R);
       const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(22.5 * DEG_TO_RAD)));
@@ -614,93 +617,103 @@ export function calc3DStarPatternAndJig(params: {
       const pieces: StarPieceInfo[] = [
         {
           id: 's8_light',
-          name: '8 Nửa Cánh Hướng Sáng (Tam Giác Trái)',
+          name: '8 Nửa Cánh Hướng Sáng (Đặt Ngửa Miếng Dưỡng)',
           role: 'light',
           colorName: 'Vàng Hoàng Gia / Trắng Ý',
           angleDeg: round1(halfTipAngle),
           sideLengthCm: sideHyp,
           stripWidthCm: stripWidth,
           quantity: 8,
-          description: '8 tam giác nửa cánh đón sáng theo 8 phương Bát Quái.',
+          description: '8 tam giác cắt bằng cách đặt NGỬA miếng dưỡng (O - Đỉnh - Eo) lên đá sáng.',
         },
         {
           id: 's8_dark',
-          name: '8 Nửa Cánh Hút Tối (Tam Giác Phải)',
+          name: '8 Nửa Cánh Hút Tối (Lật Úp Miếng Dưỡng)',
           role: 'dark',
           colorName: 'Đen Kim Sa / Nâu Cafe',
           angleDeg: round1(halfTipAngle),
           sideLengthCm: sideHyp,
           stripWidthCm: stripWidth,
           quantity: 8,
-          description: '8 tam giác nửa cánh đổ bóng theo 8 phương tạo chiều sâu phong thủy.',
+          description: '8 tam giác cắt bằng cách LẬT ÚP mặt kia của miếng dưỡng lên đá tối (đối xứng gương 100%).',
         },
       ];
 
       const cutPieces: StoneCutPiece[] = [
         {
-          id: 's8_light_strip',
-          partName: 'Dải Phôi Đá Vàng/Trắng (Cắt 8 Nửa Cánh Trái)',
+          id: 's8_jig_template',
+          partName: 'Miếng Dưỡng Tam Giác Chuẩn (O - Đỉnh - Eo)',
           colorRole: 'accent_mid',
           quantity: 1,
-          blankWidthCm: stripWidth,
-          blankLengthCm: round1(sideHyp * 9),
+          blankWidthCm: waistCm,
+          blankLengthCm: ridgeLen,
           markingInstructions: [
-            `1. Xẻ dải đá sáng bản rộng W = ${stripWidth} cm.`,
-            `2. Gá cữ chặn góc nhọn đỉnh ${round1(halfTipAngle)}°, cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+            `1. Cắt 1 tấm bìa cứng / tấm Alu vuông kích thước S = ${squareSizeS} × ${squareSizeS} cm (Tâm O ở giữa).`,
+            `2. Kẻ 2 đường trục chữ thập và 2 đường chéo qua Tâm O.`,
+            `3. Trên trục chính: Chấm Đỉnh sao cách Tâm O = R = ${ridgeLen} cm.`,
+            `4. Trên đường chéo: Chấm Điểm eo sao cách Tâm O = ${waistCm} cm.`,
+            `5. Cắt rời 1 miếng dưỡng tam giác chuẩn duy nhất nối 3 điểm (Tâm O - Đỉnh sao - Điểm eo sao).`,
           ],
-          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ 8 cánh phong thủy nổi.',
+          edgeFinishing: 'Cắt ngọt đường viền dưỡng bằng dao trổ hoặc máy cắt nhôm để cữ không bị ba-via.',
         },
         {
-          id: 's8_dark_strip',
-          partName: 'Dải Phôi Đá Đen Kim Sa (Cắt 8 Nửa Cánh Phải)',
-          colorRole: 'core_dark',
-          quantity: 1,
+          id: 's8_light_pieces',
+          partName: '8 Viên Đá Sáng (Cắt Đặt Ngửa Dưỡng)',
+          colorRole: 'primary_light',
+          quantity: 8,
           blankWidthCm: stripWidth,
-          blankLengthCm: round1(sideHyp * 9),
+          blankLengthCm: ridgeLen,
           markingInstructions: [
-            `1. Xẻ dải đá tối bản rộng W = ${stripWidth} cm.`,
-            `2. Cắt 8 tam giác đối xứng gương hoàn toàn với nửa cánh sáng.`,
+            `Đặt NGỬA miếng dưỡng tam giác lên tấm đá màu sáng (Trắng/Vàng), lấy bút vạch viền rồi cắt đúng 8 mảnh.`,
           ],
-          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ 8 cánh phong thủy nổi.',
+          edgeFinishing: `Mài vát nhẹ 12°-15° cạnh sống lưng dài ${ridgeLen}cm.`,
+        },
+        {
+          id: 's8_dark_pieces',
+          partName: '8 Viên Đá Tối (Cắt Lật Úp Dưỡng)',
+          colorRole: 'core_dark',
+          quantity: 8,
+          blankWidthCm: stripWidth,
+          blankLengthCm: ridgeLen,
+          markingInstructions: [
+            `LẬT ÚP mặt kia của miếng dưỡng tam giác lên tấm đá màu tối (Đen Kim Sa), vạch viền rồi cắt đúng 8 mảnh đối xứng gương.`,
+          ],
+          edgeFinishing: `Mài vát nhẹ 12°-15° cạnh sống lưng dài ${ridgeLen}cm.`,
         },
       ];
 
       const fabricationSteps: FabricationGuideStep[] = [
         {
           stepIndex: 1,
-          title: 'Xẻ 2 Dải Phôi Bát Giác Bản Rộng Chuẩn',
-          instruction: `Xẻ dải đá sáng và tối với bản rộng chuẩn W = ${stripWidth} cm.`,
-          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài dải: ${round1(sideHyp * 9)} cm.`,
+          title: 'Kẻ Trục Chữ Thập & Đường Chéo Trên Bìa Vuông S × S cm',
+          instruction: `Lấy tấm bìa cứng hoặc tấm Alu vuông cạnh S = ${squareSizeS} cm. Kẻ 2 đường trục giữa vuông góc và 2 đường chéo 45° giao nhau tại Tâm O.`,
+          measurementDetails: `Khổ ô vuông: ${squareSizeS} × ${squareSizeS} cm. Bán kính đỉnh R = ${R} cm.`,
+          artisanWarning: 'Kẻ đường chữ thập vuông góc 90° chuẩn xác tuyệt đối bằng thước ke tam giác.',
         },
         {
           stepIndex: 2,
-          title: 'Cắt 16 Tam Giác Bát Quái Phong Thủy',
-          instruction: `Cắt 8 tam giác sáng và 8 tam giác tối theo cữ bàn trượt. Cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
-          measurementDetails: `Góc nhọn đỉnh mỗi cánh: ${tipAngle}°. Góc đáy chụm tâm: 22.5°.`,
+          title: 'Chấm Đỉnh (R) & Eo (waist) Để Cắt Rời 1 Miếng Dưỡng Tam Giác Duy Nhất',
+          instruction: `Trên 1 trục chính: Đo từ O ra ${ridgeLen} cm đánh dấu ĐỈNH SAO. Trên đường chéo liền kề: Đo từ O ra ${waistCm} cm đánh dấu ĐIỂM EO SAO. Cắt rời miếng tam giác (O - Đỉnh - Eo).`,
+          measurementDetails: `Cạnh sống lưng (O - Đỉnh) = ${ridgeLen} cm. Cạnh đáy eo (O - Eo) = ${waistCm} cm.`,
+          artisanWarning: 'Chỉ cần cắt ĐÚNG 1 MIẾNG DƯỠNG NÀY là xong toàn bộ ngôi sao, không cần đo độ phức tạp!',
         },
         {
           stepIndex: 3,
-          title: 'Mài Vát Sống Gân Bát Giác Nổi Khối',
-          instruction: 'Mài vát 12°-15° mép sống gân, đánh bóng hoàn thiện từ #150 đến #3000.',
-          measurementDetails: 'Tạo cảm giác 8 cánh sao vươn 8 phương trời hội tụ vượng khí.',
+          title: 'Đặt Ngửa Cắt 8 Viên Sáng + Lật Úp Cắt 8 Viên Tối',
+          instruction: `Áp miếng dưỡng lên đá: Đặt NGỬA mặt dưỡng lên đá Sáng cắt 8 viên; LẬT ÚP mặt dưỡng lên đá Tối cắt 8 viên. Tất cả 16 viên tự động khớp khít 100% đối xứng gương.`,
+          measurementDetails: 'Tổng cộng: 8 viên đá Sáng + 8 viên đá Tối = 16 viên tam giác.',
         },
         {
           stepIndex: 4,
-          title: 'Ghép Khô & Đổ Keo AB Lưới Thủy Tinh Mặt Đáy',
-          instruction: 'Ráp 16 miếng trên dưỡng tròn chia 8 múi 45°. Dán băng keo mặt trên, trát keo AB + dán lưới thủy tinh gia cường.',
-          measurementDetails: 'Dung sai đường ron ghép mí < 0.3mm.',
-        },
-        {
-          stepIndex: 5,
-          title: 'Khoét Âm Sàn Chiếu Nghỉ & Lát Nền',
-          instruction: 'Dùng cữ khoét âm sàn theo biên dạng sao 8 cánh, hạ trọn cụm sao và cân nivo phẳng.',
-          measurementDetails: `Khổ ô khoét vuông bao ngoài: ${recessSide} × ${recessSide} cm.`,
+          title: 'Mài Vát Sống Gân & Ghép Xen Kẽ Trên Lưới Thủy Tinh Keo AB',
+          instruction: `Mài vát nhẹ 12°-15° cạnh sống dài ${ridgeLen}cm. Xếp xen kẽ 1 viên Sáng - 1 viên Tối chụm mũi vào Tâm O trên tấm lưới sợi thủy tinh, trát keo AB tạo thành tấm hoa văn liền khối.`,
+          measurementDetails: 'Chờ keo khô 3-4 tiếng là có thể mang đi ốp lát âm sàn chiếu nghỉ phẳng lì.',
         },
       ];
 
       return {
         starType: 'star_8',
-        starName: 'Sao 8 Cánh 3D (Bát Giác Phong Thủy Khí Thịnh)',
+        starName: 'Sao 8 Cánh 3D (Phương Pháp Bìa Vuông: 1 Miếng Dưỡng Đảo Mặt)',
         outerRadiusCm: R,
         innerRadiusCm: r,
         totalPieces: 16,
@@ -710,10 +723,10 @@ export function calc3DStarPatternAndJig(params: {
         miterAngleDeg: 45,
         tipAngleDeg: tipAngle,
         backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá sao 8 cánh nhọn: R = ${R}cm, thắt eo r = ${r}cm, 16 tam giác phối sáng/tối.`,
+        jigDescription: `Dưỡng gá bìa vuông S = ${squareSizeS}cm: Đỉnh R = ${R}cm, Điểm eo waist = ${waistCm}cm.`,
         masterTips: [
-          '8 hướng Bát Quái hội tụ về tâm, là hoa văn được chuộng bậc nhất ở sảnh biệt thự và chiếu nghỉ tam cấp.',
-          'Tâm sao có thể gắn thêm 1 hạt kim cương bát giác nhỏ đá đỏ Ruby hoặc ngọc bích để vượng tài.',
+          'Bí quyết gia truyền của thợ cả: Chỉ cần 1 miếng dưỡng tam giác (O - Đỉnh - Eo).',
+          'Đặt NGỬA cắt 8 viên Sáng, LẬT ÚP cắt 8 viên Tối -> Tự động khớp khít 100%, không cần máy CNC đắt tiền!',
         ],
         fabricationSteps,
         pieces,

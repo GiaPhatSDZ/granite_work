@@ -279,6 +279,109 @@ export function calcCircularTamCap(params: CircularTamCapParams): CircularTamCap
 }
 
 // ============================================================================
+// 3B. TAM CẤP TRÒN ĐO THỰC TẾ TỪ CỔ BẬC 3 (KHÔNG CẦN TÂM O / THƯỚC ĐO ĐỘ)
+// Phương pháp thợ cả: Dùng thước ke 90° phóng tia + Lấy ngoài trừ trong chia đôi
+// ============================================================================
+
+export interface CircularTamCapFromRiser3Params {
+  chordInnerL3Cm: number;  // Chiều dài đo thẳng giữa 2 vạch chia ron trên Cổ bậc 3 (VD: 100 cm)
+  chordOuterL2Cm: number;  // Chiều dài đo thẳng giữa 2 vạch chia ron tương ứng trên Cổ bậc 2 sau khi phóng ra 28cm (VD: 118 cm)
+  chordOuterL1Cm: number;  // Chiều dài đo thẳng giữa 2 vạch chia ron tương ứng trên Cổ bậc 1 sau khi phóng ra 56cm (VD: 136 cm)
+  archBellyHCm: number;    // Độ phình bụng cung (Hình trái chuối - đo từ sợi dây căng thẳng nối 2 vạch ron ra bụng cong, VD: 6.0 cm)
+  stepRunCm?: number;      // Chiều rộng mặt bậc thông thủy (mặc định 28 cm)
+  nosingCm?: number;       // Lơi mũi ngoài (mặc định 2.0 cm)
+  overlapCm?: number;      // Gối cổ dưới (mặc định 0.5 cm)
+}
+
+export interface CircularTamCapFromRiser3Result {
+  miterPullbackStep2Cm: number; // Độ thụt thước cắt xéo mỗi đầu Bậc 2 = (L2 - L3) / 2 (VD: 9.0 cm)
+  miterPullbackStep1Cm: number; // Độ thụt thước cắt xéo mỗi đầu Bậc 1 = (L1 - L2) / 2 (VD: 9.0 cm)
+  cutWidthCm: number;           // Chiều rộng thông thủy: 28 + 2 + 0.5 = 30.5 cm
+  blankWidthCm: number;         // Khổ phôi chữ nhật xẻ thô = cutWidth + archBellyHCm (VD: 36.5 cm)
+  blankLengthStep2Cm: number;   // chordOuterL2Cm + 2 cm
+  blankLengthStep1Cm: number;   // chordOuterL1Cm + 2 cm
+  chordInnerL3Cm: number;
+  chordOuterL2Cm: number;
+  chordOuterL1Cm: number;
+  archBellyHCm: number;
+  stepRunCm: number;
+  nosingCm: number;
+  overlapCm: number;
+  cutPieces: StoneCutPiece[];
+}
+
+export function calcCircularTamCapFromRiser3(
+  params: CircularTamCapFromRiser3Params
+): CircularTamCapFromRiser3Result {
+  const chordInnerL3Cm = params.chordInnerL3Cm;
+  const chordOuterL2Cm = params.chordOuterL2Cm;
+  const chordOuterL1Cm = params.chordOuterL1Cm;
+  const archBellyHCm = params.archBellyHCm;
+  const stepRunCm = params.stepRunCm ?? 28;
+  const nosingCm = params.nosingCm ?? 2.0;
+  const overlapCm = params.overlapCm ?? 0.5;
+
+  // 1. Độ thụt thước cắt xéo đường ron ở mỗi đầu tấm đá (Quy tắc Thợ Cả: Lấy ngoài trừ trong chia đôi)
+  const miterPullbackStep2Cm = round1((chordOuterL2Cm - chordInnerL3Cm) / 2);
+  const miterPullbackStep1Cm = round1((chordOuterL1Cm - chordOuterL2Cm) / 2);
+
+  // 2. Chiều rộng mặt đá thông thủy và Khổ xẻ phôi chữ nhật tối thiểu (tránh hụt bụng trái chuối)
+  const cutWidthCm = round1(stepRunCm + nosingCm + overlapCm);
+  const blankWidthCm = round1(cutWidthCm + archBellyHCm);
+
+  const blankLengthStep2Cm = round1(chordOuterL2Cm + 2.0);
+  const blankLengthStep1Cm = round1(chordOuterL1Cm + 2.0);
+
+  const cutPieces: StoneCutPiece[] = [
+    {
+      id: 'step2_from_riser3',
+      partName: 'Mặt Bậc 2 Cung Tròn (Đo Từ Cổ 3 Ra 28cm)',
+      colorRole: 'primary_light',
+      quantity: 1,
+      blankWidthCm,
+      blankLengthCm: blankLengthStep2Cm,
+      markingInstructions: [
+        `1. Xẻ phôi chữ nhật: Rộng ${blankWidthCm} cm × Dài ${blankLengthStep2Cm} cm (Đã cộng phình bụng trái chuối ${archBellyHCm}cm tránh hụt 2 đầu cung).`,
+        `2. Lấy cạnh dài ngoài = ${chordOuterL2Cm} cm. Từ 2 góc ngoài đo thụt vào ở mỗi đầu = ${miterPullbackStep2Cm} cm, kẻ đường xéo về cạnh trong (còn ${chordInnerL3Cm} cm) để cắt đường ron.`,
+        `3. Căng dây thẳng nối 2 góc mũi ngoài, lấy dưỡng uốn độ phình bụng cung = ${archBellyHCm} cm rồi cắt lượn mũi ngoài.`,
+      ],
+      edgeFinishing: `Líp mòi / mài bóng cung mũi ngoài dài ${chordOuterL2Cm} cm (+ lơi mũi ${nosingCm} cm).`,
+    },
+    {
+      id: 'step1_from_riser3',
+      partName: 'Mặt Bậc 1 Cung Tròn (Đo Từ Cổ 2 Ra Tiếp 28cm)',
+      colorRole: 'primary_light',
+      quantity: 1,
+      blankWidthCm,
+      blankLengthCm: blankLengthStep1Cm,
+      markingInstructions: [
+        `1. Xẻ phôi chữ nhật: Rộng ${blankWidthCm} cm × Dài ${blankLengthStep1Cm} cm (Đã cộng phình bụng trái chuối ${archBellyHCm}cm).`,
+        `2. Lấy cạnh dài ngoài = ${chordOuterL1Cm} cm. Từ 2 góc ngoài đo thụt vào ở mỗi đầu = ${miterPullbackStep1Cm} cm, kẻ đường xéo về cạnh trong (còn ${chordOuterL2Cm} cm) để cắt đường ron.`,
+        `3. Căng dây thẳng nối 2 vạch ron ngoài, uốn dưỡng theo độ phình bụng cung = ${archBellyHCm} cm rồi cắt bo mũi ngoài.`,
+      ],
+      edgeFinishing: `Líp mòi / mài bóng cung mũi ngoài dài ${chordOuterL1Cm} cm (+ lơi mũi ${nosingCm} cm).`,
+    },
+  ];
+
+  return {
+    miterPullbackStep2Cm,
+    miterPullbackStep1Cm,
+    cutWidthCm,
+    blankWidthCm,
+    blankLengthStep2Cm,
+    blankLengthStep1Cm,
+    chordInnerL3Cm,
+    chordOuterL2Cm,
+    chordOuterL1Cm,
+    archBellyHCm,
+    stepRunCm,
+    nosingCm,
+    overlapCm,
+    cutPieces,
+  };
+}
+
+// ============================================================================
 // 4. PHÂN HỆ CHIẾU NGHỈ CHỮ NHẬT L × W VỚI NHÂN ĐEN & MÂM XÉO 2 BẬC - 3 BẬC
 // ============================================================================
 
