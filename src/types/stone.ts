@@ -39,6 +39,7 @@ export interface StoneCutPiece {
 export type WorkItemCategory =
   | 'tam_cap_thang_goc'
   | 'tam_cap_tron'
+  | 'tam_cap_loi'
   | 'mam_xeo_thang_luon'
   | 'day_xuong_ca'
   | 'chieu_nghi_nhan_3d'
@@ -138,4 +139,132 @@ export interface MultiSlabNestingResult {
   overallWastePercentage: number;
   isFeasible: boolean;
 }
+
+/**
+ * Tham số đầu vào cho Chiếu nghỉ hình chữ nhật L × W và chia mâm 1, 2, 3 bậc
+ */
+export interface LandingWithCoreParams {
+  landingLengthCm?: number; // Chiều dài L (cm)
+  landingWidthCm?: number;  // Chiều rộng W (cm)
+  borderWidthCm: number;    // Bản rộng viền kem V (cm)
+  nosingCm: number;         // Lơi mũi (+2cm)
+  overlapCm: number;        // Gối cổ (+2cm)
+  stepMode: 1 | 2 | 3;      // 1: Phẳng 1 bậc, 2: Mâm 2 bậc tam giác, 3: Mâm 3 bậc tam giác
+}
+
+/**
+ * Kết quả tính toán Chiếu nghỉ L × W với nhân đen và viền kem
+ */
+export interface LandingWithCoreResult {
+  landingLengthCm: number;
+  landingWidthCm: number;
+  borderWidthCm: number;
+  diagonalTotalCm: number;
+  intersectionPoints: {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  };
+  riserSegments: {
+    dKem1: number;
+    dNhan: number;
+    dKem2: number;
+    total: number;
+  };
+  normalVector: {
+    nx: number;
+    ny: number;
+  };
+  markingCoordinates: {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    pullTapeCornerInstructions: string[];
+    instructions?: string[];
+  };
+  visibleCore: {
+    lengthCm: number;
+    widthCm: number;
+  };
+  visibleCoreSizeCm: number;
+  expandedCoreSquareCm: number;
+  wallDivision3Steps: { wallA3Cm: number; wallB3Cm: number; slip30Cm: number };
+  cutPieces: StoneCutPiece[];
+}
+
+/**
+ * Mốc cao độ thi công Tam cấp từ Cốt 0.00
+ */
+export interface TamCapElevationBenchmark {
+  stepIndex: number;              // Bậc 1, 2, 3...
+  finishElevationCm: number;      // Cốt hoàn thiện từ Mốc 0.00 (+h, +2h, +3h)
+  rawBrickElevationCm: number;    // Cốt gạch thô (+h - (đá + hồ))
+  dropFromBenchmark100Cm: number; // Mốc laser +100cm đo hạ xuống
+}
+
+/**
+ * Tham số đầu vào Tam cấp (Thẳng mòi 45° & Lơi xòe quạt cánh cung)
+ */
+export interface TamCapStepsParams {
+  rawRunCm: number;         // Khoảng cách gạch thô Cổ 3 -> Cổ 1 (cm)
+  stepCount: number;        // Số bậc chia (VD: 2 mặt bậc dưới + nền bậc 3)
+  mortarOffsetCm?: number;  // Độ dày hồ dầu + đá cổ (Mặc định: 2.8cm = 2.0 đá + 0.8 hồ)
+  mortarThickCm?: number;   // Hồ dầu kết dính (0.5 - 1.0 cm, mặc định 0.8 cm)
+  stoneThickCm?: number;    // Độ dày đá chuẩn (mặc định 2.0 cm)
+  datumElevationCm?: number;// Mốc cốt chuẩn 0.00
+  stepRiseCm?: number;      // Chiều cao bậc (mặc định 15.0 cm)
+  totalHeightCm?: number;   // Tổng chiều cao tam cấp (nếu có)
+  nosingCm: number;         // Độ lơi mũi (VD: 2.0cm)
+  overlapCm: number;        // Độ gối dưới cổ trên (0.5cm cho tam cấp, 2.0cm cho cầu thang)
+  lengthL3Cm: number;       // Chiều dài hoàn thiện của Cổ bậc 3 trên cùng (VD: 200cm)
+  miterCorners: 0 | 1 | 2;  // 0 = Thẳng, 1 = Chữ L (1 đầu xéo), 2 = Chữ U (2 đầu xéo)
+  shapeType?: 'straight' | 'flared'; // 'straight': thẳng mòi, 'flared': lơi xòe cánh cung
+  flareOffsetCm?: number;   // Khoảng xòe mỗi bên (cm, VD: 15-30cm)
+}
+
+/**
+ * Kết quả tính toán Tam cấp
+ */
+export interface TamCapStepsResult {
+  stepRunCm: number;
+  cutWidthCm: number;
+  diagonalMortarCm: number;
+  diagonalCutLineCm: number;
+  stringMarksCm: number[];
+  brickMarksCm: number[];
+  diagonal45MarksCm: number[];
+  cutPieces: StoneCutPiece[];
+  datumElevationCm: number;
+  stoneThickCm: number;
+  mortarThickCm: number;
+  shapeType: 'straight' | 'flared';
+  flareOffsetCm: number;
+  flareAngleDeg?: number;
+  elevationBenchmarks: TamCapElevationBenchmark[];
+}
+
+/**
+ * Tham số Tam cấp tròn / cánh cung quay compa
+ */
+export interface CircularTamCapParams {
+  rawRadiusR3Cm: number;  // Bán kính gạch thô Cổ 3 từ đinh Tâm O (VD: 100cm)
+  stepRunCm: number;      // Khoảng chia thông thủy (VD: 28cm)
+  mortarOffsetCm: number; // Độ dày hồ + đá cổ bậc (VD: 3cm)
+  nosingCm: number;       // Độ lơi mũi (VD: 2cm)
+  overlapCm: number;      // Độ gối cổ (VD: 0.5cm)
+  sweepAngleDeg: number;  // Góc mở toàn cung (VD: 180 độ cho bán nguyệt)
+  segmentsPerStep: number;// Số tấm chia múi trên 1 bậc (VD: 4 tấm)
+}
+
+/**
+ * Kết quả tính toán Tam cấp tròn
+ */
+export interface CircularTamCapResult {
+  compassRadiiCm: { R3: number; R2: number; R1: number };
+  camberHCm?: number;
+  cutPieces: StoneCutPiece[];
+}
+
 

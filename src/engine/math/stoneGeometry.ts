@@ -1,9 +1,20 @@
-import type { Point2D, StoneCutPiece } from '../../types/stone';
+import type {
+  Point2D,
+  StoneCutPiece,
+  LandingWithCoreParams,
+  LandingWithCoreResult,
+  TamCapStepsParams,
+  TamCapStepsResult,
+  TamCapElevationBenchmark,
+  CircularTamCapParams,
+  CircularTamCapResult,
+} from '../../types/stone';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+const round4 = (n: number): number => Math.round(n * 10000) / 10000;
 
 // ============================================================================
 // 1. NHÂN HÌNH HỌC PHẲNG 2D GỐC (ĐẨY SONG SONG, BẮT GIAO ĐIỂM, KHÓA ĐƯỜNG CHÉO)
@@ -74,23 +85,35 @@ export function intersectTwoCircles(
 }
 
 // ============================================================================
-// 2. PHÂN HỆ TAM CẤP THẲNG, CHỮ L (1 GÓC XÉO), CHỮ U (2 GÓC XÉO 45 ĐỘ)
+// 2. PHÂN HỆ TAM CẤP THẲNG (MÒI 45°) & LƠI XÒE QUẠT CÁNH CUNG (CHUẨN MỐC CỐT 0.00)
 // ============================================================================
 
-export function calcTamCapSteps(params: {
-  rawRunCm: number;        // Khoảng cách gạch thô Cổ 3 -> Cổ 1 (VD: 56cm)
-  stepCount: number;       // Số bậc chia (VD: 2 mặt bậc dưới + nền bậc 3)
-  mortarOffsetCm: number;  // Độ dày hồ dầu + đá cổ (VD: 3.0cm)
-  nosingCm: number;        // Độ lơi mũi (VD: 2.0cm)
-  overlapCm: number;       // Độ gối dưới cổ trên (0.5cm cho tam cấp, 2.0cm cho cầu thang)
-  lengthL3Cm: number;      // Chiều dài hoàn thiện của Cổ bậc 3 trên cùng (VD: 200cm)
-  miterCorners: 0 | 1 | 2; // 0 = Thẳng, 1 = Chữ L (1 đầu xéo), 2 = Chữ U (2 đầu xéo)
-}) {
-  const { rawRunCm, stepCount, mortarOffsetCm, nosingCm, overlapCm, lengthL3Cm, miterCorners } = params;
-  const stepRunCm = round1(rawRunCm / stepCount); // 56 / 2 = 28.0 cm
+export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
+  const {
+    rawRunCm,
+    stepCount,
+    lengthL3Cm,
+    miterCorners,
+    nosingCm = 2.0,
+    overlapCm = 0.5,
+    stoneThickCm = 2.0,
+    mortarThickCm = 0.8,
+    datumElevationCm = 0.00,
+    shapeType = 'straight',
+    flareOffsetCm = 0,
+    stepRiseCm,
+    totalHeightCm,
+  } = params;
+
+  // Cố định đá 2.0cm, hồ dầu 0.5 - 1.0cm (mặc định 0.8cm)
+  const stoneThick = stoneThickCm;
+  const clampedMortarThick = round2(Math.max(0.5, Math.min(1.0, mortarThickCm)));
+  const mortarOffset = params.mortarOffsetCm ?? round2(stoneThick + clampedMortarThick);
+
+  const stepRunCm = round1(rawRunCm / stepCount); // VD: 56 / 2 = 28.0 cm
   const cutWidthCm = round1(stepRunCm + nosingCm + overlapCm); // 28 + 2 + 0.5 = 30.5 cm
 
-  // Mốc kéo thước từ dây căng Cổ 3 (Mốc 0) vs từ Gạch thô Cổ 3 (+3cm)
+  // Mốc kéo thước từ dây căng Cổ 3 (Mốc 0) vs từ Gạch thô Cổ 3 (+mortarOffset)
   const stringMarksCm: number[] = [];
   const brickMarksCm: number[] = [];
   const diagonal45MarksCm: number[] = [];
@@ -98,62 +121,118 @@ export function calcTamCapSteps(params: {
   for (let i = 0; i <= stepCount; i++) {
     const sMark = round1(i * stepRunCm);
     stringMarksCm.push(sMark);
-    brickMarksCm.push(round1(mortarOffsetCm + sMark));
+    brickMarksCm.push(round1(mortarOffset + sMark));
     diagonal45MarksCm.push(round1(sMark * Math.SQRT2));
+  }
+
+  // Bảng cao độ thi công từ Mốc Cốt 0.00 (Mặt sân / nền hoàn thiện)
+  const rise = stepRiseCm ?? (totalHeightCm ? round2(totalHeightCm / (stepCount + 1)) : 15.0);
+  const elevationBenchmarks: TamCapElevationBenchmark[] = [];
+  for (let i = 1; i <= stepCount + 1; i++) {
+    const finishElevationCm = round1(datumElevationCm + i * rise);
+    const rawBrickElevationCm = round1(finishElevationCm - (stoneThick + clampedMortarThick));
+    const dropFromBenchmark100Cm = round1(datumElevationCm + 100 - finishElevationCm);
+    elevationBenchmarks.push({
+      stepIndex: i,
+      finishElevationCm,
+      rawBrickElevationCm,
+      dropFromBenchmark100Cm,
+    });
   }
 
   // Tạo danh sách phôi đá cắt cho từng bậc
   const cutPieces: StoneCutPiece[] = [];
-  const k = miterCorners; // Số đầu vát 45 độ
+  const k = miterCorners;
+  const effectiveFlareOffset = shapeType === 'flared' ? (flareOffsetCm || 20) : 0;
+  const flareAngleRad = rawRunCm > 0 ? Math.atan(effectiveFlareOffset / rawRunCm) : 0;
+  const flareAngleDeg = round1(flareAngleRad * RAD_TO_DEG);
 
-  for (let step = stepCount; step >= 1; step--) {
-    const downIndex = stepCount - step; // Bậc 2 -> downIndex = 0; Bậc 1 -> downIndex = 1
-    const riserBelowLen = round1(lengthL3Cm + k * ((downIndex + 1) * stepRunCm));
-    const outerNosingLen = round1(riserBelowLen + k * nosingCm);
-    const innerBackLen = round1(outerNosingLen - k * cutWidthCm);
+  if (shapeType === 'flared') {
+    // Dạng Tam Cấp Lơi / Xòe Quạt Cánh Cung 2 Bên
+    for (let step = stepCount; step >= 1; step--) {
+      const downIndex = stepCount - step; // step = stepCount (trên): downIndex = 0; step = 1 (dưới): downIndex = stepCount - 1
+      const backDistFromL3 = downIndex * stepRunCm;
+      const frontDistFromL3 = (downIndex + 1) * stepRunCm;
 
-    cutPieces.push({
-      id: `tread_${step}`,
-      partName: `Mặt bậc ${step}`,
-      colorRole: 'primary_light',
-      quantity: 1,
-      blankWidthCm: cutWidthCm,
-      blankLengthCm: outerNosingLen,
-      markingInstructions: k > 0
-        ? [
-            `Cắt phôi dài đúng bằng cạnh mũi ngoài = ${outerNosingLen} cm, khổ rộng R = ${cutWidthCm} cm.`,
-            `Tại ${k} đầu xéo: Từ góc mũi ngoài đo thụt vào cạnh lưng trong đúng bằng khổ đá R = ${cutWidthCm} cm (cạnh lưng còn ${innerBackLen} cm), nối chéo ra mũi cắt là chuẩn 45°!`,
-          ]
-        : [`Cắt thẳng hình chữ nhật: Dài ${outerNosingLen} cm × Rộng ${cutWidthCm} cm.`],
-      edgeFinishing: `Lơi mũi dọc cạnh dài (${outerNosingLen}cm) và ${k} đầu xéo.`,
-    });
+      // Độ xòe mỗi bên tại cạnh gối sau và cạnh mũi trước
+      const flareBackSide = round1(backDistFromL3 * (effectiveFlareOffset / rawRunCm));
+      const flareFrontSide = round1(frontDistFromL3 * (effectiveFlareOffset / rawRunCm) + nosingCm * Math.tan(flareAngleRad));
+
+      const innerBackLen = round1(lengthL3Cm + 2 * flareBackSide);
+      const outerNosingLen = round1(lengthL3Cm + 2 * flareFrontSide);
+      const sideTaperCm = round1((outerNosingLen - innerBackLen) / 2);
+
+      cutPieces.push({
+        id: `tread_flared_${step}`,
+        partName: `Mặt bậc ${step} (Dạng lơi xòe quạt)`,
+        colorRole: 'primary_light',
+        quantity: 1,
+        blankWidthCm: cutWidthCm,
+        blankLengthCm: outerNosingLen,
+        markingInstructions: [
+          `Cắt phôi chữ nhật tối thiểu: Dài ${outerNosingLen} cm × Rộng ${cutWidthCm} cm.`,
+          `Bậc lơi hình thang cân: Cạnh mũi trước = ${outerNosingLen} cm, Cạnh gối sau = ${innerBackLen} cm (Góc vát lơi ${flareAngleDeg}°).`,
+          `Từ 2 mép biên ngoài của phôi, đo thụt vào trên cạnh lưng trong đúng ${sideTaperCm} cm, rồi vạch mực nối chéo ra 2 góc mũi trước để cắt vát lơi hai bên!`,
+        ],
+        edgeFinishing: `Lơi mũi bo bóng dọc cạnh dài trước (${outerNosingLen}cm) và vát chéo 2 đầu lơi (${flareAngleDeg}°).`,
+        polygon2D: [
+          { x: sideTaperCm, y: 0 },
+          { x: round1(sideTaperCm + innerBackLen), y: 0 },
+          { x: outerNosingLen, y: cutWidthCm },
+          { x: 0, y: cutWidthCm },
+        ],
+      });
+    }
+  } else {
+    // Dạng Thẳng / Chữ L (1 đầu xéo 45°) / Chữ U (2 đầu xéo 45°)
+    for (let step = stepCount; step >= 1; step--) {
+      const downIndex = stepCount - step; // Bậc 2 -> downIndex = 0; Bậc 1 -> downIndex = 1
+      const riserBelowLen = round1(lengthL3Cm + k * ((downIndex + 1) * stepRunCm));
+      const outerNosingLen = round1(riserBelowLen + k * nosingCm);
+      const innerBackLen = round1(outerNosingLen - k * cutWidthCm);
+
+      cutPieces.push({
+        id: `tread_${step}`,
+        partName: `Mặt bậc ${step}`,
+        colorRole: 'primary_light',
+        quantity: 1,
+        blankWidthCm: cutWidthCm,
+        blankLengthCm: outerNosingLen,
+        markingInstructions: k > 0
+          ? [
+              `Cắt phôi dài đúng bằng cạnh mũi ngoài = ${outerNosingLen} cm, khổ rộng R = ${cutWidthCm} cm.`,
+              `Tại ${k} đầu xéo: Từ góc mũi ngoài đo thụt vào cạnh lưng trong đúng bằng khổ đá R = ${cutWidthCm} cm (cạnh lưng còn ${innerBackLen} cm), nối chéo ra mũi cắt là chuẩn 45°!`,
+            ]
+          : [`Cắt thẳng hình chữ nhật: Dài ${outerNosingLen} cm × Rộng ${cutWidthCm} cm.`],
+        edgeFinishing: `Lơi mũi dọc cạnh dài (${outerNosingLen}cm) và ${k} đầu xéo.`,
+      });
+    }
   }
 
   return {
     stepRunCm,
     cutWidthCm,
-    diagonalMortarCm: round2(mortarOffsetCm * Math.SQRT2),
+    diagonalMortarCm: round2(mortarOffset * Math.SQRT2),
     diagonalCutLineCm: round1(cutWidthCm * Math.SQRT2),
     stringMarksCm,
     brickMarksCm,
     diagonal45MarksCm,
     cutPieces,
+    datumElevationCm,
+    stoneThickCm: stoneThick,
+    mortarThickCm: clampedMortarThick,
+    shapeType,
+    flareOffsetCm: effectiveFlareOffset,
+    flareAngleDeg,
+    elevationBenchmarks,
   };
 }
 
 // ============================================================================
-// 3. PHÂN HỆ TAM CẤP TRÒN & CÁNH CUNG (QUAY COMPA + ĐỘ VỒNG BỤNG CUNG h)
+// 3. PHÂN HỆ TAM CẤP TRÒN & CÁNH CUNG (QUAY COMPA + ĐỘ VỒNG BỤNG CUNG h = C² / 8R)
 // ============================================================================
 
-export function calcCircularTamCap(params: {
-  rawRadiusR3Cm: number; // Bán kính gạch thô Cổ 3 từ đinh Tâm O (VD: 100cm)
-  stepRunCm: number;     // Khoảng chia thông thủy (VD: 28cm)
-  mortarOffsetCm: number;// Độ dày hồ + đá cổ bậc (VD: 3cm)
-  nosingCm: number;      // Độ lơi mũi (VD: 2cm)
-  overlapCm: number;     // Độ gối cổ (VD: 0.5cm)
-  sweepAngleDeg: number; // Góc mở toàn cung (VD: 180 độ cho bán nguyệt)
-  segmentsPerStep: number;// Số tấm chia múi trên 1 bậc (VD: 4 tấm)
-}) {
+export function calcCircularTamCap(params: CircularTamCapParams): CircularTamCapResult {
   const { rawRadiusR3Cm, stepRunCm, mortarOffsetCm, nosingCm, overlapCm, sweepAngleDeg, segmentsPerStep } = params;
   const R3 = round1(rawRadiusR3Cm + mortarOffsetCm);
   const R2 = round1(R3 + stepRunCm);
@@ -166,9 +245,10 @@ export function calcCircularTamCap(params: {
     const rIn = rUpperRiser - overlapCm;
     const rOut = rLowerRiser + nosingCm;
     const chordLengthCm = round1(2 * rOut * Math.sin(thetaRad / 2));
-    // Độ vồng bụng cung h = Rin * (1 - cos(theta/2))
-    const camberHCm = round1(rIn * (1 - Math.cos(thetaRad / 2)));
+    // Độ vồng bụng cung h = C^2 / (8R)
+    const camberHCm = round1((chordLengthCm * chordLengthCm) / (8 * rOut));
     const blankWidthCm = round1(netWidthCm + camberHCm);
+    const blankLengthCm = round1(chordLengthCm + 2.0); // +2cm trừ hao mạch cắt hai đầu
 
     return {
       id: `arc_${stepLabel}`,
@@ -176,47 +256,90 @@ export function calcCircularTamCap(params: {
       colorRole: 'primary_light',
       quantity: segmentsPerStep,
       blankWidthCm,
-      blankLengthCm: round1(chordLengthCm + 2), // +2cm trừ hao mạch cắt hai đầu
+      blankLengthCm,
       markingInstructions: [
         `Bán kính cung trong (gối cổ) = ${round1(rIn)} cm | Bán kính cung ngoài (mũi lơi) = ${round1(rOut)} cm.`,
-        `Bụng cung vồng lên h = +${camberHCm} cm → Bắt buộc xẻ phôi chữ nhật rộng ${blankWidthCm} cm (nếu chỉ xẻ ${netWidthCm} cm sẽ bị hụt mất 2 đầu!).`,
+        `Độ vồng bụng cung h = C² / (8R) = (${chordLengthCm}² / (8 × ${round1(rOut)})) = +${camberHCm} cm.`,
+        `Bắt buộc xẻ phôi chữ nhật tối thiểu: Rộng ${blankWidthCm} cm × Dài ${blankLengthCm} cm (nếu chỉ xẻ rộng ${netWidthCm} cm thì 2 đầu cung sẽ bị hụt mất ${camberHCm} cm đá!).`,
       ],
       edgeFinishing: `Bo bóng/líp mòi theo cung ngoài R = ${round1(rOut)} cm; 2 cạnh bên cắt thẳng hướng về Tâm O.`,
     };
   };
 
+  const p2 = calcSegmentBlank('Mặt bậc 2 (Giữa)', R3, R2);
+  const p1 = calcSegmentBlank('Mặt bậc 1 (Ngoài cùng)', R2, R1);
+  const chord1 = 2 * (R1 + nosingCm) * Math.sin(thetaRad / 2);
+  const camberMax = round1((chord1 * chord1) / (8 * (R1 + nosingCm)));
+
   return {
     compassRadiiCm: { R3, R2, R1 },
-    cutPieces: [
-      calcSegmentBlank('Mặt bậc 2 (Giữa)', R3, R2),
-      calcSegmentBlank('Mặt bậc 1 (Ngoài cùng)', R2, R1),
-    ],
+    camberHCm: camberMax,
+    cutPieces: [p2, p1],
   };
 }
 
 // ============================================================================
-// 4. PHÂN HỆ CHIẾU NGHỈ NHÂN VUÔNG & MÂM XÉO 2 BẬC - 3 BẬC TAM GIÁC
+// 4. PHÂN HỆ CHIẾU NGHỈ CHỮ NHẬT L × W VỚI NHÂN ĐEN & MÂM XÉO 2 BẬC - 3 BẬC
 // ============================================================================
 
-export function calcLandingWithCore(params: {
-  landingWidthCm: number; // Chiều rộng ô chiếu nghỉ vuông W (VD: 90cm)
-  borderWidthCm: number;  // Bản rộng viền đá sáng V (VD: 18cm)
-  nosingCm: number;       // Lơi mũi bậc (VD: 2.0cm)
-  overlapCm: number;      // Gối dưới cổ bậc trên (VD: 2.0cm)
-  stepMode: 1 | 2 | 3;    // 1 = Phẳng 1 bậc, 2 = Mâm 2 bậc tam giác, 3 = Mâm 3 bậc tam giác
-}) {
-  const { landingWidthCm: W, borderWidthCm: V, nosingCm, overlapCm, stepMode } = params;
-  const visibleCoreSizeCm = round1(W - 2 * V); // VD: 90 - 36 = 54.0 cm
+export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithCoreResult {
+  // Hỗ trợ tương thích ngược: nếu chỉ truyền 1 trong 2 tham số landingLengthCm / landingWidthCm, mặc định L = W
+  const L = params.landingLengthCm ?? params.landingWidthCm ?? 90;
+  const W = params.landingWidthCm ?? params.landingLengthCm ?? 90;
+  const V = params.borderWidthCm;
+  const nosingCm = params.nosingCm ?? 2.0;
+  const overlapCm = params.overlapCm ?? 2.0;
+  const stepMode = params.stepMode;
 
-  // Khi đẩy đường cắt chéo 45 độ ra 2cm vuông góc, cạnh góc vuông dãn thêm 2 * sqrt(2) = 2.83 cm
-  const diagShiftCm = round1(nosingCm * Math.SQRT2);
-  const expandedCoreSquareCm = round1(visibleCoreSizeCm + diagShiftCm); // 54 + 2.8 = 56.8 cm
-  const expandedOuterBorderCm = round1(W + diagShiftCm);                // 90 + 2.8 = 92.8 cm
+  const visibleCoreLengthCm = round1(L - 2 * V);
+  const visibleCoreWidthCm = round1(W - 2 * V);
+  const visibleCoreSizeCm = round1(Math.min(L, W) - 2 * V);
+
+  // Chiều dài đường chéo toàn phần: D_total = sqrt(L^2 + W^2)
+  const D_total = round2(Math.hypot(L, W));
+
+  // Tọa độ giao điểm đường chéo cắt qua viền kem và nhân đen:
+  // x1 = V * (L / W), y1 = V * (W / L)
+  // x2 = L - V * (L / W), y2 = W - V * (W / L)
+  const x1 = round2(V * (L / W));
+  const y1 = round2(V * (W / L));
+  const x2 = round2(L - V * (L / W));
+  const y2 = round2(W - V * (W / L));
+
+  // Đoạn viền kem đầu 1 & đầu 2:
+  // Nếu L >= W: đường chéo cắt qua viền dưới y = V tại x = x1 -> D_kem1 = sqrt(x1^2 + V^2)
+  // Nếu W > L: đường chéo cắt qua viền trái x = V tại y = y1 -> D_kem1 = sqrt(V^2 + y1^2)
+  const D_kem1 = round2(L >= W ? Math.hypot(x1, V) : Math.hypot(V, y1));
+  const D_kem2 = D_kem1;
+  const D_nhan = round2(Math.max(0, D_total - 2 * D_kem1));
+
+  // Vectơ pháp tuyến đơn vị vuông góc đường chéo hướng về bậc trên:
+  // n = (-W / D_total, L / D_total)
+  const nx = round4(-W / (D_total || 1));
+  const ny = round4(L / (D_total || 1));
+
+  // Bậc trên (Upper step) tịnh tiến theo vectơ pháp tuyến n bù nosing (+2cm) và overlap (+2cm)
+  const expansionDist = round2(nosingCm + overlapCm);
+  const shiftX = round2(expansionDist * nx); // < 0
+  const shiftY = round2(expansionDist * ny); // > 0
+  const absShiftX = Math.abs(shiftX);
+  const absShiftY = Math.abs(shiftY);
+
+  const expandedCoreSquareCm = round1(visibleCoreSizeCm + expansionDist * Math.SQRT2);
 
   // Tỉ lệ chia cạnh tường cho Mâm 3 bậc tam giác (Góc 30 độ: tan(30°) = 0.57735)
-  const wallA3Cm = round1(W * Math.tan(30 * DEG_TO_RAD)); // ~58% W (VD: 52.0 cm)
-  const wallB3Cm = round1(W - wallA3Cm);                  // ~42% W (VD: 38.0 cm)
-  const slip30Cm = round1(overlapCm / Math.cos(30 * DEG_TO_RAD)); // Trượt dọc tường = 2.3 cm
+  const wallA3Cm = round1(W * Math.tan(30 * DEG_TO_RAD));
+  const wallB3Cm = round1(W - wallA3Cm);
+  const slip30Cm = round1(overlapCm / Math.cos(30 * DEG_TO_RAD));
+
+  const pullTapeCornerInstructions = [
+    `Từ góc tường (0,0): Kéo thước dọc cạnh dài L đo ra x1 = ${round1(x1)} cm (giao mép trong viền dưới y = ${V}cm).`,
+    `Từ góc tường (0,0): Kéo thước dọc cạnh ngắn W đo lên y1 = ${round1(y1)} cm (giao mép trong viền trái x = ${V}cm).`,
+    `Từ góc đối diện (L,W): Đo lùi dọc cạnh dài L về L - x2 = ${round1(L - x2)} cm (giao mép trong viền trên y = ${round1(W - V)}cm).`,
+    `Từ góc đối diện (L,W): Đo lùi dọc cạnh ngắn W về W - y2 = ${round1(W - y2)} cm (giao mép trong viền phải x = ${round1(L - V)}cm).`,
+    `Đoạn cắt viền kem đầu 1: dài D_kem1 = ${round1(D_kem1)} cm | Đoạn cắt nhân đen giữa: D_nhan = ${round1(D_nhan)} cm | Đoạn cắt viền kem đầu 2: D_kem2 = ${round1(D_kem2)} cm.`,
+    `Tổng chiều dài đường chéo: D_total = ${round1(D_total)} cm.`,
+  ];
 
   const cutPieces: StoneCutPiece[] = [];
 
@@ -224,70 +347,118 @@ export function calcLandingWithCore(params: {
     cutPieces.push(
       {
         id: 'core_flat',
-        partName: 'Tấm Nhân Vuông Giữa (Đá Đen)',
+        partName: 'Tấm Nhân Giữa (Đá Đen)',
         colorRole: 'core_dark',
         quantity: 1,
-        blankWidthCm: visibleCoreSizeCm,
-        blankLengthCm: visibleCoreSizeCm,
-        markingInstructions: [`Cắt vuông chuẩn ${visibleCoreSizeCm} × ${visibleCoreSizeCm} cm.`],
-        edgeFinishing: 'Vát nhẹ mép ghép khít với 4 thanh viền kem.',
+        blankWidthCm: round1(Math.min(visibleCoreLengthCm, visibleCoreWidthCm)),
+        blankLengthCm: round1(Math.max(visibleCoreLengthCm, visibleCoreWidthCm)),
+        markingInstructions: [
+          `Cắt tấm đá đen hình chữ nhật chuẩn: Dài ${round1(visibleCoreLengthCm)} cm × Rộng ${round1(visibleCoreWidthCm)} cm.`,
+        ],
+        edgeFinishing: 'Vát nhẹ mép ghép khít với 4 thanh viền kem xung quanh.',
+        polygon2D: [
+          { x: V, y: V },
+          { x: round1(L - V), y: V },
+          { x: round1(L - V), y: round1(W - V) },
+          { x: V, y: round1(W - V) },
+        ],
       },
       {
-        id: 'border_flat',
-        partName: '4 Thanh Viền Xung Quanh (Đá Kem)',
+        id: 'border_flat_long',
+        partName: '2 Thanh Viền Cạnh Dài L (Đá Kem)',
         colorRole: 'primary_light',
-        quantity: 4,
+        quantity: 2,
+        blankWidthCm: V,
+        blankLengthCm: L,
+        markingInstructions: [
+          `Cạnh ngoài dài ${L} cm, hai đầu đo thụt vào ${V} cm cắt mòi 45° (cạnh trong còn ${round1(visibleCoreLengthCm)} cm).`,
+        ],
+        edgeFinishing: 'Cắt mòi 45° ở 2 đầu thanh.',
+      },
+      {
+        id: 'border_flat_short',
+        partName: '2 Thanh Viền Cạnh Ngắn W (Đá Kem)',
+        colorRole: 'primary_light',
+        quantity: 2,
         blankWidthCm: V,
         blankLengthCm: W,
-        markingInstructions: [`Cạnh ngoài dài ${W} cm, hai đầu đo thụt vào ${V} cm cắt mòi 45° (cạnh trong còn ${visibleCoreSizeCm} cm).`],
-        edgeFinishing: 'Cắt mòi 45° ở 4 góc khung.',
+        markingInstructions: [
+          `Cạnh ngoài dài ${W} cm, hai đầu đo thụt vào ${V} cm cắt mòi 45° (cạnh trong còn ${round1(visibleCoreWidthCm)} cm).`,
+        ],
+        edgeFinishing: 'Cắt mòi 45° ở 2 đầu thanh.',
       }
     );
   } else if (stepMode === 2) {
-    // Mâm 2 bậc tam giác có nhân vuông ở giữa
-    const coreHypotenuseCm = round1(expandedCoreSquareCm * Math.SQRT2);
-    const riserBlackCenterCm = round1(visibleCoreSizeCm * Math.SQRT2);
-    const riserCreamEndCm = round1(V * Math.SQRT2);
+    // Mâm 2 bậc tam giác: Nhân đen cắt đôi bằng đường chéo (x1,y1) -> (x2,y2)
+    const coreBlankWidth = round1(Math.min(visibleCoreWidthCm + absShiftY, visibleCoreLengthCm + absShiftX));
+    const coreBlankLength = round1(Math.max(visibleCoreWidthCm + absShiftY, visibleCoreLengthCm + absShiftX));
 
     cutPieces.push(
       {
         id: 'core_2steps',
-        partName: 'Phôi Nhân Đen (Cắt đôi được cả Bậc Trên & Bậc Dưới)',
+        partName: 'Phôi Nhân Đen (Xẻ đôi cho cả Bậc Trên & Bậc Dưới)',
         colorRole: 'core_dark',
         quantity: 1,
-        blankWidthCm: expandedCoreSquareCm,
-        blankLengthCm: expandedCoreSquareCm,
+        blankWidthCm: coreBlankWidth,
+        blankLengthCm: coreBlankLength,
         markingInstructions: [
-          `Xẻ 1 tấm đá đen hình vuông ${expandedCoreSquareCm} × ${expandedCoreSquareCm} cm (đã cộng bù +${diagShiftCm}cm dãn đường chéo).`,
-          `Đặt thước nối thẳng 2 góc đối diện, cắt chéo 45° một đường duy nhất (dài ${coreHypotenuseCm} cm) để tách thành 2 tam giác nhân!`,
+          `Xẻ 1 tấm đá đen hình chữ nhật ${coreBlankLength} × ${coreBlankWidth} cm (đã bù +${round1(expansionDist)}cm dãn nở pháp tuyến n=[${round2(nx)}, ${round2(ny)}]).`,
+          `Đặt thước nối chéo từ mốc (x1 = ${x1} cm, y1 = ${y1} cm) đến (x2 = ${x2} cm, y2 = ${y2} cm).`,
+          `Cắt đường chéo dài D_nhan = ${round1(D_nhan)} cm để tách thành 2 tam giác nhân!`,
         ],
-        edgeFinishing: `1 tam giác mài bóng/líp mòi cạnh chéo (${coreHypotenuseCm}cm) làm mũi Bậc Trên; 1 tam giác để thô cạnh chéo đút dưới gầm cổ.`,
+        edgeFinishing: `1 tam giác mài bóng/líp mòi cạnh chéo (${round1(D_nhan)}cm) làm mũi Bậc Trên; 1 tam giác để thô cạnh chéo đút dưới gầm cổ bậc dưới.`,
       },
       {
-        id: 'border_with_nosing',
-        partName: 'Thanh Viền Kem số 1 (Mũi dưới) & số 3 (Tường trên)',
+        id: 'border_lower_front',
+        partName: 'Thanh Viền Kem 1 (Mũi bậc dưới - Cạnh dài L)',
         colorRole: 'primary_light',
-        quantity: 2,
+        quantity: 1,
         blankWidthCm: round1(V + nosingCm),
-        blankLengthCm: expandedOuterBorderCm,
+        blankLengthCm: round1(L + absShiftX),
         markingInstructions: [
-          `Xẻ dải đá kem rộng ${round1(V + nosingCm)} cm × dài ${expandedOuterBorderCm} cm.`,
-          `Đầu ghép vuông góc đo thụt vào ${V} cm; đầu đi qua cổ bậc chéo đo thụt vào ${round1(V + nosingCm)} cm rồi nối chéo cắt 45°.`,
+          `Xẻ dải đá kem rộng ${round1(V + nosingCm)} cm × dài ${round1(L + absShiftX)} cm.`,
+          `Góc vuông đo thụt vào ${V} cm cắt mòi 45°; đầu cổ chéo đo mốc x1 = ${x1} cm cắt ngàm theo đường chéo.`,
         ],
-        edgeFinishing: 'Mài bóng cạnh mũi bậc.',
+        edgeFinishing: 'Mài bóng cạnh mũi bậc dưới.',
       },
       {
-        id: 'border_standard',
-        partName: 'Thanh Viền Kem số 2 (Tường trái) & số 4 (Sát lan can)',
+        id: 'border_upper_back',
+        partName: 'Thanh Viền Kem 3 (Sát tường trên - Cạnh dài L)',
         colorRole: 'primary_light',
-        quantity: 2,
+        quantity: 1,
         blankWidthCm: V,
-        blankLengthCm: expandedOuterBorderCm,
+        blankLengthCm: round1(L + absShiftX),
         markingInstructions: [
-          `Xẻ dải đá kem rộng đúng ${V} cm × dài ${expandedOuterBorderCm} cm.`,
-          `Cả 2 đầu đều đo thụt vào cạnh trong đúng ${V} cm rồi nối chéo 45° cắt.`,
+          `Xẻ dải đá kem rộng ${V} cm × dài ${round1(L + absShiftX)} cm.`,
+          `Đo mốc x2 = ${x2} cm nối cắt chéo theo đường chia bậc.`,
         ],
-        edgeFinishing: 'Thanh số 4 mài bóng đầu nhọn làm mũi bậc chéo.',
+        edgeFinishing: 'Mép áp tường để thô.',
+      },
+      {
+        id: 'border_side_wall',
+        partName: 'Thanh Viền Kem 2 (Sát tường bên - Cạnh ngắn W)',
+        colorRole: 'primary_light',
+        quantity: 1,
+        blankWidthCm: V,
+        blankLengthCm: round1(W + absShiftY),
+        markingInstructions: [
+          `Xẻ dải đá kem rộng ${V} cm × dài ${round1(W + absShiftY)} cm.`,
+          `Đo mốc y1 = ${y1} cm nối chéo theo đường chia bậc.`,
+        ],
+        edgeFinishing: 'Mép áp tường để thô.',
+      },
+      {
+        id: 'border_side_railing',
+        partName: 'Thanh Viền Kem 4 (Sát lan can / mũi trên - Cạnh ngắn W)',
+        colorRole: 'primary_light',
+        quantity: 1,
+        blankWidthCm: round1(V + nosingCm),
+        blankLengthCm: round1(W + absShiftY),
+        markingInstructions: [
+          `Xẻ dải đá kem rộng ${round1(V + nosingCm)} cm × dài ${round1(W + absShiftY)} cm.`,
+          `Đo mốc y2 = ${y2} cm nối chéo mài vát theo mũi bậc trên.`,
+        ],
+        edgeFinishing: 'Mài bóng cạnh mũi bậc sát lan can.',
       },
       {
         id: 'riser_3segments',
@@ -295,19 +466,24 @@ export function calcLandingWithCore(params: {
         colorRole: 'riser',
         quantity: 1,
         blankWidthCm: 15,
-        blankLengthCm: round1(W * Math.SQRT2),
+        blankLengthCm: round1(D_total),
         markingInstructions: [
-          `Chia tấm cổ bậc chéo thành 3 khúc để đường màu nhân đen chảy liền mạch từ bậc trên xuống bậc dưới:`,
-          `• 2 khúc đầu (Đá Kem): Mỗi khúc dài ${riserCreamEndCm} cm.`,
-          `• 1 khúc giữa (Đá Đen): Dài ${riserBlackCenterCm} cm.`,
+          `Bộ 3 khúc cổ bậc chéo ôm gầm mũi bậc trên (Tổng chiều dài đường chéo = ${round1(D_total)} cm):`,
+          `• Khúc 1 (Đá Kem - góc dưới): Dài D_kem1 = ${round1(D_kem1)} cm (từ góc 0,0 đến mốc x1=${x1}cm, y1=${y1}cm).`,
+          `• Khúc 2 (Đá Đen - đoạn giữa): Dài D_nhan = ${round1(D_nhan)} cm (nối liền mạch từ nhân đen bậc trên xuống bậc dưới).`,
+          `• Khúc 3 (Đá Kem - góc trên): Dài D_kem2 = ${round1(D_kem2)} cm (từ mốc x2=${x2}cm, y2=${y2}cm về góc đối diện).`,
+          `Mốc búng mực từ góc tường (0,0): Khúc kem 1 dài ${round1(D_kem1)}cm -> Khúc đen ${round1(D_nhan)}cm -> Khúc kem 2 dài ${round1(D_kem2)}cm.`,
         ],
-        edgeFinishing: 'Ghép khít mạch đứng giữa 3 khúc cổ bậc.',
+        edgeFinishing: 'Mài phẳng líp mòi cạnh trên gối dưới mũi bậc; ghép khít mạch đứng giữa 3 khúc.',
       }
     );
   } else {
     // Mâm 3 bậc tam giác có nhân
     const cutWall1And3 = round1(wallA3Cm + nosingCm + slip30Cm);
     const cutWall2 = round1(wallB3Cm + slip30Cm);
+    const maxDim = Math.max(L, W);
+    const minDim = Math.min(L, W);
+
     cutPieces.push(
       {
         id: 'winder3_step1_3',
@@ -315,7 +491,7 @@ export function calcLandingWithCore(params: {
         colorRole: 'primary_light',
         quantity: 2,
         blankWidthCm: round1(cutWall1And3 + 2),
-        blankLengthCm: round1(W / Math.cos(30 * DEG_TO_RAD) + 6),
+        blankLengthCm: round1(maxDim / Math.cos(30 * DEG_TO_RAD) + 6),
         markingInstructions: [
           `Khoảng chia thông thủy trên tường = ${wallA3Cm} cm → Cạnh tường thực cắt (đã cộng lơi + gối xéo) = ${cutWall1And3} cm.`,
           `Để tách Nhân Đen và Viền Kem: Từ cạnh áp tường của tấm dưỡng, đo thụt lùi vào đúng ${V} cm rồi kẻ đường song song với tường!`,
@@ -327,8 +503,8 @@ export function calcLandingWithCore(params: {
         partName: 'Bậc 2 (Bậc ngũ giác giữa ôm góc vuông tường - Mâm 3 bậc)',
         colorRole: 'core_dark',
         quantity: 1,
-        blankWidthCm: Math.round(W * 0.78),
-        blankLengthCm: Math.round(W * 1.26),
+        blankWidthCm: Math.round(minDim * 0.78),
+        blankLengthCm: Math.round(maxDim * 1.26),
         markingInstructions: [
           `Hai cạnh ôm góc vuông tường thực cắt = ${cutWall2} × ${cutWall2} cm (Thông thủy ${wallB3Cm}cm + trượt xéo ${slip30Cm}cm).`,
           `Từ cả 2 cạnh góc vuông tường, đo thụt lùi vào ${V} cm kẻ 2 đường song song cắt nhau để tách Mảnh Nhân Đen ở giữa và Khung Viền Kem chữ L ở góc tường.`,
@@ -339,6 +515,38 @@ export function calcLandingWithCore(params: {
   }
 
   return {
+    landingLengthCm: L,
+    landingWidthCm: W,
+    borderWidthCm: V,
+    diagonalTotalCm: round1(D_total),
+    intersectionPoints: {
+      x1: round1(x1),
+      y1: round1(y1),
+      x2: round1(x2),
+      y2: round1(y2),
+    },
+    riserSegments: {
+      dKem1: round1(D_kem1),
+      dNhan: round1(D_nhan),
+      dKem2: round1(D_kem2),
+      total: round1(D_total),
+    },
+    normalVector: {
+      nx: round2(nx),
+      ny: round2(ny),
+    },
+    markingCoordinates: {
+      x1: round1(x1),
+      y1: round1(y1),
+      x2: round1(x2),
+      y2: round1(y2),
+      pullTapeCornerInstructions,
+      instructions: pullTapeCornerInstructions,
+    },
+    visibleCore: {
+      lengthCm: visibleCoreLengthCm,
+      widthCm: visibleCoreWidthCm,
+    },
     visibleCoreSizeCm,
     expandedCoreSquareCm,
     wallDivision3Steps: { wallA3Cm, wallB3Cm, slip30Cm },
