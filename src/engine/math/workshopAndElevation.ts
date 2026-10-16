@@ -8,14 +8,54 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 // 1. CHIA CAO ĐỘ CẦU THANG & TÍNH KHỔ CẮT ĐÁ CỔ BẬC (MẶT CẮT ĐỨNG)
 // ============================================================================
 
-export function calcStairElevationAndRiserSection(params: {
+export interface StairElevationParams {
   totalFloorHeightCm: number;    // Tổng chiều cao từ nền hoàn thiện dưới lên sàn hoàn thiện trên (VD: 360cm)
   stepCount: number;             // Tổng số bậc chia (VD: 21 hoặc 22 bậc)
   treadThicknessCm: number;      // Độ dày đá mặt bậc (VD: 1.8cm hoặc 2.0cm)
   riserThicknessCm: number;      // Độ dày đá cổ bậc (VD: 1.8cm)
-  riserInstallMethod: 'under_tread' | 'full_height'; // Cổ nằm dưới mặt bậc trên vs Cổ chạy suốt
+  riserInstallMethod: 'under_tread' | 'full_height' | 'rabbet_joint'; // Cổ nằm dưới mặt bậc trên vs Cổ chạy suốt vs Ngàm âm 5mm
   stairWidthCm: number;          // Chiều rộng vế thang (VD: 90cm)
-}) {
+  landingRawElevationCm?: number; // Cốt bê tông thô hiện trạng của chiếu nghỉ (đo máy laser / thủy chuẩn, ví dụ: 190.0 cm cho bậc 11)
+  landingFinishThickCm?: number;  // Chiều dày hoàn thiện đá chiếu nghỉ (mặc định: 3.0 cm, gồm đá 2cm + hồ 1cm)
+  existingRawStepHeights?: number[]; // Mảng cao độ cốt thô đo thực tế của các bậc bên dưới (hoặc tổng chiều cao thô 10 bậc đang có, ví dụ: bậc 10 đạt 186.0 cm)
+}
+
+export interface MortarCalibrationRow {
+  stepIndex: number;
+  finishElevationCm: number;
+  rawElevationCm: number;
+  mortarThickCm: number;
+  actionNote: string;
+}
+
+export interface LaserBenchmarkRow {
+  stepIndex: number;
+  dropFromLaserCm: number;
+}
+
+export interface TransitionRiserPlan {
+  step1RiserHeightCm: number;
+  typicalRiserHeightCm: number;
+  landingAdjacentRiserHeightCm: number;
+  method: 'under_tread' | 'full_height' | 'rabbet_joint';
+  rabbetOffsetCm: number;
+  note: string;
+}
+
+export interface StairElevationResult {
+  finishedStepRiseCm: number;
+  riserCutHeightCm: number;
+  cumulativeElevationsCm: number[];
+  riserPiece: StoneCutPiece;
+  idealRiseCm: number;
+  landingFinishElevationCm: number;
+  discrepancyCm: number;
+  mortarCalibrationTable: MortarCalibrationRow[];
+  laserBenchmarkLine100Cm: LaserBenchmarkRow[];
+  transitionRiserPlan: TransitionRiserPlan;
+}
+
+export function calcStairElevationAndRiserSection(params: StairElevationParams): StairElevationResult {
   const {
     totalFloorHeightCm,
     stepCount,
@@ -23,47 +63,173 @@ export function calcStairElevationAndRiserSection(params: {
     riserThicknessCm,
     riserInstallMethod,
     stairWidthCm,
+    landingRawElevationCm,
+    landingFinishThickCm,
+    existingRawStepHeights,
   } = params;
 
   const validSteps = Math.max(1, stepCount);
-  const finishedStepRiseCm = round2(totalFloorHeightCm / validSteps);
+  const landingFinishThick = landingFinishThickCm ?? 3.0;
 
-  // Chiều cao thực cắt của tấm đá Cổ bậc
-  const riserCutHeightCm = round1(
-    riserInstallMethod === 'under_tread'
-      ? finishedStepRiseCm - treadThicknessCm
-      : finishedStepRiseCm
+  // 1. Cốt hoàn thiện chiếu nghỉ đích H_landing_finish
+  const landingFinishElevationCm = round2(
+    landingRawElevationCm !== undefined
+      ? landingRawElevationCm + landingFinishThick
+      : totalFloorHeightCm
   );
 
-  // Danh sách cao độ hoàn thiện từng bậc từ mặt nền 0.0
-  const cumulativeElevationsCm: number[] = [];
-  for (let i = 1; i <= validSteps; i++) {
-    cumulativeElevationsCm.push(round1(i * finishedStepRiseCm));
+  // Số bậc dưới chiếu nghỉ: nếu có mảng đo thực tế thì lấy theo số bậc đã đo; nếu không thì theo stepCount
+  const hasRawHeights = !!(existingRawStepHeights && existingRawStepHeights.length > 0);
+  const nStepsBelow = hasRawHeights
+    ? existingRawStepHeights!.length
+    : (landingRawElevationCm !== undefined ? Math.max(1, validSteps - 1) : validSteps);
+
+  // 2. Chiều cao bậc lý tưởng chia đều: h_ideal = H_landing_finish / (N_steps + 1)
+  const idealRiseCm = round2(
+    landingRawElevationCm !== undefined
+      ? landingFinishElevationCm / (nStepsBelow + 1)
+      : totalFloorHeightCm / validSteps
+  );
+  const finishedStepRiseCm = idealRiseCm;
+
+  // 3. Chiều cao thực cắt chuẩn của đá Cổ bậc
+  // 'under_tread': đặt dưới mặt bậc trên -> trừ độ dày mặt bậc
+  // 'rabbet_joint': ngàm âm 5mm khóa đỉnh -> cộng thêm 0.5cm ngậm rãnh
+  // 'full_height': cổ chạy suốt -> bằng nguyên chiều cao bậc lý tưởng
+  const rabbetOffsetCm = riserInstallMethod === 'rabbet_joint' ? 0.5 : 0;
+  const riserCutHeightCm = round1(
+    riserInstallMethod === 'under_tread'
+      ? idealRiseCm - treadThicknessCm
+      : riserInstallMethod === 'rabbet_joint'
+      ? idealRiseCm - treadThicknessCm + 0.5
+      : idealRiseCm
+  );
+
+  // 4. Phát hiện sai số / chênh lệch hụt cốt (bẫy hụt 4cm)
+  // ΔH = H_landing_finish - (H_raw_N + t_tread + h_ideal)
+  let discrepancyCm = 0;
+  if (hasRawHeights) {
+    const rawN = existingRawStepHeights![nStepsBelow - 1];
+    discrepancyCm = round1(landingFinishElevationCm - (rawN + treadThicknessCm + idealRiseCm));
   }
 
+  // 5. Bảng cân vữa lót khô (mortarCalibrationTable)
+  const mortarCalibrationTable: MortarCalibrationRow[] = [];
+  for (let i = 1; i <= nStepsBelow; i++) {
+    const finishElevationCm = round1(i * idealRiseCm);
+    const rawElevationCm = hasRawHeights && existingRawStepHeights![i - 1] !== undefined
+      ? round1(existingRawStepHeights![i - 1])
+      : round1(finishElevationCm - treadThicknessCm - 1.0);
+    const mortarThickCm = round1(finishElevationCm - rawElevationCm - treadThicknessCm);
+
+    let actionNote: string;
+    if (mortarThickCm < 0.5) {
+      actionNote = `⚠ Đục bớt bê tông (Dương cốt ${mortarThickCm}cm)`;
+    } else if (mortarThickCm <= 2.0) {
+      actionNote = `✓ Lớp hồ chuẩn (${mortarThickCm}cm)`;
+    } else {
+      actionNote = `⚠ Chêm vữa/gạch lót (Trũng cốt ${mortarThickCm}cm)`;
+    }
+
+    mortarCalibrationTable.push({
+      stepIndex: i,
+      finishElevationCm,
+      rawElevationCm,
+      mortarThickCm,
+      actionNote,
+    });
+  }
+
+  // 6. Bảng tia laser tham chiếu +1.00m (laserBenchmarkLine100Cm)
+  const laserBenchmarkLine100Cm: LaserBenchmarkRow[] = [];
+  for (let i = 1; i <= nStepsBelow; i++) {
+    const finishElevationCm = round1(i * idealRiseCm);
+    laserBenchmarkLine100Cm.push({
+      stepIndex: i,
+      dropFromLaserCm: round1(100.0 - finishElevationCm),
+    });
+  }
+
+  // 7. Phương án cổ chuyển tiếp (transitionRiserPlan)
+  const step1RiserHeightCm = riserCutHeightCm;
+  const typicalRiserHeightCm = riserCutHeightCm;
+  const landingAdjacentRiserHeightCm = round1(
+    discrepancyCm !== 0
+      ? typicalRiserHeightCm + discrepancyCm
+      : typicalRiserHeightCm
+  );
+
+  const transitionNote = discrepancyCm !== 0
+    ? `Cổ bậc ${nStepsBelow} (áp sát chiếu nghỉ) tự động điều chỉnh ${discrepancyCm > 0 ? '+' : ''}${discrepancyCm} cm (cắt cao ${landingAdjacentRiserHeightCm} cm) để ôm sát cốt sàn chiếu nghỉ, khử triệt để bẫy hụt 4cm.`
+    : `Tất cả các cổ bậc cắt đồng bộ chuẩn ${typicalRiserHeightCm} cm.`;
+
+  const transitionRiserPlan: TransitionRiserPlan = {
+    step1RiserHeightCm,
+    typicalRiserHeightCm,
+    landingAdjacentRiserHeightCm,
+    method: riserInstallMethod,
+    rabbetOffsetCm,
+    note: transitionNote,
+  };
+
+  // 8. Danh sách cao độ tích lũy hoàn thiện từng bậc từ mặt nền 0.0
+  const cumulativeElevationsCm: number[] = [];
+  for (let i = 1; i <= nStepsBelow; i++) {
+    cumulativeElevationsCm.push(round1(i * idealRiseCm));
+  }
+  if (landingRawElevationCm !== undefined) {
+    cumulativeElevationsCm.push(round1(landingFinishElevationCm));
+  }
+
+  // 9. Phôi đá cổ bậc đứng
   const riserPiece: StoneCutPiece = {
     id: 'riser_standard_vertical',
     partName: `Phôi Đá Cổ Bậc Đứng (${
-      riserInstallMethod === 'under_tread' ? 'Đặt dưới mặt bậc trên' : 'Chạy suốt chiều cao bậc'
+      riserInstallMethod === 'under_tread'
+        ? 'Đặt dưới mặt bậc trên'
+        : riserInstallMethod === 'rabbet_joint'
+        ? 'Ngàm âm dương 5mm gầm mặt bậc'
+        : 'Chạy suốt chiều cao bậc'
     })`,
     colorRole: 'riser',
     quantity: validSteps,
     blankWidthCm: riserCutHeightCm,
     blankLengthCm: stairWidthCm,
     markingInstructions: [
-      `Mỗi bậc cao hoàn thiện = ${finishedStepRiseCm} cm (Tổng cao ${totalFloorHeightCm} cm ÷ ${validSteps} bậc).`,
+      `Mỗi bậc cao hoàn thiện lý tưởng = ${idealRiseCm} cm (${
+        landingRawElevationCm !== undefined
+          ? `Khóa theo chiếu nghỉ ${landingFinishElevationCm} cm ÷ ${nStepsBelow + 1} bậc`
+          : `Tổng cao ${totalFloorHeightCm} cm ÷ ${validSteps} bậc`
+      }).`,
       riserInstallMethod === 'under_tread'
         ? `Trừ độ dày đá mặt bậc (${treadThicknessCm} cm) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`
+        : riserInstallMethod === 'rabbet_joint'
+        ? `Phay rãnh âm 5mm ở gầm mặt bậc trên → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm (+0.5cm ngậm rãnh).`
         : `Kiểu cổ chạy suốt (mặt bậc kịch vào lưng cổ) → Chiều cao đá cổ bậc thực cắt = ${riserCutHeightCm} cm.`,
     ],
-    edgeFinishing: `Đá cổ dày ${riserThicknessCm} cm; cạnh trên dưới cắt thẳng phẳng để ngồi lên phần gối của mặt bậc dưới.`,
+    edgeFinishing:
+      riserInstallMethod === 'rabbet_joint'
+        ? `Đá cổ dày ${riserThicknessCm} cm; cạnh đỉnh phay vát nhẹ sập rãnh âm 5mm mặt bậc trên, cạnh chân phẳng ngồi lên gối mặt bậc dưới.`
+        : `Đá cổ dày ${riserThicknessCm} cm; cạnh trên dưới cắt thẳng phẳng để ngồi lên phần gối của mặt bậc dưới.`,
   };
+
+  if (discrepancyCm !== 0) {
+    riserPiece.markingInstructions.push(
+      `Phát hiện sai số cốt thô ΔH = ${discrepancyCm > 0 ? '+' : ''}${discrepancyCm} cm tại bậc ${nStepsBelow}. Cổ bậc ${nStepsBelow} áp sát chiếu nghỉ cắt riêng ${landingAdjacentRiserHeightCm} cm để ôm khít sàn chiếu nghỉ.`
+    );
+  }
 
   return {
     finishedStepRiseCm,
     riserCutHeightCm,
     cumulativeElevationsCm,
     riserPiece,
+    idealRiseCm,
+    landingFinishElevationCm,
+    discrepancyCm,
+    mortarCalibrationTable,
+    laserBenchmarkLine100Cm,
+    transitionRiserPlan,
   };
 }
 
