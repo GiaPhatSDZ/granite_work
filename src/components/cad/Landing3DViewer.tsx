@@ -242,43 +242,46 @@ export const Landing3DViewer: React.FC<Landing3DViewerProps> = ({
       }
 
       // --- CỔ BẬC CHÉO 3 KHÚC (Kem 1 - Đen Giữa - Kem 2) ---
-      const riserY0 = 0;
-      const riserY1 = riserHeightCm + liftOffset * 0.5;
-      const riserRulerAngle = Math.atan2(W, L); // Góc xoay đường chéo
+      // CHỈ XUẤT HIỆN KHI liftPct > 0; khi liftPct === 0, hai bậc ghép phẳng 100% không chồi cổ bậc
+      const liftFactor = liftPct / 100;
+      if (liftPct > 0) {
+        const riserH = liftFactor * riserHeightCm;
+        const riserRulerAngle = Math.atan2(W, L); // Góc xoay đường chéo
 
-      // 3 phân đoạn chiều dài dọc đường chéo:
-      const dKem1 = Math.sqrt(x1 * x1 + y1 * y1);
-      const dNhan = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
-      const dKem2 = Math.sqrt((L - x2) * (L - x2) + (W - y2) * (W - y2));
+        // 3 phân đoạn chiều dài dọc đường chéo:
+        const dKem1 = Math.sqrt(x1 * x1 + y1 * y1);
+        const dNhan = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        const dKem2 = Math.sqrt((L - x2) * (L - x2) + (W - y2) * (W - y2));
 
-      // Helper dựng khúc cổ bậc đứng nghiêng theo đường chéo
-      const createRiserSegment = (
-        startDist: number,
-        segLen: number,
-        mat: THREE.Material
-      ) => {
-        const segGeo = new THREE.BoxGeometry(segLen, riserY1 - riserY0, 1.8);
-        const segMesh = new THREE.Mesh(segGeo, mat);
-        // Tọa độ tâm khúc đá dọc theo đường chéo
-        const midDist = startDist + segLen / 2;
-        const midX = (midDist / diagLen) * L - L / 2;
-        const midZ = (midDist / diagLen) * W - W / 2;
-        segMesh.position.set(midX, (riserY0 + riserY1) / 2, midZ);
-        segMesh.rotation.y = -riserRulerAngle;
-        return segMesh;
-      };
+        // Helper dựng khúc cổ bậc đứng nghiêng theo đường chéo
+        const createRiserSegment = (
+          startDist: number,
+          segLen: number,
+          mat: THREE.Material
+        ) => {
+          const segGeo = new THREE.BoxGeometry(segLen, riserH, 1.8);
+          const segMesh = new THREE.Mesh(segGeo, mat);
+          // Tọa độ tâm khúc đá dọc theo đường chéo
+          const midDist = startDist + segLen / 2;
+          const midX = (midDist / diagLen) * L - L / 2;
+          const midZ = (midDist / diagLen) * W - W / 2;
+          segMesh.position.set(midX, riserH / 2, midZ);
+          segMesh.rotation.y = -riserRulerAngle;
+          return segMesh;
+        };
 
-      group.add(createRiserSegment(0, dKem1, matRiserCream));
-      group.add(createRiserSegment(dKem1, dNhan, matRiserBlack));
-      group.add(createRiserSegment(dKem1 + dNhan, dKem2, matRiserCream));
+        group.add(createRiserSegment(0, dKem1, matRiserCream));
+        group.add(createRiserSegment(dKem1, dNhan, matRiserBlack));
+        group.add(createRiserSegment(dKem1 + dNhan, dKem2, matRiserCream));
+      }
 
-      // --- BẬC TRÊN (Cao độ Y = riserHeightCm + liftOffset) ---
-      // Được tịnh tiến theo vectơ pháp tuyến (shiftX, shiftY) bù dãn phôi lơi mũi + gối cổ
-      const topY = riserHeightCm + liftOffset;
+      // --- BẬC TRÊN (Khi liftPct === 0 thì nằm phẳng Y = 0 cùng bậc dưới) ---
+      // Được tịnh tiến theo vectơ pháp tuyến (shiftX, shiftY) bù dãn phôi lơi mũi + gối cổ khi nhấc
+      const topY = liftFactor * riserHeightCm + liftOffset;
 
       // Khi liftPct == 0, bậc trên đóng khít 100% với bậc dưới thành đúng hình chữ nhật phẳng
-      const actualShiftX = (liftPct / 100) * shiftX;
-      const actualShiftY = (liftPct / 100) * shiftY;
+      const actualShiftX = liftFactor * shiftX;
+      const actualShiftY = liftFactor * shiftY;
 
       // Viền kem bậc trên: (0,0) -> (0, W) -> (L, W) -> (x2, y2) -> (V, y2) -> (V, V) -> (x1, y1) -> (0,0)
       const topBorderShape = new THREE.Shape();
@@ -313,10 +316,13 @@ export const Landing3DViewer: React.FC<Landing3DViewerProps> = ({
     } else {
       // ======================================================================
       // MÂM 3 BẬC TAM GIÁC (3 BẬC HỘI TỤ TÂM VÀ GẮN NHÂN ĐEN)
+      // Khi liftPct === 0: cả 3 bậc nằm trên cùng mặt phẳng Y = 0
+      // Khi liftPct > 0: tách nâng dần cao độ
       // ======================================================================
+      const liftFactor = liftPct / 100;
       const h1 = 0;
-      const h2 = riserHeightCm * 0.6 + liftOffset * 0.5;
-      const h3 = riserHeightCm * 1.2 + liftOffset;
+      const h2 = liftFactor * riserHeightCm * 0.6 + liftOffset * 0.5;
+      const h3 = liftFactor * riserHeightCm * 1.2 + liftOffset;
 
       // 3 quạt góc chia đều từ đỉnh góc tường (L, W)
       const pCorner = toCenter(L, W);

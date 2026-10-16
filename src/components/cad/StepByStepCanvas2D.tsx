@@ -500,47 +500,126 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
       }
 
       // =======================================================================
-      // 7. TRỌN BỘ 5 MẪU SAO 3D RÁP MÀI (star_3d_patterns & pattern_3d_cube)
+      // 7. TRỌN BỘ 5 MẪU SAO 3D RÁP MÀI & KHỐI HỘP ISOMETRIC CUBE
       // =======================================================================
       case 'star_3d_patterns':
       case 'pattern_3d_cube': {
-        const starType = params.starType || (mode === 'pattern_3d_cube' ? 'star_6' : 'star_6');
-        const R = Math.min(105, (params.outerRadiusCm || 40) * 2.2);
+        const starType = params.starType || (mode === 'pattern_3d_cube' ? 'pattern_cube' : 'star_6');
+        const R = Math.min(115, (params.outerRadiusCm || 40) * 2.2);
 
         ctx.textAlign = 'center';
         ctx.font = 'bold 13px sans-serif';
 
         if (starType === 'star_6') {
-          // SAO 6 CÁNH 3D: Khối lập phương nổi 3 dải màu
-          const pts: [number, number][] = [];
+          // SAO 6 CÁNH NHỌN 3D: 6 Cánh Nhọn Vát Gân Sống Trâu (12 Tam Giác)
+          const r = R * 0.42;
+          const outerPts: [number, number][] = [];
+          const innerPts: [number, number][] = [];
+
           for (let i = 0; i < 6; i++) {
-            const ang = -Math.PI / 2 + (i * Math.PI) / 3;
-            pts.push([cx + R * Math.cos(ang), cy + R * Math.sin(ang)]);
+            const angOut = -Math.PI / 2 + (i * Math.PI) / 3;
+            const angIn = angOut + Math.PI / 6;
+            outerPts.push([cx + R * Math.cos(angOut), cy + R * Math.sin(angOut)]);
+            innerPts.push([cx + r * Math.cos(angIn), cy + r * Math.sin(angIn)]);
           }
 
-          // 2 mặt trên (Trắng Sáng)
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath();
-          ctx.moveTo(cx, cy); ctx.lineTo(pts[5][0], pts[5][1]); ctx.lineTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Vẽ 12 tam giác phối màu sáng / tối
+          for (let i = 0; i < 6; i++) {
+            const tip = outerPts[i];
+            const inRight = innerPts[i];
+            const inLeft = innerPts[(i + 5) % 6];
 
-          // 2 mặt trái (Vàng / Trung)
-          ctx.fillStyle = '#d97706';
-          ctx.beginPath();
-          ctx.moveTo(cx, cy); ctx.lineTo(pts[3][0], pts[3][1]); ctx.lineTo(pts[4][0], pts[4][1]); ctx.lineTo(pts[5][0], pts[5][1]);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Nửa cánh trái (Đón Sáng: Trắng / Vàng)
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(inLeft[0], inLeft[1]);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
 
-          // 2 mặt phải (Đen / Tối)
-          ctx.fillStyle = '#18181b';
-          ctx.beginPath();
-          ctx.moveTo(cx, cy); ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Nửa cánh phải (Hút Tối: Đen / Nâu Đậm)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.lineTo(inRight[0], inRight[1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Sống gân giữa cánh (Vàng nổi bật)
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.stroke();
+          }
 
           ctx.fillStyle = '#38bdf8';
-          ctx.fillText('Sao 6 Cánh 3D: Khối Lập Phương Nổi Nở Hoa (Cữ Gá 60°)', cx, 25);
+          ctx.fillText('Sao 6 Cánh Nhọn 3D: 12 Tam Giác Vát Sống Gân (Góc 60°)', cx, 25);
           ctx.fillStyle = '#fde047';
           ctx.font = '11px sans-serif';
-          ctx.fillText(`Bản rộng xẻ phôi W = ${(R * Math.sin(Math.PI / 3) / 2.2).toFixed(1)} cm | 6 Viên Thoi 60°`, cx, height - 15);
+          ctx.fillText(`R ngoài = ${Math.round(R / 2.2)} cm | r eo = ${Math.round((R * 0.42) / 2.2)} cm | 6 Gân Sống Trâu Nổi`, cx, height - 15);
+        } else if (starType === 'star_3') {
+          // SAO 3 CÁNH NHỌN 3D: Phi Tiêu Nhọn 120° (6 Tam Giác Ghép Sống Gân)
+          const r = R * 0.28;
+          const outerPts: [number, number][] = [];
+          const innerPts: [number, number][] = [];
+
+          for (let i = 0; i < 3; i++) {
+            const angOut = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
+            const angIn = angOut + Math.PI / 3;
+            outerPts.push([cx + R * Math.cos(angOut), cy + R * Math.sin(angOut)]);
+            innerPts.push([cx + r * Math.cos(angIn), cy + r * Math.sin(angIn)]);
+          }
+
+          // Vẽ 6 tam giác phối sáng / tối
+          for (let i = 0; i < 3; i++) {
+            const tip = outerPts[i];
+            const inRight = innerPts[i];
+            const inLeft = innerPts[(i + 2) % 3];
+
+            // Nửa cánh trái (Trắng Sáng)
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(inLeft[0], inLeft[1]);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Nửa cánh phải (Đen Tối)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.lineTo(inRight[0], inRight[1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Sống gân giữa cánh
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('Sao 3 Cánh Nhọn 3D: Phi Tiêu Sống Nổi 120° (6 Tam Giác)', cx, 25);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`R ngoài = ${Math.round(R / 2.2)} cm | r eo = ${Math.round((R * 0.28) / 2.2)} cm | 3 Sống Gân Nhọn Hoắt`, cx, height - 15);
         } else if (starType === 'star_4') {
           // SAO 4 CÁNH 3D: La Bàn Hải Trình (8 tam giác phối sáng tối)
           const innerR = R * 0.414;
@@ -558,35 +637,99 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
 
             // Nửa sáng bên trái
             ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(in1X, in1Y); ctx.lineTo(tipX, tipY); ctx.closePath(); ctx.fill(); ctx.stroke();
 
             // Nửa tối bên phải
             ctx.fillStyle = '#0f172a';
             ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(in2X, in2Y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Sống gân la bàn
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.stroke();
           }
 
           ctx.fillStyle = '#38bdf8';
-          ctx.fillText('Sao 4 Cánh 3D: La Bàn Hải Trình Sống Nổi (Cữ Gá 45°)', cx, 25);
+          ctx.fillText('Sao 4 Cánh 3D: La Bàn Hải Trình 4 Phương (8 Tam Giác)', cx, 25);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`R ngoài = ${Math.round(R / 2.2)} cm | r eo = ${Math.round(innerR / 2.2)} cm`, cx, height - 15);
+        } else if (starType === 'star_5') {
+          // SAO 5 CÁNH 3D: Dập Sống Gân Tỉ Lệ Vàng (10 tam giác)
+          const innerR = R * 0.382;
+          for (let i = 0; i < 5; i++) {
+            const angOut = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+            const angIn1 = angOut - Math.PI / 5;
+            const angIn2 = angOut + Math.PI / 5;
+
+            const tipX = cx + R * Math.cos(angOut);
+            const tipY = cy + R * Math.sin(angOut);
+            const in1X = cx + innerR * Math.cos(angIn1);
+            const in1Y = cy + innerR * Math.sin(angIn1);
+            const in2X = cx + innerR * Math.cos(angIn2);
+            const in2Y = cy + innerR * Math.sin(angIn2);
+
+            // Nửa sáng
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(in1X, in1Y); ctx.lineTo(tipX, tipY); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Nửa tối
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(in2X, in2Y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Sống gân vàng
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.stroke();
+          }
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('Sao 5 Cánh 3D: Ngôi Sao Vàng Tỉ Lệ Vàng (10 Tam Giác)', cx, 25);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`R ngoài = ${Math.round(R / 2.2)} cm | r eo = ${Math.round(innerR / 2.2)} cm`, cx, height - 15);
         } else if (starType === 'star_8') {
-          // SAO 8 CÁNH 3D: Bát Giác Phong Thủy
+          // SAO 8 CÁNH 3D: Bát Giác Phong Thủy (16 Tam Giác Ghép Sống Gân)
+          const innerR = R * 0.54;
           for (let i = 0; i < 8; i++) {
-            const ang = (i * Math.PI) / 4;
-            const tipX = cx + R * Math.cos(ang);
-            const tipY = cy + R * Math.sin(ang);
-            const midAng = ang + Math.PI / 8;
-            const midR = R * 0.55;
-            const mX = cx + midR * Math.cos(midAng);
-            const mY = cy + midR * Math.sin(midAng);
+            const angOut = (i * Math.PI) / 4;
+            const angIn1 = angOut - Math.PI / 8;
+            const angIn2 = angOut + Math.PI / 8;
 
-            ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#1e1b4b';
-            ctx.beginPath();
-            ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(mX, mY); ctx.closePath();
-            ctx.fill(); ctx.stroke();
+            const tipX = cx + R * Math.cos(angOut);
+            const tipY = cy + R * Math.sin(angOut);
+            const in1X = cx + innerR * Math.cos(angIn1);
+            const in1Y = cy + innerR * Math.sin(angIn1);
+            const in2X = cx + innerR * Math.cos(angIn2);
+            const in2Y = cy + innerR * Math.sin(angIn2);
+
+            // Nửa sáng
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(in1X, in1Y); ctx.lineTo(tipX, tipY); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Nửa tối
+            ctx.fillStyle = '#1e1b4b';
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(in2X, in2Y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Sống gân
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.stroke();
           }
+
           ctx.fillStyle = '#38bdf8';
-          ctx.fillText('Sao 8 Cánh 3D: Bát Giác Phong Thủy Khí Thịnh', cx, 25);
-        } else if (starType === 'star_3') {
-          // SAO 3 CÁNH 3D: Khối Hộp Tam Tuyến Isometric
+          ctx.fillText('Sao 8 Cánh 3D: Bát Giác Phong Thủy Khí Thịnh (16 Tam Giác)', cx, 25);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`R ngoài = ${Math.round(R / 2.2)} cm | r eo = ${Math.round(innerR / 2.2)} cm`, cx, height - 15);
+        } else {
+          // KHỐI HỘP LẬP PHƯƠNG 3D: Isometric Cube (3 Viên Thoi Ảo Giác Không Gian)
           for (let i = 0; i < 3; i++) {
             const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
             const tipX = cx + R * Math.cos(ang);
@@ -596,34 +739,23 @@ export const StepByStepCanvas2D: React.FC<StepByStepCanvas2DProps> = ({
             const nextTipY = cy + R * Math.sin(nextAng);
 
             ctx.fillStyle = i === 0 ? '#f8fafc' : i === 1 ? '#d97706' : '#18181b';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(tipX + nextTipX - cx, tipY + nextTipY - cy); ctx.lineTo(nextTipX, nextTipY);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(tipX + nextTipX - cx, tipY + nextTipY - cy);
+            ctx.lineTo(nextTipX, nextTipY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
           }
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillText('Sao 3 Cánh 3D: Khối Hộp Tam Tuyến Isometric Thân Cột', cx, 25);
-        } else if (starType === 'star_5') {
-          // SAO 5 CÁNH 3D: Dập Sống Gân Tỉ Lệ Vàng
-          const innerR = R * 0.382;
-          for (let i = 0; i < 5; i++) {
-            const angOut = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-            const angIn = angOut + Math.PI / 5;
-            const tipX = cx + R * Math.cos(angOut);
-            const tipY = cy + R * Math.sin(angOut);
-            const inX = cx + innerR * Math.cos(angIn);
-            const inY = cy + innerR * Math.sin(angIn);
 
-            ctx.fillStyle = '#eab308';
-            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tipX, tipY); ctx.lineTo(inX, inY); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-            const prevInAng = angOut - Math.PI / 5;
-            const prevInX = cx + innerR * Math.cos(prevInAng);
-            const prevInY = cy + innerR * Math.sin(prevInAng);
-            ctx.fillStyle = '#b45309';
-            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(prevInX, prevInY); ctx.lineTo(tipX, tipY); ctx.closePath(); ctx.fill(); ctx.stroke();
-          }
           ctx.fillStyle = '#38bdf8';
-          ctx.fillText('Sao 5 Cánh 3D: Ngôi Sao Vàng Dập Sống Gân Tỉ Lệ Vàng', cx, 25);
+          ctx.fillText('Khối Hộp Lập Phương 3D (Isometric Cube - Ảo Giác Quang Học)', cx, 25);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`Cạnh thoi a = ${Math.round(R / 2.2)} cm | 3 Viên Thoi Ghép Chụm Tâm 120°`, cx, height - 15);
         }
         break;
       }

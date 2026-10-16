@@ -53,7 +53,7 @@ export function calcFishboneCurveSlab(params: {
 // 2. TRỌN BỘ HOA VĂN SAO 3D RÁP MÀI (3, 4, 5, 6, 8 CÁNH)
 // ============================================================================
 
-export type Star3DType = 'star_6' | 'star_4' | 'star_8' | 'star_3' | 'star_5';
+export type Star3DType = 'star_6' | 'star_5' | 'star_4' | 'star_3' | 'star_8' | 'pattern_cube';
 
 export interface StarPieceInfo {
   id: string;
@@ -67,17 +67,29 @@ export interface StarPieceInfo {
   description: string;
 }
 
+export interface FabricationGuideStep {
+  stepIndex: number;
+  title: string;
+  instruction: string;
+  measurementDetails: string;
+  artisanWarning?: string;
+}
+
 export interface Star3DResult {
   starType: Star3DType;
   starName: string;
   outerRadiusCm: number;
+  innerRadiusCm: number;
   totalPieces: number;
-  rhombusSideCm: number;
+  ridgeLengthCm: number;
+  halfWingWidthCm: number;
   stripWidthCm: number;
   miterAngleDeg: number;
+  tipAngleDeg: number;
   backgroundRecessSizeCm: number;
   jigDescription: string;
   masterTips: string[];
+  fabricationSteps: FabricationGuideStep[];
   pieces: StarPieceInfo[];
   cutPieces: StoneCutPiece[];
 }
@@ -93,386 +105,474 @@ export function calc3DStarPatternAndJig(params: {
 
   switch (starType) {
     // ------------------------------------------------------------------------
-    // SAO 6 CÁNH 3D: Khối lập phương nổi nở hoa (6 viên thoi 60°-120°)
+    // 1. SAO 6 CÁNH 3D: 6 Cánh Nhọn Vát Gân Sống Trâu (12 Tam Giác Ghép Chụm Tâm)
     // ------------------------------------------------------------------------
     case 'star_6': {
-      const a = round1(R);
-      // Bản rộng dải đá cần xẻ: W = a * sin(60°)
-      const stripWidth = round1(a * Math.sin(60 * DEG_TO_RAD));
-      const shortDiag = round1(a);
-      const longDiag = round1(a * Math.sqrt(3));
-      const recessSide = round1(R * 2);
+      const r = round1(R * 0.42);
+      const ridgeLen = round1(R);
+      const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(30 * DEG_TO_RAD)));
+      const stripWidth = round1(r * Math.sin(30 * DEG_TO_RAD));
+      const halfWingW = stripWidth;
+      const halfTipAngle = Math.asin((r * Math.sin(30 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
+      const tipAngle = round1(halfTipAngle * 2);
+      const recessSide = round1(R * 2 + 6);
 
       const pieces: StarPieceInfo[] = [
         {
           id: 's6_light',
-          name: '2 Viên Mặt Đỉnh (Đón Sáng)',
+          name: '6 Nửa Cánh Đón Sáng (Tam Giác Trái)',
           role: 'light',
-          colorName: 'Trắng Sứ / Trắng Ý',
-          angleDeg: 60,
-          sideLengthCm: a,
+          colorName: 'Trắng Sứ / Trắng Ý / Vàng Hoàng Gia',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
           stripWidthCm: stripWidth,
-          quantity: 2,
-          description: 'Đặt ở 2 mặt đón sáng trực diện (hướng trên đỉnh).',
-        },
-        {
-          id: 's6_mid',
-          name: '2 Viên Mặt Trái (Ánh Sáng Vừa)',
-          role: 'medium',
-          colorName: 'Vàng Hoàng Gia / Nâu Nhạt',
-          angleDeg: 60,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 2,
-          description: 'Đặt ở 2 mặt diện sườn trái tạo độ chuyển sắc 3D.',
+          quantity: 6,
+          description: '6 tam giác vát đón sáng, ôm lấy sườn trái của 6 đường sống gân sao.',
         },
         {
           id: 's6_dark',
-          name: '2 Viên Mặt Phải (Đổ Bóng Tối)',
+          name: '6 Nửa Cánh Hút Tối (Tam Giác Phải)',
           role: 'dark',
-          colorName: 'Đen Kim Sa / Xám Armani',
-          angleDeg: 60,
-          sideLengthCm: a,
+          colorName: 'Đen Kim Sa / Nâu Cafe Tây Ban Nha',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
           stripWidthCm: stripWidth,
-          quantity: 2,
-          description: 'Đặt ở 2 mặt sườn phải tạo bóng đổ làm bật khối hộp không gian.',
+          quantity: 6,
+          description: '6 tam giác đổ bóng tối, ôm lấy sườn phải của 6 đường sống gân sao tạo khối 3D.',
         },
       ];
 
-      const cutPieces: StoneCutPiece[] = pieces.map((p) => ({
-        id: p.id,
-        partName: `Phôi Thoi 60° - ${p.name} (${p.colorName})`,
-        colorRole: p.role === 'light' ? 'primary_light' : p.role === 'medium' ? 'accent_mid' : 'core_dark',
-        quantity: p.quantity,
-        blankWidthCm: p.stripWidthCm,
-        blankLengthCm: round1(p.sideLengthCm * p.quantity * 1.3),
-        markingInstructions: [
-          `1. Xẻ dải đá thẳng bản rộng = ${p.stripWidthCm} cm từ đá ${p.colorName}.`,
-          `2. Dùng cữ bàn trượt gá ke 60°, đặt cữ chặn dài ${p.sideLengthCm} cm cắt rời ${p.quantity} viên thoi.`,
-          `3. Kiểm tra đường chéo: Chéo ngắn = ${shortDiag} cm, Chéo dài = ${longDiag} cm (phải tuyệt đối bằng nhau).`,
-        ],
-        edgeFinishing: `Độ dày ${thicknessMm}mm; mài vát nhẹ 0.5mm cạnh sắc để khít chỉ ghép keo AB.`,
-      }));
+      const cutPieces: StoneCutPiece[] = [
+        {
+          id: 's6_light_strip',
+          partName: 'Dải Phôi Xẻ Thẳng Đá Trắng Sáng (Cắt 6 Nửa Cánh Trái)',
+          colorRole: 'primary_light',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 7),
+          markingInstructions: [
+            `1. Xẻ 1 dải đá màu sáng bản rộng chuẩn W = ${stripWidth} cm từ tấm slab.`,
+            `2. Gá cữ chặn bàn trượt cắt nước góc nhọn đỉnh ${round1(halfTipAngle)}° và góc chân tâm 30°.`,
+            `3. Cắt hàng loạt 6 tam giác nửa cánh trái có cạnh sống lưng = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          ],
+          edgeFinishing: `Mài vát sống lưng 12°-15° dọc cạnh ${ridgeLen}cm để nổi gân 3D sống trâu.`,
+        },
+        {
+          id: 's6_dark_strip',
+          partName: 'Dải Phôi Xẻ Thẳng Đá Đen Tối (Cắt 6 Nửa Cánh Phải)',
+          colorRole: 'core_dark',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 7),
+          markingInstructions: [
+            `1. Xẻ 1 dải đá Đen Kim Sa bản rộng chuẩn W = ${stripWidth} cm.`,
+            `2. Cắt 6 tam giác nửa cánh phải đối xứng gương hoàn toàn với nửa cánh sáng.`,
+          ],
+          edgeFinishing: `Mài vát sống lưng 12°-15° dọc cạnh ${ridgeLen}cm để khớp khít gân với nửa sáng.`,
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ 2 Dải Phôi Thẳng Song Song Từ Tấm Slab',
+          instruction: `Xẻ 2 dải đá thẳng tắp (1 dải đá Trắng sáng, 1 dải đá Đen tối) với bản rộng chuẩn W = ${stripWidth} cm.`,
+          measurementDetails: `Khổ xẻ: Dày ${thicknessMm}mm × Rộng ${stripWidth}cm × Dài ${round1(sideHyp * 7)}cm.`,
+          artisanWarning: 'Hai mép dải xẻ phải song song tuyệt đối (dung sai < 0.3mm) để góc ghép không bị hở.',
+        },
+        {
+          stepIndex: 2,
+          title: 'Gá Cữ Bàn Đẩy Cắt Nước Kim Cương Cắt Hàng Loạt 12 Tam Giác',
+          instruction: `Chặn cữ góc cắt nước: Cắt 6 tam giác sáng và 6 tam giác tối theo đúng chiều dài sống lưng ${ridgeLen} cm và cạnh xiên ${sideHyp} cm.`,
+          measurementDetails: `Góc đỉnh nhọn: ${tipAngle}° (mỗi nửa cánh ${round1(halfTipAngle)}°). Chiều dài sống lưng: ${ridgeLen} cm.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Vát Sống Gân 3D (Bevel Chamfer 12° - 15°)',
+          instruction: `Dọc cạnh sống lưng ${ridgeLen} cm tiếp giáp giữa nửa sáng và nửa tối, mài vát nhẹ 1.5 - 2mm góc 12° - 15°.`,
+          measurementDetails: 'Dùng lưỡi mài số #150 → #500 → #1000 → #3000 đánh bóng gương đường sống gân.',
+          artisanWarning: 'Không mài lẹm vào mũi nhọn đỉnh cánh; chỉ vuốt sống gân để khi rọi đèn tạo bóng đổ 3D sâu hun hút.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Ráp Khô Trên Dưỡng 1:1 & Dán Lưới Thủy Tinh Keo AB',
+          instruction: `Vẽ dưỡng 1:1 với 6 trục 60° lên mặt bàn phẳng. Xếp khô toàn bộ 12 viên kiểm tra độ khít (< 0.5mm). Dán băng keo giấy mặt tiền, lật úp mặt đáy quét keo AB pha bột đá + ép 1 lớp lưới sợi thủy tinh gia cường.`,
+          measurementDetails: 'Chờ keo AB đóng rắn 3 - 4 tiếng thành một tấm hoa văn liền khối vững chắc, không bao giờ gãy cánh.',
+        },
+        {
+          stepIndex: 5,
+          title: 'Dưỡng Khoét Âm Sàn Chiếu Nghỉ & Hạ Nivo',
+          instruction: `Dùng khối sao hoàn thiện làm cữ dưỡng áp lên sàn đá chiếu nghỉ, lấy bút lông vạch biên dạng sao 6 cánh. Dùng máy cắt cầm tay tỉa khoét âm lòng sâu đúng ${thicknessMm}mm.`,
+          measurementDetails: `Kích thước ô khoét vuông bao ngoài tối thiểu: ${recessSide} × ${recessSide} cm.`,
+          artisanWarning: 'Trát đều hồ dầu/keo dán đá c60, hạ trọn cụm sao vào tim sàn, dùng búa cao su và thước nivo gõ phẳng tuyệt đối mặt đá.',
+        },
+      ];
 
       return {
         starType: 'star_6',
-        starName: 'Sao 6 Cánh 3D (Khối Lập Phương Nổi Nở Hoa)',
+        starName: 'Sao 6 Cánh 3D (6 Cánh Nhọn Vát Gân Sống Trâu)',
         outerRadiusCm: R,
-        totalPieces: 6,
-        rhombusSideCm: a,
+        innerRadiusCm: r,
+        totalPieces: 12,
+        ridgeLengthCm: ridgeLen,
+        halfWingWidthCm: halfWingW,
         stripWidthCm: stripWidth,
         miterAngleDeg: 60,
+        tipAngleDeg: tipAngle,
         backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá góc 60° cắt dải phôi rộng ${stripWidth} cm thành các viên thoi cạnh ${a} cm.`,
+        jigDescription: `Dưỡng gá sao 6 cánh nhọn: R = ${R}cm, thắt eo r = ${r}cm, 12 tam giác vát phối sáng/tối.`,
         masterTips: [
-          'Quy tắc màu: Đỉnh Trắng Sáng + Trái Vàng Nhạt + Phải Đen Tối = Tạo ảo giác quang học khối 3D lập phương trồi lên mặt đá.',
-          'Nghề xưởng: Cắt ghép khô trọn bộ 6 viên trên lưới thủy tinh trước, dùng keo trong AB + bột đá trám khít rồi mới hạ vào ô khoét âm.',
+          'Đây là mẫu sao 6 cánh nhọn vát gân thực thụ, hoàn toàn khác khối hộp lập phương.',
+          'Mỗi cánh sao nhọn hoắt gồm 1 nửa Trắng + 1 nửa Đen chụm sống gân, khi ánh đèn rọi vào tạo hiệu ứng 3D khối nổi vươn cao.',
         ],
+        fabricationSteps,
         pieces,
         cutPieces,
       };
     }
 
     // ------------------------------------------------------------------------
-    // SAO 4 CÁNH 3D: La Bàn Hải Trình (8 tam giác phối sáng/tối hoặc 4 thoi 45°)
     // ------------------------------------------------------------------------
-    case 'star_4': {
-      const innerR = round1(R * 0.414); // R * (sqrt(2) - 1)
-      const stripWidth = round1(R * Math.sin(45 * DEG_TO_RAD));
-      const triangleHyp = round1(Math.sqrt(R * R + innerR * innerR));
-      const recessSide = round1(R * 2);
+    // 2. SAO 3 CÁNH 3D: Phi Tiêu Nhọn 3 Cánh Vát Gân 120° (6 Tam Giác Ghép)
+    // ------------------------------------------------------------------------
+    case 'star_3': {
+      const r = round1(R * 0.28);
+      const ridgeLen = round1(R);
+      const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(60 * DEG_TO_RAD)));
+      const stripWidth = round1(r * Math.sin(60 * DEG_TO_RAD));
+      const halfTipAngle = Math.asin((r * Math.sin(60 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
+      const tipAngle = round1(halfTipAngle * 2);
+      const recessSide = round1(R * 2 + 4);
 
       const pieces: StarPieceInfo[] = [
         {
-          id: 's4_light',
-          name: '4 Cánh Bán Phần Sáng (Nửa Trái)',
+          id: 's3_light',
+          name: '3 Nửa Cánh Đón Sáng (Tam Giác Trái)',
           role: 'light',
-          colorName: 'Trắng Sứ / Trắng Volakas',
-          angleDeg: 45,
-          sideLengthCm: triangleHyp,
-          stripWidthCm: innerR,
-          quantity: 4,
-          description: '4 nửa cánh hứng sáng phía bên trái trục chính.',
+          colorName: 'Trắng Sứ / Vàng Hoàng Gia',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 3,
+          description: '3 tam giác vát sáng ôm sườn đón sáng của 3 cánh phi tiêu.',
         },
         {
-          id: 's4_dark',
-          name: '4 Cánh Bán Phần Tối (Nửa Phải)',
+          id: 's3_dark',
+          name: '3 Nửa Cánh Hút Tối (Tam Giác Phải)',
           role: 'dark',
-          colorName: 'Đen Tuyển / Đen Kim Sa',
-          angleDeg: 45,
-          sideLengthCm: triangleHyp,
-          stripWidthCm: innerR,
-          quantity: 4,
-          description: '4 nửa cánh đổ bóng bên phải trục chính tạo sống gân nổi 3D.',
+          colorName: 'Đen Kim Sa / Đỏ Ruby',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 3,
+          description: '3 tam giác vát tối tạo bóng đổ làm nhô cao sống gân 3 cánh.',
         },
       ];
 
       const cutPieces: StoneCutPiece[] = [
         {
-          id: 's4_light_slab',
-          partName: 'Phôi Dải Cắt 4 Nửa Cánh Sáng (Trắng Sứ)',
+          id: 's3_light_strip',
+          partName: 'Dải Phôi Đá Sáng (Cắt 3 Nửa Cánh Trái)',
           colorRole: 'primary_light',
-          quantity: 4,
-          blankWidthCm: innerR,
-          blankLengthCm: round1(triangleHyp * 4 * 1.2),
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 4),
           markingInstructions: [
-            `1. Xẻ dải đá Trắng bản rộng = ${innerR} cm.`,
-            `2. Gá dưỡng cắt vát góc 45° từ đỉnh tâm R = ${R} cm ra mép eo trong r = ${innerR} cm.`,
+            `1. Xẻ dải đá màu sáng bản rộng W = ${stripWidth} cm.`,
+            `2. Gá cữ chặn bàn đẩy: góc nhọn đỉnh ${round1(halfTipAngle)}°, cạnh sống gân = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+            `3. Cắt 3 tam giác nửa cánh trái.`,
           ],
-          edgeFinishing: 'Mài vát 15° sống lưng giữa 2 nửa cánh để tạo sống chỉ la bàn nổi sắc nét.',
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo gân nổi phi tiêu.',
         },
         {
-          id: 's4_dark_slab',
-          partName: 'Phôi Dải Cắt 4 Nửa Cánh Tối (Đen Kim Sa)',
+          id: 's3_dark_strip',
+          partName: 'Dải Phôi Đá Tối (Cắt 3 Nửa Cánh Phải)',
           colorRole: 'core_dark',
-          quantity: 4,
-          blankWidthCm: innerR,
-          blankLengthCm: round1(triangleHyp * 4 * 1.2),
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 4),
           markingInstructions: [
-            `1. Xẻ dải đá Đen bản rộng = ${innerR} cm.`,
-            `2. Cắt 4 tam giác đối xứng gương với nửa cánh sáng.`,
+            `1. Xẻ dải đá tối bản rộng W = ${stripWidth} cm.`,
+            `2. Cắt 3 tam giác nửa cánh phải đối xứng gương.`,
           ],
-          edgeFinishing: 'Mài vát 15° sống lưng giữa 2 nửa cánh.',
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo gân nổi phi tiêu.',
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ Phôi 2 Dải Đá Sáng & Tối',
+          instruction: `Xẻ dải đá phẳng bản rộng chuẩn W = ${stripWidth} cm từ 2 tấm slab màu đối lập.`,
+          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài phôi tối thiểu: ${round1(sideHyp * 4)} cm.`,
+        },
+        {
+          stepIndex: 2,
+          title: 'Cắt 6 Tam Giác Sống Nhọn 120°',
+          instruction: `Cắt 3 tam giác sáng và 3 tam giác tối có sống gân = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm, góc mũi = ${tipAngle}°.`,
+          measurementDetails: `Góc mũi cánh nhọn: ${tipAngle}°. Góc chụm tâm: 60° mỗi nửa cánh.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Vát Gân Phi Tiêu 3D',
+          instruction: 'Mài vát 12° dọc sống lưng giữa 2 nửa cánh, đánh bóng gương từ số #150 đến #3000.',
+          measurementDetails: 'Độ bóng đồng nhất với bề mặt slab nguyên bản.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Ghép Khô & Đổ Keo AB Lưới Thủy Tinh Mặt Đáy',
+          instruction: 'Căn 3 cánh đối xứng 120° trên dưỡng tim. Dán cố định mặt trên, lật đáy trát keo AB + dán lưới sợi thủy tinh.',
+          measurementDetails: 'Khe ghép mí khít < 0.3mm.',
+        },
+        {
+          stepIndex: 5,
+          title: 'Khoét Lòng Âm Thân Cột Hoặc Chiếu Nghỉ',
+          instruction: 'Khoét âm sâu bằng chiều dày đá, đặt trọn cụm sao phi tiêu vào và cân nivo phẳng mặt nền.',
+          measurementDetails: `Kích thước bao sàn tối thiểu: ${recessSide} × ${recessSide} cm.`,
+        },
+      ];
+
+      return {
+        starType: 'star_3',
+        starName: 'Sao 3 Cánh 3D (Phi Tiêu Nhọn Vát Gân 120°)',
+        outerRadiusCm: R,
+        innerRadiusCm: r,
+        totalPieces: 6,
+        ridgeLengthCm: ridgeLen,
+        halfWingWidthCm: stripWidth,
+        stripWidthCm: stripWidth,
+        miterAngleDeg: 120,
+        tipAngleDeg: tipAngle,
+        backgroundRecessSizeCm: recessSide,
+        jigDescription: `Dưỡng gá phi tiêu 3 cánh nhọn: R = ${R}cm, thắt eo r = ${r}cm, 3 cánh đối xứng 120°.`,
+        masterTips: [
+          'Đây là mẫu Sao 3 cánh nhọn phi tiêu vát gân thực thụ, KHÔNG phải khối hộp isometric.',
+          'Cực kỳ đắc địa khi gắn tại tâm thân cột vuông sảnh hoặc tâm chiếu nghỉ hẹp.',
+        ],
+        fabricationSteps,
+        pieces,
+        cutPieces,
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. SAO 4 CÁNH 3D: La Bàn Hải Trình 4 Phương Sống Nổi (8 Tam Giác Ghép)
+    // ------------------------------------------------------------------------
+    case 'star_4': {
+      const r = round1(R * 0.414);
+      const ridgeLen = round1(R);
+      const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(45 * DEG_TO_RAD)));
+      const stripWidth = round1(r * Math.sin(45 * DEG_TO_RAD));
+      const halfTipAngle = Math.asin((r * Math.sin(45 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
+      const tipAngle = round1(halfTipAngle * 2);
+      const recessSide = round1(R * 2 + 4);
+
+      const pieces: StarPieceInfo[] = [
+        {
+          id: 's4_light',
+          name: '4 Nửa Cánh Đón Sáng (Tam Giác Trái)',
+          role: 'light',
+          colorName: 'Trắng Sứ / Trắng Ý',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 4,
+          description: '4 tam giác nửa cánh đón sáng theo 4 phương Đông - Tây - Nam - Bắc.',
+        },
+        {
+          id: 's4_dark',
+          name: '4 Nửa Cánh Hút Tối (Tam Giác Phải)',
+          role: 'dark',
+          colorName: 'Đen Kim Sa / Xanh Rêu Đậm',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 4,
+          description: '4 tam giác nửa cánh đổ bóng theo 4 phương tạo sống gân chữ thập.',
+        },
+      ];
+
+      const cutPieces: StoneCutPiece[] = [
+        {
+          id: 's4_light_strip',
+          partName: 'Dải Phôi Đá Sáng (Cắt 4 Nửa Cánh Trái)',
+          colorRole: 'primary_light',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 5),
+          markingInstructions: [
+            `1. Xẻ dải đá sáng bản rộng W = ${stripWidth} cm.`,
+            `2. Gá cữ chặn góc nhọn đỉnh ${round1(halfTipAngle)}°, cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          ],
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ la bàn nổi sắc nét.',
+        },
+        {
+          id: 's4_dark_strip',
+          partName: 'Dải Phôi Đá Tối (Cắt 4 Nửa Cánh Phải)',
+          colorRole: 'core_dark',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 5),
+          markingInstructions: [
+            `1. Xẻ dải đá tối bản rộng W = ${stripWidth} cm.`,
+            `2. Cắt 4 tam giác đối xứng gương hoàn toàn với nửa cánh sáng.`,
+          ],
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ la bàn nổi.',
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ 2 Dải Phôi La Bàn Bản Rộng Chuẩn',
+          instruction: `Xẻ dải đá sáng và tối với bản rộng chuẩn W = ${stripWidth} cm.`,
+          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài dải: ${round1(sideHyp * 5)} cm.`,
+        },
+        {
+          stepIndex: 2,
+          title: 'Cắt 8 Tam Giác La Bàn 4 Phương',
+          instruction: `Cắt 4 tam giác sáng và 4 tam giác tối theo cữ bàn trượt. Cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          measurementDetails: `Góc nhọn đỉnh mỗi cánh: ${tipAngle}°. Góc đáy chụm tâm: 45°.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Vát Sống Gân La Bàn Nổi Khối',
+          instruction: 'Mài vát 12°-15° mép sống gân, đánh bóng hoàn thiện từ #150 đến #3000.',
+          measurementDetails: 'Tạo cảm giác 4 mũi kim la bàn nổi bổng khỏi mặt sàn.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Ghép Khô & Đổ Keo AB Lưới Thủy Tinh Mặt Đáy',
+          instruction: 'Ráp 8 miếng trên dưỡng chữ thập vuông góc 90°. Dán băng dính mặt trên, trát keo AB + dán lưới thủy tinh đáy.',
+          measurementDetails: 'Dung sai đường ron ghép mí < 0.3mm.',
+        },
+        {
+          stepIndex: 5,
+          title: 'Khoét Âm Sàn Chiếu Nghỉ & Lát Nền',
+          instruction: 'Dùng cữ khoét âm sàn theo biên dạng sao 4 cánh, hạ trọn cụm sao và cân nivo phẳng.',
+          measurementDetails: `Khổ ô khoét vuông bao ngoài: ${recessSide} × ${recessSide} cm.`,
         },
       ];
 
       return {
         starType: 'star_4',
-        starName: 'Sao 4 Cánh 3D (La Bàn Hải Trình Sống Nổi)',
+        starName: 'Sao 4 Cánh 3D (La Bàn Hải Trình 4 Phương Sống Nổi)',
         outerRadiusCm: R,
+        innerRadiusCm: r,
         totalPieces: 8,
-        rhombusSideCm: triangleHyp,
+        ridgeLengthCm: ridgeLen,
+        halfWingWidthCm: stripWidth,
         stripWidthCm: stripWidth,
-        miterAngleDeg: 45,
+        miterAngleDeg: 90,
+        tipAngleDeg: tipAngle,
         backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá 45° - bán kính ngoài ${R}cm, bán kính thắt eo ${innerR}cm.`,
+        jigDescription: `Dưỡng gá la bàn 4 cánh nhọn: R = ${R}cm, thắt eo r = ${r}cm, 8 tam giác phối sáng/tối.`,
         masterTips: [
-          'Hiệu ứng La Bàn: Mỗi cánh sao gồm 1 nửa Trắng + 1 nửa Đen ghép chung sống gân chéo.',
-          'Khi ánh điện rọi vào, nửa trắng hắt sáng, nửa đen hút sáng làm ngôi sao như đúc nổi 5cm khỏi mặt sàn.',
+          'Biểu tượng định hướng phong thủy vững chãi, hướng tài lộc 4 phương về nhà.',
+          'Mỗi cánh sao gồm 1 nửa Trắng + 1 nửa Đen ghép chung sống gân chéo, hiệu ứng la bàn 3D sống động.',
         ],
+        fabricationSteps,
         pieces,
         cutPieces,
       };
     }
 
     // ------------------------------------------------------------------------
-    // SAO 8 CÁNH 3D: Bát Giác Phong Thủy (8 viên thoi 45°-135°)
-    // ------------------------------------------------------------------------
-    case 'star_8': {
-      const a = round1(R);
-      const stripWidth = round1(a * Math.sin(45 * DEG_TO_RAD));
-      const shortDiag = round1(2 * a * Math.sin(22.5 * DEG_TO_RAD));
-      const longDiag = round1(2 * a * Math.cos(22.5 * DEG_TO_RAD));
-      const recessSide = round1(R * 2);
-
-      const pieces: StarPieceInfo[] = [
-        {
-          id: 's8_light',
-          name: '4 Viên Thoi Hướng Chính (Đông-Tây-Nam-Bắc)',
-          role: 'light',
-          colorName: 'Vàng Hoàng Gia / Trắng Ý',
-          angleDeg: 45,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 4,
-          description: '4 viên thoi đặt ở 4 trục chính tạo bộ khung chữ thập.',
-        },
-        {
-          id: 's8_dark',
-          name: '4 Viên Thoi Hướng Phụ (Đông Bắc-Tây Bắc-Đông Nam-Tây Nam)',
-          role: 'dark',
-          colorName: 'Đen Kim Sa / Nâu Cafe',
-          angleDeg: 45,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 4,
-          description: '4 viên thoi đặt ở 4 góc phụ xen kẽ tạo chiều sâu phong thủy.',
-        },
-      ];
-
-      const cutPieces: StoneCutPiece[] = [
-        {
-          id: 's8_light_slab',
-          partName: 'Phôi Dải Thoi 45° Đá Vàng Hoàng Gia (4 Viên)',
-          colorRole: 'accent_mid',
-          quantity: 4,
-          blankWidthCm: stripWidth,
-          blankLengthCm: round1(a * 5),
-          markingInstructions: [
-            `1. Xẻ dải đá bản rộng chuẩn = ${stripWidth} cm.`,
-            `2. Gá dưỡng 45°, đặt cữ chặn ${a} cm cắt 4 viên thoi góc nhọn 45°.`,
-            `3. Kiểm tra chéo ngắn = ${shortDiag} cm, chéo dài = ${longDiag} cm.`,
-          ],
-          edgeFinishing: 'Cạnh sắc líp 0.5mm ghép mí sợi tóc.',
-        },
-        {
-          id: 's8_dark_slab',
-          partName: 'Phôi Dải Thoi 45° Đá Đen Kim Sa (4 Viên)',
-          colorRole: 'core_dark',
-          quantity: 4,
-          blankWidthCm: stripWidth,
-          blankLengthCm: round1(a * 5),
-          markingInstructions: [
-            `1. Xẻ dải đá Đen bản rộng chuẩn = ${stripWidth} cm.`,
-            `2. Gá cữ 45° cắt 4 viên thoi góc nhọn 45°.`,
-          ],
-          edgeFinishing: 'Cạnh sắc líp 0.5mm ghép mí sợi tóc.',
-        },
-      ];
-
-      return {
-        starType: 'star_8',
-        starName: 'Sao 8 Cánh 3D (Bát Giác Phong Thủy Khí Thịnh)',
-        outerRadiusCm: R,
-        totalPieces: 8,
-        rhombusSideCm: a,
-        stripWidthCm: stripWidth,
-        miterAngleDeg: 45,
-        backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá 45° cắt 8 viên thoi góc 45°-135° có cạnh ${a} cm từ dải rộng ${stripWidth} cm.`,
-        masterTips: [
-          '8 hướng Bát Quái hội tụ về tâm, là hoa văn được chuộng bậc nhất ở sảnh biệt thự và chiếu nghỉ tam cấp.',
-          'Tâm sao có thể gắn thêm 1 hạt kim cương bát giác nhỏ đá đỏ Ruby hoặc ngọc bích để vượng tài.',
-        ],
-        pieces,
-        cutPieces,
-      };
-    }
-
-    // ------------------------------------------------------------------------
-    // SAO 3 CÁNH 3D: Khối Hộp Tam Tuyến Isometric (3 viên thoi 60°-120°)
-    // ------------------------------------------------------------------------
-    case 'star_3': {
-      const a = round1(R);
-      const stripWidth = round1(a * Math.sin(60 * DEG_TO_RAD));
-      const recessSide = round1(R * 1.8);
-
-      const pieces: StarPieceInfo[] = [
-        {
-          id: 's3_top_light',
-          name: '1 Viên Mặt Nóc (Sáng Nhất)',
-          role: 'light',
-          colorName: 'Trắng Sứ / Trắng Vân Mây',
-          angleDeg: 60,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 1,
-          description: 'Mặt trên cùng của khối hộp lập phương.',
-        },
-        {
-          id: 's3_left_mid',
-          name: '1 Viên Vách Trái (Trung Tính)',
-          role: 'medium',
-          colorName: 'Xám Ghi / Vàng Be',
-          angleDeg: 60,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 1,
-          description: 'Vách nghiêng bên trái khối hộp.',
-        },
-        {
-          id: 's3_right_dark',
-          name: '1 Viên Vách Phải (Đổ Bóng)',
-          role: 'dark',
-          colorName: 'Đen Huyền / Nâu Đậm',
-          angleDeg: 60,
-          sideLengthCm: a,
-          stripWidthCm: stripWidth,
-          quantity: 1,
-          description: 'Vách tối bên phải tạo cảm giác khối lập phương lơ lửng.',
-        },
-      ];
-
-      const cutPieces: StoneCutPiece[] = pieces.map((p) => ({
-        id: p.id,
-        partName: `Phôi Thoi 60° Khối 3D - ${p.name}`,
-        colorRole: p.role === 'light' ? 'primary_light' : p.role === 'medium' ? 'accent_mid' : 'core_dark',
-        quantity: 1,
-        blankWidthCm: p.stripWidthCm,
-        blankLengthCm: round1(p.sideLengthCm * 1.5),
-        markingInstructions: [
-          `Cắt 1 viên thoi góc 60°-120° cạnh = ${a} cm từ dải đá rộng ${stripWidth} cm.`,
-        ],
-        edgeFinishing: 'Cắt chuẩn khít 100% 3 góc chụm vào tâm 120°.',
-      }));
-
-      return {
-        starType: 'star_3',
-        starName: 'Sao 3 Cánh 3D (Khối Hộp Lập Phương Isometric)',
-        outerRadiusCm: R,
-        totalPieces: 3,
-        rhombusSideCm: a,
-        stripWidthCm: stripWidth,
-        miterAngleDeg: 60,
-        backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá 60° cắt 3 viên thoi chụm tâm 120° tạo hình hộp không gian 3 chiều.`,
-        masterTips: [
-          'Cực kỳ tối ưu cho các thân cột vuông hoặc tâm viên gạch chiếu nghỉ nhỏ (60x60cm hoặc 80x80cm).',
-          'Ghép 3 viên chụm đỉnh nhọn vào tâm, mắt nhìn vào thấy ngay 1 khối rubik 3D nổi hẳn lên không gian.',
-        ],
-        pieces,
-        cutPieces,
-      };
-    }
-
-    // ------------------------------------------------------------------------
-    // SAO 5 CÁNH 3D: Ngôi Sao Vàng Dập Sống Gân Tỉ Lệ Vàng (10 tam giác mài vát)
+    // 4. SAO 5 CÁNH 3D: Ngôi Sao Vàng Dập Sống Gân Tỉ Lệ Vàng (10 Tam Giác Ghép)
     // ------------------------------------------------------------------------
     case 'star_5': {
-      // Tỉ lệ vàng: bán kính eo r = R * sin(18°) / sin(54°) = R * 0.382
-      const innerR = round1(R * 0.382);
-      const sideEdge = round1(Math.sqrt(R * R + innerR * innerR - 2 * R * innerR * Math.cos(36 * DEG_TO_RAD)));
-      const recessSide = round1(R * 2);
+      const r = round1(R * 0.382);
+      const ridgeLen = round1(R);
+      const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(36 * DEG_TO_RAD)));
+      const stripWidth = round1(r * Math.sin(36 * DEG_TO_RAD));
+      const halfTipAngle = Math.asin((r * Math.sin(36 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
+      const tipAngle = round1(halfTipAngle * 2);
+      const recessSide = round1(R * 2 + 4);
 
       const pieces: StarPieceInfo[] = [
         {
           id: 's5_light',
-          name: '5 Nửa Cánh Hướng Sáng (Bên Trái)',
+          name: '5 Nửa Cánh Hướng Sáng (Tam Giác Trái)',
           role: 'light',
           colorName: 'Vàng Nghệ / Vàng Hoàng Gia',
-          angleDeg: 36,
-          sideLengthCm: sideEdge,
-          stripWidthCm: innerR,
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
           quantity: 5,
-          description: '5 nửa cánh bên trái sườn đón ánh sáng.',
+          description: '5 tam giác nửa cánh bên trái sườn đón ánh sáng.',
         },
         {
           id: 's5_dark',
-          name: '5 Nửa Cánh Hướng Tối (Bên Phải)',
+          name: '5 Nửa Cánh Hướng Tối (Tam Giác Phải)',
           role: 'dark',
           colorName: 'Đỏ Ruby / Nâu Đỏ Ấn Độ',
-          angleDeg: 36,
-          sideLengthCm: sideEdge,
-          stripWidthCm: innerR,
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
           quantity: 5,
-          description: '5 nửa cánh bên phải đổ bóng tạo sống gân nhô cao ở giữa cánh.',
+          description: '5 tam giác nửa cánh bên phải đổ bóng tạo sống gân nhô cao ở giữa cánh.',
         },
       ];
 
       const cutPieces: StoneCutPiece[] = [
         {
-          id: 's5_light_slab',
-          partName: 'Phôi Dải 5 Nửa Cánh Sao Vàng (Mặt Sáng)',
+          id: 's5_light_strip',
+          partName: 'Dải Phôi Đá Vàng (Cắt 5 Nửa Cánh Trái)',
           colorRole: 'accent_mid',
-          quantity: 5,
-          blankWidthCm: innerR,
-          blankLengthCm: round1(sideEdge * 6),
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 6),
           markingInstructions: [
-            `Xẻ dải đá rộng ${innerR} cm, dùng dưỡng gá 36° cắt 5 tam giác đỉnh R = ${R} cm, eo r = ${innerR} cm.`,
+            `1. Xẻ dải đá vàng bản rộng W = ${stripWidth} cm.`,
+            `2. Gá cữ chặn góc nhọn đỉnh ${round1(halfTipAngle)}°, cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
           ],
-          edgeFinishing: 'Mài vát nghiêng 20° dọc cạnh tim nối để tạo gân dập 3D.',
+          edgeFinishing: 'Mài vát sống lưng 15° tạo gân sao dập nổi 3D.',
         },
         {
-          id: 's5_dark_slab',
-          partName: 'Phôi Dải 5 Nửa Cánh Sao Đỏ (Mặt Tối)',
+          id: 's5_dark_strip',
+          partName: 'Dải Phôi Đá Đỏ (Cắt 5 Nửa Cánh Phải)',
           colorRole: 'core_dark',
-          quantity: 5,
-          blankWidthCm: innerR,
-          blankLengthCm: round1(sideEdge * 6),
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 6),
           markingInstructions: [
-            `Xẻ dải đá đỏ rộng ${innerR} cm, cắt 5 tam giác đối xứng gương.`,
+            `1. Xẻ dải đá đỏ bản rộng W = ${stripWidth} cm.`,
+            `2. Cắt 5 tam giác đối xứng gương hoàn toàn với nửa cánh vàng.`,
           ],
-          edgeFinishing: 'Mài vát nghiêng 20° dọc cạnh tim nối.',
+          edgeFinishing: 'Mài vát sống lưng 15° tạo gân sao dập nổi 3D.',
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ 2 Dải Phôi Đá Vàng & Đỏ Tỉ Lệ Vàng',
+          instruction: `Xẻ dải đá bản rộng chuẩn W = ${stripWidth} cm từ slab Vàng Hoàng Gia và Đỏ Ruby.`,
+          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài dải: ${round1(sideHyp * 6)} cm.`,
+        },
+        {
+          stepIndex: 2,
+          title: 'Cắt Hàng Loạt 10 Tam Giác Cánh Sao',
+          instruction: `Cắt 5 tam giác vàng và 5 tam giác đỏ theo cữ bàn trượt. Cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          measurementDetails: `Góc nhọn đỉnh mỗi cánh: ${tipAngle}°. Góc chân tâm: 36° mỗi nửa cánh.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Vát Gân Sống Nổi Tỉ Lệ Vàng',
+          instruction: 'Mài vát 15° dọc theo 5 đường sống gân nối từ tâm ra 5 đỉnh cánh, đánh bóng gương.',
+          measurementDetails: 'Tạo cảm giác ngôi sao vàng như được dập nổi bằng đồng nguyên khối.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Ghép Khô & Đổ Keo AB Lưới Thủy Tinh Mặt Đáy',
+          instruction: 'Ráp 10 mảnh trên dưỡng sao 5 cánh tỉ lệ vàng. Dán băng keo mặt trên, lật đáy trát keo AB + dán lưới thủy tinh gia cường.',
+          measurementDetails: 'Dung sai đường ron ghép mí < 0.3mm.',
+        },
+        {
+          stepIndex: 5,
+          title: 'Khoét Âm Sàn Chiếu Nghỉ & Lát Nền',
+          instruction: 'Dùng cữ khoét âm sàn theo biên dạng sao 5 cánh, hạ trọn cụm sao và cân nivo phẳng mặt đá nền.',
+          measurementDetails: `Khổ ô khoét vuông bao ngoài: ${recessSide} × ${recessSide} cm.`,
         },
       ];
 
@@ -480,16 +580,278 @@ export function calc3DStarPatternAndJig(params: {
         starType: 'star_5',
         starName: 'Sao 5 Cánh 3D (Ngôi Sao Vàng Dập Sống Gân Tỉ Lệ Vàng)',
         outerRadiusCm: R,
+        innerRadiusCm: r,
         totalPieces: 10,
-        rhombusSideCm: sideEdge,
-        stripWidthCm: innerR,
-        miterAngleDeg: 36,
+        ridgeLengthCm: ridgeLen,
+        halfWingWidthCm: stripWidth,
+        stripWidthCm: stripWidth,
+        miterAngleDeg: 72,
+        tipAngleDeg: tipAngle,
         backgroundRecessSizeCm: recessSide,
-        jigDescription: `Dưỡng gá 36° - 72° theo tỉ lệ vàng Fibonacci: Bán kính ngoài ${R}cm, thắt eo ${innerR}cm.`,
+        jigDescription: `Dưỡng gá 36° - 72° theo tỉ lệ vàng Fibonacci: R = ${R}cm, thắt eo r = ${r}cm.`,
         masterTips: [
           'Biểu tượng kinh điển của ngôi sao vàng quốc kỳ hoặc hoa văn trung tâm sảnh lớn.',
           'Mỗi cánh sao mài vát chéo 2 bên hướng về sống giữa, tạo cảm giác như được dập nổi bằng đồng nguyên khối.',
         ],
+        fabricationSteps,
+        pieces,
+        cutPieces,
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. SAO 8 CÁNH 3D: Bát Giác Phong Thủy Khí Thịnh (16 Tam Giác Ghép Sống Gân)
+    // ------------------------------------------------------------------------
+    case 'star_8': {
+      const r = round1(R * 0.54);
+      const ridgeLen = round1(R);
+      const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(22.5 * DEG_TO_RAD)));
+      const stripWidth = round1(r * Math.sin(22.5 * DEG_TO_RAD));
+      const halfTipAngle = Math.asin((r * Math.sin(22.5 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
+      const tipAngle = round1(halfTipAngle * 2);
+      const recessSide = round1(R * 2 + 4);
+
+      const pieces: StarPieceInfo[] = [
+        {
+          id: 's8_light',
+          name: '8 Nửa Cánh Hướng Sáng (Tam Giác Trái)',
+          role: 'light',
+          colorName: 'Vàng Hoàng Gia / Trắng Ý',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 8,
+          description: '8 tam giác nửa cánh đón sáng theo 8 phương Bát Quái.',
+        },
+        {
+          id: 's8_dark',
+          name: '8 Nửa Cánh Hút Tối (Tam Giác Phải)',
+          role: 'dark',
+          colorName: 'Đen Kim Sa / Nâu Cafe',
+          angleDeg: round1(halfTipAngle),
+          sideLengthCm: sideHyp,
+          stripWidthCm: stripWidth,
+          quantity: 8,
+          description: '8 tam giác nửa cánh đổ bóng theo 8 phương tạo chiều sâu phong thủy.',
+        },
+      ];
+
+      const cutPieces: StoneCutPiece[] = [
+        {
+          id: 's8_light_strip',
+          partName: 'Dải Phôi Đá Vàng/Trắng (Cắt 8 Nửa Cánh Trái)',
+          colorRole: 'accent_mid',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 9),
+          markingInstructions: [
+            `1. Xẻ dải đá sáng bản rộng W = ${stripWidth} cm.`,
+            `2. Gá cữ chặn góc nhọn đỉnh ${round1(halfTipAngle)}°, cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          ],
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ 8 cánh phong thủy nổi.',
+        },
+        {
+          id: 's8_dark_strip',
+          partName: 'Dải Phôi Đá Đen Kim Sa (Cắt 8 Nửa Cánh Phải)',
+          colorRole: 'core_dark',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(sideHyp * 9),
+          markingInstructions: [
+            `1. Xẻ dải đá tối bản rộng W = ${stripWidth} cm.`,
+            `2. Cắt 8 tam giác đối xứng gương hoàn toàn với nửa cánh sáng.`,
+          ],
+          edgeFinishing: 'Mài vát sống lưng 12°-15° tạo sống chỉ 8 cánh phong thủy nổi.',
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ 2 Dải Phôi Bát Giác Bản Rộng Chuẩn',
+          instruction: `Xẻ dải đá sáng và tối với bản rộng chuẩn W = ${stripWidth} cm.`,
+          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài dải: ${round1(sideHyp * 9)} cm.`,
+        },
+        {
+          stepIndex: 2,
+          title: 'Cắt 16 Tam Giác Bát Quái Phong Thủy',
+          instruction: `Cắt 8 tam giác sáng và 8 tam giác tối theo cữ bàn trượt. Cạnh sống = ${ridgeLen} cm, cạnh xiên = ${sideHyp} cm.`,
+          measurementDetails: `Góc nhọn đỉnh mỗi cánh: ${tipAngle}°. Góc đáy chụm tâm: 22.5°.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Vát Sống Gân Bát Giác Nổi Khối',
+          instruction: 'Mài vát 12°-15° mép sống gân, đánh bóng hoàn thiện từ #150 đến #3000.',
+          measurementDetails: 'Tạo cảm giác 8 cánh sao vươn 8 phương trời hội tụ vượng khí.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Ghép Khô & Đổ Keo AB Lưới Thủy Tinh Mặt Đáy',
+          instruction: 'Ráp 16 miếng trên dưỡng tròn chia 8 múi 45°. Dán băng keo mặt trên, trát keo AB + dán lưới thủy tinh gia cường.',
+          measurementDetails: 'Dung sai đường ron ghép mí < 0.3mm.',
+        },
+        {
+          stepIndex: 5,
+          title: 'Khoét Âm Sàn Chiếu Nghỉ & Lát Nền',
+          instruction: 'Dùng cữ khoét âm sàn theo biên dạng sao 8 cánh, hạ trọn cụm sao và cân nivo phẳng.',
+          measurementDetails: `Khổ ô khoét vuông bao ngoài: ${recessSide} × ${recessSide} cm.`,
+        },
+      ];
+
+      return {
+        starType: 'star_8',
+        starName: 'Sao 8 Cánh 3D (Bát Giác Phong Thủy Khí Thịnh)',
+        outerRadiusCm: R,
+        innerRadiusCm: r,
+        totalPieces: 16,
+        ridgeLengthCm: ridgeLen,
+        halfWingWidthCm: stripWidth,
+        stripWidthCm: stripWidth,
+        miterAngleDeg: 45,
+        tipAngleDeg: tipAngle,
+        backgroundRecessSizeCm: recessSide,
+        jigDescription: `Dưỡng gá sao 8 cánh nhọn: R = ${R}cm, thắt eo r = ${r}cm, 16 tam giác phối sáng/tối.`,
+        masterTips: [
+          '8 hướng Bát Quái hội tụ về tâm, là hoa văn được chuộng bậc nhất ở sảnh biệt thự và chiếu nghỉ tam cấp.',
+          'Tâm sao có thể gắn thêm 1 hạt kim cương bát giác nhỏ đá đỏ Ruby hoặc ngọc bích để vượng tài.',
+        ],
+        fabricationSteps,
+        pieces,
+        cutPieces,
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. KHỐI HỘP LẬP PHƯƠNG 3D: Isometric Cube (3 Viên Thoi Ảo Giác Không Gian)
+    // ------------------------------------------------------------------------
+    case 'pattern_cube':
+    default: {
+      const a = round1(R);
+      const stripWidth = round1(a * Math.sin(60 * DEG_TO_RAD));
+      const shortDiag = round1(a);
+      const longDiag = round1(a * Math.sqrt(3));
+      const recessSide = round1(R * 1.8);
+
+      const pieces: StarPieceInfo[] = [
+        {
+          id: 'cube_top',
+          name: '1 Viên Thoi Nóc Hộp (Đón Sáng Nhất)',
+          role: 'light',
+          colorName: 'Trắng Sứ / Trắng Vân Mây',
+          angleDeg: 60,
+          sideLengthCm: a,
+          stripWidthCm: stripWidth,
+          quantity: 1,
+          description: 'Mặt trên đỉnh đón sáng trực tiếp của khối hộp lập phương.',
+        },
+        {
+          id: 'cube_left',
+          name: '1 Viên Thoi Sườn Trái (Ánh Sáng Vừa)',
+          role: 'medium',
+          colorName: 'Vàng Hoàng Gia / Nâu Nhạt',
+          angleDeg: 60,
+          sideLengthCm: a,
+          stripWidthCm: stripWidth,
+          quantity: 1,
+          description: 'Mặt diện sườn trái tạo độ chuyển sắc 3D trung tính.',
+        },
+        {
+          id: 'cube_right',
+          name: '1 Viên Thoi Sườn Phải (Đổ Bóng Tối)',
+          role: 'dark',
+          colorName: 'Đen Kim Sa / Xám Armani',
+          angleDeg: 60,
+          sideLengthCm: a,
+          stripWidthCm: stripWidth,
+          quantity: 1,
+          description: 'Mặt diện sườn phải tạo bóng đổ làm bật khối hộp không gian 3 chiều.',
+        },
+      ];
+
+      const cutPieces: StoneCutPiece[] = [
+        {
+          id: 'cube_light_strip',
+          partName: 'Phôi Dải Thoi 60° Đá Trắng Nóc',
+          colorRole: 'primary_light',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(a * 2),
+          markingInstructions: [
+            `Xẻ dải đá rộng W = ${stripWidth} cm, gá cữ 60° cắt 1 viên thoi cạnh = ${a} cm.`,
+          ],
+          edgeFinishing: 'Cắt chuẩn khít 100% 3 góc chụm vào tâm 120°.',
+        },
+        {
+          id: 'cube_mid_strip',
+          partName: 'Phôi Dải Thoi 60° Đá Vàng Trái',
+          colorRole: 'accent_mid',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(a * 2),
+          markingInstructions: [
+            `Xẻ dải đá rộng W = ${stripWidth} cm, gá cữ 60° cắt 1 viên thoi cạnh = ${a} cm.`,
+          ],
+          edgeFinishing: 'Cắt chuẩn khít 100% 3 góc chụm vào tâm 120°.',
+        },
+        {
+          id: 'cube_dark_strip',
+          partName: 'Phôi Dải Thoi 60° Đá Đen Phải',
+          colorRole: 'core_dark',
+          quantity: 1,
+          blankWidthCm: stripWidth,
+          blankLengthCm: round1(a * 2),
+          markingInstructions: [
+            `Xẻ dải đá rộng W = ${stripWidth} cm, gá cữ 60° cắt 1 viên thoi cạnh = ${a} cm.`,
+          ],
+          edgeFinishing: 'Cắt chuẩn khít 100% 3 góc chụm vào tâm 120°.',
+        },
+      ];
+
+      const fabricationSteps: FabricationGuideStep[] = [
+        {
+          stepIndex: 1,
+          title: 'Xẻ 3 Dải Phôi Thoi 60° Từ 3 Màu Đá',
+          instruction: `Xẻ dải đá rộng W = ${stripWidth} cm từ 3 tấm slab Trắng, Vàng, Đen.`,
+          measurementDetails: `Bản rộng: ${stripWidth} cm. Chiều dài cạnh thoi: ${a} cm.`,
+        },
+        {
+          stepIndex: 2,
+          title: 'Cắt 3 Viên Thoi Góc 60° - 120°',
+          instruction: `Gá cữ 60° trên bàn trượt, cắt 3 viên thoi chuẩn từng góc độ. Chéo ngắn = ${shortDiag} cm, chéo dài = ${longDiag} cm.`,
+          measurementDetails: `Cạnh thoi: ${a} cm. 3 viên chụm đỉnh 60° vào tâm tạo 360°.`,
+        },
+        {
+          stepIndex: 3,
+          title: 'Mài Líp Mép & Ráp Khô Đổ Keo AB Lưới Thủy Tinh',
+          instruction: 'Mài líp mép 0.5mm, ráp khít 3 viên chụm tâm trên dưỡng, dán keo AB và ép lưới thủy tinh mặt đáy.',
+          measurementDetails: 'Dung sai mối ghép < 0.2mm.',
+        },
+        {
+          stepIndex: 4,
+          title: 'Khoét Âm Sàn Hoặc Ốp Cột Vuông',
+          instruction: 'Khoét âm sàn sảnh hoặc ghép trực tiếp làm điểm nhấn hoa văn thân cột vuông.',
+          measurementDetails: `Kích thước bao ngoài tối thiểu: ${recessSide} × ${recessSide} cm.`,
+        },
+      ];
+
+      return {
+        starType: 'pattern_cube',
+        starName: 'Khối Hộp Lập Phương 3D (Isometric Cube Ảo Giác)',
+        outerRadiusCm: R,
+        innerRadiusCm: round1(R / 2),
+        totalPieces: 3,
+        ridgeLengthCm: a,
+        halfWingWidthCm: stripWidth,
+        stripWidthCm: stripWidth,
+        miterAngleDeg: 60,
+        tipAngleDeg: 60,
+        backgroundRecessSizeCm: recessSide,
+        jigDescription: `Dưỡng gá 60° cắt 3 viên thoi chụm tâm 120° tạo hình hộp không gian 3 chiều.`,
+        masterTips: [
+          'Đây là hoa văn Khối Hộp Lập Phương 3D (Isometric Cube) đánh lừa thị giác người nhìn.',
+          'Cực kỳ tối ưu cho các thân cột vuông hoặc tâm viên gạch chiếu nghỉ nhỏ (60x60cm hoặc 80x80cm).',
+        ],
+        fabricationSteps,
         pieces,
         cutPieces,
       };

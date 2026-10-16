@@ -116,9 +116,10 @@ export function App() {
   const [stairRiserMethod, setStairRiserMethod] = useState<'under_tread' | 'rabbet_joint' | 'full_height'>('under_tread');
   const [stairWidth] = useState<number>(90);
   const [enableLandingLock, setEnableLandingLock] = useState<boolean>(true);
-  const [landingRawElev, setLandingRawElev] = useState<number>(190.0); // Cốt thô chiếu nghỉ bậc 11
+  const [landingStepNumber, setLandingStepNumber] = useState<number>(11); // Vị trí bậc chiếu nghỉ linh hoạt (VD: 9, 10, 11, 13, 15...)
+  const [landingRawElev, setLandingRawElev] = useState<number>(190.0); // Cốt thô chiếu nghỉ
   const [landingFinishThick] = useState<number>(3.0);
-  const [raw10Height, setRaw10Height] = useState<number>(186.0); // Cốt thô 10 bậc đang có (lệch 4cm)
+  const [rawPriorHeight, setRawPriorHeight] = useState<number>(186.0); // Cốt thô bậc ngay trước chiếu nghỉ đo thực tế
   // Chiếu nghỉ L x W 2D & 3D
   const [cnLength, setCnLength] = useState<number>(90);
   const [cnWidth, setCnWidth] = useState<number>(90);
@@ -219,16 +220,17 @@ export function App() {
     return tcOuterNoseLen - (tcMiter === 2 ? 2 * tamCapResult.cutWidthCm : tcMiter === 1 ? tamCapResult.cutWidthCm : 0);
   }, [tcOuterNoseLen, tcMiter, tamCapResult.cutWidthCm]);
 
-  // 2. Cầu Thang: Khóa Cốt Chiếu Nghỉ & Tia Laser +1.00m
+  // 2. Cầu Thang: Khóa Cốt Chiếu Nghỉ Linh Hoạt & Tia Laser +1.00m
+  const priorStepIndex = Math.max(1, landingStepNumber - 1);
   const rawStepArray = useMemo(() => {
-    const stepRise = raw10Height / 10;
+    const stepRise = rawPriorHeight / priorStepIndex;
     const arr: number[] = [];
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 1; i < priorStepIndex; i++) {
       arr.push(Math.round(i * stepRise * 10) / 10);
     }
-    arr.push(raw10Height);
+    arr.push(rawPriorHeight);
     return arr;
-  }, [raw10Height]);
+  }, [rawPriorHeight, priorStepIndex]);
 
   const elevationResult = useMemo(
     () =>
@@ -239,9 +241,11 @@ export function App() {
         riserThicknessCm: stairRiserThick,
         riserInstallMethod: stairRiserMethod,
         stairWidthCm: stairWidth,
+        landingStepNumber: landingStepNumber,
         landingRawElevationCm: enableLandingLock ? landingRawElev : undefined,
         landingFinishThickCm: landingFinishThick,
         existingRawStepHeights: enableLandingLock ? rawStepArray : undefined,
+        priorStepRawElevationCm: enableLandingLock ? rawPriorHeight : undefined,
       }),
     [
       stairTotalHeight,
@@ -250,10 +254,12 @@ export function App() {
       stairRiserThick,
       stairRiserMethod,
       stairWidth,
+      landingStepNumber,
       enableLandingLock,
       landingRawElev,
       landingFinishThick,
       rawStepArray,
+      rawPriorHeight,
     ]
   );
 
@@ -974,7 +980,20 @@ export function App() {
                       <>
                         <div>
                           <label className="text-[11px] text-amber-300 block mb-1 font-semibold">
-                            Cốt thô chiếu nghỉ bậc 11 (cm)
+                            Vị trí bậc chiếu nghỉ (Bậc số)
+                          </label>
+                          <input
+                            type="number"
+                            min="2"
+                            max={stairSteps}
+                            value={landingStepNumber}
+                            onChange={(e) => setLandingStepNumber(Math.max(2, Number(e.target.value)))}
+                            className="w-full bg-slate-950 border border-amber-500/50 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-amber-300 block mb-1 font-semibold">
+                            Cốt thô chiếu nghỉ bậc {landingStepNumber} (cm)
                           </label>
                           <input
                             type="number"
@@ -986,13 +1005,13 @@ export function App() {
                         </div>
                         <div>
                           <label className="text-[11px] text-amber-300 block mb-1 font-semibold">
-                            Cốt thô 10 bậc đang có (cm)
+                            Cốt thô bậc {landingStepNumber - 1} đo thực tế (cm)
                           </label>
                           <input
                             type="number"
                             step="0.5"
-                            value={raw10Height}
-                            onChange={(e) => setRaw10Height(Number(e.target.value))}
+                            value={rawPriorHeight}
+                            onChange={(e) => setRawPriorHeight(Number(e.target.value))}
                             className="w-full bg-slate-950 border border-amber-500/50 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
                           />
                         </div>
@@ -1000,21 +1019,21 @@ export function App() {
                     )}
                   </div>
 
-                  {/* Báo cáo Cảnh báo Bẫy Hụt 4cm */}
+                  {/* Báo cáo Cảnh báo Bẫy Hụt Cốt */}
                   {enableLandingLock && elevationResult.discrepancyCm !== 0 && (
                     <div className="bg-amber-950/40 border border-amber-500/40 rounded-lg p-3 flex flex-col gap-1.5 text-xs">
                       <div className="flex items-center gap-1.5 text-amber-400 font-bold">
                         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                         PHÁT HIỆN LỆCH CỐT THÔ: ΔH = {elevationResult.discrepancyCm > 0 ? '+' : ''}
-                        {elevationResult.discrepancyCm} cm tại bậc 10!
+                        {elevationResult.discrepancyCm} cm tại bậc {landingStepNumber - 1}!
                       </div>
                       <p className="text-slate-300 leading-relaxed">
-                        Cốt thô xây dựng thực tế bị hụt {Math.abs(elevationResult.discrepancyCm)} cm so với sàn chiếu nghỉ.
-                        Phần mềm tự động chỉ định: Cổ bậc 10 cắt riêng{' '}
+                        Cốt thô xây dựng thực tế bị lệch {Math.abs(elevationResult.discrepancyCm)} cm so với sàn chiếu nghỉ bậc {landingStepNumber}.
+                        Phần mềm tự động chỉ định: Cổ bậc {landingStepNumber - 1} cắt riêng{' '}
                         <strong className="text-amber-300">
                           {elevationResult.transitionRiserPlan.landingAdjacentRiserHeightCm} cm
                         </strong>{' '}
-                        (thay vì cắt đồng loạt) để ôm khít sàn chiếu nghỉ.
+                        (thay vì cắt đồng loạt {elevationResult.transitionRiserPlan.typicalRiserHeightCm} cm) để ôm khít sàn chiếu nghỉ, khử triệt để bẫy hụt cốt.
                       </p>
                     </div>
                   )}
@@ -1296,18 +1315,19 @@ export function App() {
         {/* ================================================================= */}
         {activeTab === 2 && (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
               {[
-                { id: 'star_6', label: 'Sao 6 Cánh 3D' },
-                { id: 'star_4', label: 'Sao 4 Cánh La Bàn' },
-                { id: 'star_8', label: 'Sao 8 Bát Giác' },
-                { id: 'star_3', label: 'Sao 3 Lập Phương' },
-                { id: 'star_5', label: 'Sao 5 Cánh Gân' },
+                { id: 'star_6', label: '1. Sao 6 Cánh Nhọn' },
+                { id: 'star_3', label: '2. Sao 3 Cánh Phi Tiêu' },
+                { id: 'star_5', label: '3. Sao 5 Cánh Vàng' },
+                { id: 'star_4', label: '4. Sao 4 Cánh La Bàn' },
+                { id: 'star_8', label: '5. Sao 8 Bát Giác' },
+                { id: 'pattern_cube', label: '6. Khối Hộp Isometric' },
               ].map((btn) => (
                 <button
                   key={btn.id}
                   onClick={() => setStarType(btn.id as any)}
-                  className={`py-2 text-xs font-bold rounded-lg transition ${
+                  className={`py-2 px-1 text-xs font-bold rounded-lg transition text-center ${
                     starType === btn.id
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -1335,18 +1355,37 @@ export function App() {
                   {star3DResult.starName}
                 </span>
                 <span className="text-[11px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
-                  {star3DResult.totalPieces} Miếng Ghép
+                  {star3DResult.totalPieces} Miếng Ghép Phối Màu
                 </span>
               </div>
 
+              {/* Thông số kỹ thuật đo đạc cho thợ */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Bán kính phủ bì R (cm)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">Bán kính ngoài R (cm)</label>
                   <input
                     type="number"
                     value={starRadius}
                     onChange={(e) => setStarRadius(Number(e.target.value))}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-slate-400 block mb-1">Bán kính eo trong r (cm)</label>
+                  <input
+                    type="number"
+                    readOnly
+                    value={star3DResult.innerRadiusCm}
+                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-sky-300 font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-slate-400 block mb-1">Chiều dài sống gân nổi (cm)</label>
+                  <input
+                    type="number"
+                    readOnly
+                    value={star3DResult.ridgeLengthCm}
+                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono font-bold"
                   />
                 </div>
                 <div>
@@ -1359,19 +1398,29 @@ export function App() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Góc mòi / Dưỡng gá</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">Góc nhọn đỉnh mỗi cánh</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${star3DResult.tipAngleDeg}°`}
+                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-slate-400 block mb-1">Cữ gá bàn trượt / Chụm</label>
                   <input
                     type="text"
                     readOnly
                     value={`${star3DResult.miterAngleDeg}°`}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono font-bold"
+                    className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-sky-300 font-mono font-bold"
                   />
                 </div>
               </div>
 
+              {/* Danh sách quy cách các mảnh ghép */}
               <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex flex-col gap-2">
                 <div className="text-xs font-bold text-slate-300">Quy cách các viên đá ghép theo màu:</div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {star3DResult.pieces.map((p) => (
                     <div
                       key={p.id}
@@ -1381,12 +1430,51 @@ export function App() {
                       <span className="text-[11px] text-slate-400">Màu gợi ý: {p.colorName}</span>
                       <div className="flex justify-between font-mono text-[11px] text-emerald-400">
                         <span>SL: {p.quantity} viên</span>
-                        <span>Cạnh: {p.sideLengthCm} cm</span>
+                        <span>Cạnh xiên: {p.sideLengthCm} cm</span>
+                        <span>Dải rộng: {p.stripWidthCm} cm</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+
+              {/* CẨM NANG HƯỚNG DẪN GIA CÔNG ĐO ĐẠC CHI TIẾT TỪNG BƯỚC CHO THỢ ĐÁ */}
+              {star3DResult.fabricationSteps && star3DResult.fabricationSteps.length > 0 && (
+                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-400 border-b border-slate-800 pb-2">
+                    <Wrench className="w-4 h-4 text-amber-400" />
+                    Cẩm Nang Gia Công & Đo Đạc Cắt Đá Cho Thợ Xưởng (5 Bước Chuẩn):
+                  </div>
+                  <div className="flex flex-col gap-2.5">
+                    {star3DResult.fabricationSteps.map((step) => (
+                      <div
+                        key={step.stepIndex}
+                        className="bg-slate-900/90 border border-slate-800/80 rounded-lg p-2.5 flex flex-col gap-1 text-xs"
+                      >
+                        <div className="flex items-center gap-2 font-bold text-slate-200">
+                          <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center text-[10px] shrink-0 font-mono font-bold">
+                            {step.stepIndex}
+                          </span>
+                          <span className="text-amber-300 font-semibold">{step.title}</span>
+                        </div>
+                        <p className="text-slate-300 leading-relaxed pl-7">{step.instruction}</p>
+                        <div className="pl-7 flex items-center gap-1.5 text-[11px] text-sky-400 font-mono">
+                          <span>📐 Thông số cữ:</span>
+                          <span className="bg-sky-950/80 px-2 py-0.5 rounded border border-sky-500/30">
+                            {step.measurementDetails}
+                          </span>
+                        </div>
+                        {step.artisanWarning && (
+                          <div className="pl-7 text-[11px] text-amber-300/90 flex items-center gap-1 pt-0.5">
+                            <span className="font-semibold text-rose-400">⚠ Lưu ý thợ:</span>
+                            <span>{step.artisanWarning}</span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="bg-amber-950/30 border border-amber-500/30 rounded-lg p-2.5 text-xs flex flex-col gap-1 text-slate-300">
                 <span className="font-bold text-amber-400">💡 Mẹo Gá Lưới Thủy Tinh & Cắt Khoét Âm:</span>
