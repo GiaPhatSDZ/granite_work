@@ -67,9 +67,9 @@
 
 **Files:** Update plan checkboxes and write `docs/2026-10-17-context-library-delivery.md` with actual readiness matrix, verification and use instructions.
 
-- [ ] Review Task 2 and fix concrete findings with regression coverage; do not let stale cuts survive edits or import.
-- [ ] Run app in browser. Create a disposable house project, search across all groups, edit CN02 120/90/17.25, apply+undo ratio, save/reopen, verify a CO03 has no rear face, change a CC layer without changing shaft, add a BE opening, save unsupported TC15 as draft, and switch projects without cross-contamination. Delete only the test project created during verification when done.
-- [ ] Verify narrow viewport or layout sizing via screenshot. Observe no invalid SVG coordinates, overlapping controls or error output.
-- [ ] Request independent whole-branch review against baseline 49f1f2b; fix actionable defects and record evidence. Re-run only affected checks unless a broad concern justifies a full repeat.
-- [ ] Run final `npm test`, `npm run build`, `npm run lint` on final code; report any pre-existing lint warnings separately. Update delivery note with factual supported vs guide-only counts and deferred phase 2/3 features.
-- [ ] Keep the completed feature branch local for review; no push/merge. Final response in Vietnamese links delivery note and states how to open the library, test results and real limitations.
+- [x] Review Task 2 and fix concrete findings with regression coverage; do not let stale cuts survive edits or import.
+- [x] Run app in browser. Create a disposable house project, search across all groups, edit CN02 120/90/17.25, apply+undo ratio, save/reopen, verify a CO03 has no rear face, change a CC layer without changing shaft, add a BE opening, save unsupported TC15 as draft, and switch projects without cross-contamination. Delete only the test project created during verification when done.
+- [x] Verify narrow viewport or layout sizing via screenshot. Observe no invalid SVG coordinates, overlapping controls or error output.
+- [x] Request independent whole-branch review against baseline 49f1f2b; fix actionable defects and record evidence. Re-run only affected checks unless a broad concern justifies a full repeat.
+- [x] Run final `npm test`, `npm run build`, `npm run lint` on final code; report any pre-existing lint warnings separately. Update delivery note with factual supported vs guide-only counts and deferred phase 2/3 features.
+- [x] Keep the completed feature branch local for review; no push/merge. Final response in Vietnamese links delivery note and states how to open the library, test results and real limitations.
