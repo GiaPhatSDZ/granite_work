@@ -20,6 +20,7 @@ import {
   Home,
 } from 'lucide-react';
 import { ContextLibrary } from './features/contextLibrary';
+import { CraftsmanWizard } from './features/craftsmanWizard';
 import {
   db,
   createNewProject,
@@ -83,6 +84,9 @@ export function App() {
   const [modalSubTab, setModalSubTab] = useState<'cut_list' | 'work_items'>('cut_list');
   const [currentWorkItems, setCurrentWorkItems] = useState<WorkItemRecord[]>([]);
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
+
+  // Chế độ giao diện: 'craftsman' (Thợ Đá Thực Chiến - Mặc định) hoặc 'engineer' (Bảng tính kỹ thuật 120 Mẫu)
+  const [appMode, setAppMode] = useState<'craftsman' | 'engineer'>('craftsman');
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -1044,11 +1048,53 @@ export function App() {
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Hồ Sơ & Phiếu Cắt</span>
           </button>
+
+          <button
+            onClick={() => setAppMode((prev) => (prev === 'craftsman' ? 'engineer' : 'craftsman'))}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition shadow ${
+              appMode === 'craftsman'
+                ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700'
+                : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+            }`}
+            title={
+              appMode === 'craftsman'
+                ? 'Chuyển sang Bảng Tính Kỹ Thuật (120 Mẫu CAD)'
+                : 'Quay lại Luồng 3 Bước Thợ Đá Thực Chiến'
+            }
+          >
+            {appMode === 'craftsman' ? (
+              <>
+                <Wrench className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Chế độ kỹ thuật (120 Mẫu)</span>
+                <span className="sm:hidden">Kỹ thuật</span>
+              </>
+            ) : (
+              <>
+                <Ruler className="w-3.5 h-3.5" />
+                <span>📐 Thợ Thực Chiến</span>
+              </>
+            )}
+          </button>
         </div>
       </header>
 
-      {/* ================= THANH MENU 6 PHÂN HỆ TRỌNG TÂM ================= */}
-      <div className="bg-slate-900 border-b border-slate-800 px-2 py-1.5 overflow-x-auto flex gap-1.5 scrollbar-none sticky top-[49px] z-40">
+      {/* ================= THÂN ỨNG DỤNG ================= */}
+      {appMode === 'craftsman' ? (
+        <main className="flex-1 max-w-7xl w-full mx-auto p-3 flex flex-col gap-3">
+          <CraftsmanWizard
+            projectId={selectedProjectId}
+            onSavedToProject={() => {
+              if (selectedProjectId !== null) {
+                db.workItems.where('projectId').equals(selectedProjectId).toArray().then(setCurrentWorkItems);
+              }
+            }}
+            onOpenEngineerMode={() => setAppMode('engineer')}
+          />
+        </main>
+      ) : (
+        <>
+          {/* ================= THANH MENU 6 PHÂN HỆ TRỌNG TÂM ================= */}
+          <div className="bg-slate-900 border-b border-slate-800 px-2 py-1.5 overflow-x-auto flex gap-1.5 scrollbar-none sticky top-[49px] z-40">
         {[
           { label: '1. Tam Cấp (Thẳng · Tròn · Lơi)', icon: Ruler },
           { label: '2. Cầu Thang & Chiếu Nghỉ', icon: TrendingUp },
@@ -3417,6 +3463,8 @@ export function App() {
           />
         )}
       </main>
+    </>
+  )}
 
       {/* ================= MODAL TỔNG HỢP PHIẾU XẺ ĐÁ & QUẢN LÝ HẠNG MỤC ================= */}
       {showCutListModal && (
