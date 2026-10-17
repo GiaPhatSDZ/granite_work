@@ -392,11 +392,12 @@ export function optimizeSlabLayout(
     };
   }
 
-  // 1. Phân nhóm độc lập theo colorRole và độ dày thicknessMm (Lỗi 6)
+  // 1. Phân nhóm độc lập theo colorRole, materialLabel và độ dày thicknessMm (Lỗi 6 + ContextLibrary)
   const groups: Record<string, StoneCutPiece[]> = {};
   for (const piece of pieces) {
     const thick = piece.thicknessMm ?? slabSpec.thicknessMm ?? 18;
-    const key = `${piece.colorRole}_${thick}mm`;
+    const mat = piece.materialLabel?.trim() || piece.colorRole;
+    const key = `${piece.colorRole}_${mat}_${thick}mm`;
     if (!groups[key]) groups[key] = [];
     groups[key].push(piece);
   }

@@ -17,7 +17,9 @@ import {
   Edit3,
   Download,
   Upload,
+  Home,
 } from 'lucide-react';
+import { ContextLibrary } from './features/contextLibrary';
 import {
   db,
   createNewProject,
@@ -82,8 +84,9 @@ export function App() {
   const [currentWorkItems, setCurrentWorkItems] = useState<WorkItemRecord[]>([]);
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
 
-  // Điều hướng 5 Phân Hệ Trọng Tâm
+  // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
+  const [restoredContextItem, setRestoredContextItem] = useState<WorkItemRecord | null>(null);
   const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -592,7 +595,16 @@ export function App() {
     if (slabSourceFilter === 'tamcap') return activeTamCapCutPieces;
     if (slabSourceFilter === 'spiral') return spiralResult.cutPieces;
     const allProjPieces: StoneCutPiece[] = [];
-    currentWorkItems.forEach((it) => allProjPieces.push(...it.generatedCutList));
+    currentWorkItems.forEach((it) => {
+      if (it.category === 'boi_canh_mau') {
+        const draft = it.inputMeasurements?.contextDraft;
+        if (draft && draft.confirmed) {
+          allProjPieces.push(...it.generatedCutList);
+        }
+      } else {
+        allProjPieces.push(...it.generatedCutList);
+      }
+    });
     if (allProjPieces.length > 0) return allProjPieces;
     return landingResult.cutPieces;
   }, [slabSourceFilter, currentWorkItems, landingResult.cutPieces, activeTamCapCutPieces, spiralResult.cutPieces]);
@@ -813,6 +825,10 @@ export function App() {
           }
         }
         break;
+      case 'boi_canh_mau':
+        setActiveTab(5);
+        setRestoredContextItem(item);
+        break;
       default:
         break;
     }
@@ -869,7 +885,16 @@ export function App() {
 
   const groupedPieces = useMemo(() => {
     const list: StoneCutPiece[] = [];
-    currentWorkItems.forEach((it) => list.push(...it.generatedCutList));
+    currentWorkItems.forEach((it) => {
+      if (it.category === 'boi_canh_mau') {
+        const draft = it.inputMeasurements?.contextDraft;
+        if (draft && draft.confirmed) {
+          list.push(...it.generatedCutList);
+        }
+      } else {
+        list.push(...it.generatedCutList);
+      }
+    });
 
     const groups: Record<string, StoneCutPiece[]> = {
       core_dark: [],
@@ -903,7 +928,9 @@ export function App() {
         text += `${idx + 1}. ${p.partName}: Dài ${p.blankLengthCm}cm × Rộng ${p.blankWidthCm}cm (SL: ${p.quantity})\n`;
         text += `   - Gia công: ${p.edgeFinishing}\n`;
         if (p.markingInstructions?.length) {
-          text += `   - Lấy dấu: ${p.markingInstructions[0]}\n`;
+          p.markingInstructions.forEach((inst) => {
+            text += `   - Lấy dấu: ${inst}\n`;
+          });
         }
       });
       text += '\n';
@@ -992,13 +1019,19 @@ export function App() {
 
           <button
             onClick={exportCanvasWithTicketPng}
-            disabled={activeValidation && !activeValidation.isValid}
+            disabled={activeTab === 5 || (activeValidation && !activeValidation.isValid)}
             className={`p-1.5 rounded-lg font-bold transition shadow ${
-              activeValidation && !activeValidation.isValid
+              activeTab === 5 || (activeValidation && !activeValidation.isValid)
                 ? 'bg-slate-800 text-slate-600 cursor-not-allowed'
                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
             }`}
-            title={activeValidation && !activeValidation.isValid ? 'Dữ liệu đo không hợp lệ - Không thể xuất ảnh' : 'Xuất Ảnh Bản Vẽ + Phiếu Cắt Gửi Zalo'}
+            title={
+              activeTab === 5
+                ? 'Thư viện bối cảnh sử dụng bản vẽ vector SVG độc lập'
+                : activeValidation && !activeValidation.isValid
+                ? 'Dữ liệu đo không hợp lệ - Không thể xuất ảnh'
+                : 'Xuất Ảnh Bản Vẽ + Phiếu Cắt Gửi Zalo'
+            }
           >
             <Camera className="w-4 h-4" />
           </button>
@@ -1014,7 +1047,7 @@ export function App() {
         </div>
       </header>
 
-      {/* ================= THANH MENU 5 PHÂN HỆ TRỌNG TÂM ================= */}
+      {/* ================= THANH MENU 6 PHÂN HỆ TRỌNG TÂM ================= */}
       <div className="bg-slate-900 border-b border-slate-800 px-2 py-1.5 overflow-x-auto flex gap-1.5 scrollbar-none sticky top-[49px] z-40">
         {[
           { label: '1. Tam Cấp (Thẳng · Tròn · Lơi)', icon: Ruler },
@@ -1022,6 +1055,7 @@ export function App() {
           { label: '3. Hoa Văn Sao 3D (5 Mẫu)', icon: Sparkles },
           { label: '4. Ốp Cột (Vuông & Tròn)', icon: Box },
           { label: '5. Xếp Phôi Slab & Xưởng', icon: Scissors },
+          { label: '6. Thư Viện Cả Căn Nhà (120 Mẫu)', icon: Home },
         ].map((tab, idx) => {
           const Icon = tab.icon;
           const isActive = activeTab === idx;
@@ -3364,6 +3398,23 @@ export function App() {
               ]}
             />
           </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 5: THƯ VIỆN CẢ CĂN NHÀ (120 MẪU BỐI CẢNH NGHỀ ĐÁ)             */}
+        {/* ================================================================= */}
+        {activeTab === 5 && (
+          <ContextLibrary
+            projectId={selectedProjectId}
+            currentWorkItems={currentWorkItems}
+            restoredItem={restoredContextItem}
+            onSaveSuccess={async () => {
+              if (selectedProjectId) {
+                const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
+                setCurrentWorkItems(items);
+              }
+            }}
+          />
         )}
       </main>
 

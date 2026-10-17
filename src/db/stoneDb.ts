@@ -101,6 +101,19 @@ export async function importProjectData(jsonStr: string): Promise<number> {
   if (Array.isArray(parsed.items)) {
     for (const item of parsed.items) {
       const { id: _oldItemId, projectId: _oldPId, ...itemData } = item;
+      if (itemData.category === 'boi_canh_mau') {
+        if (itemData.inputMeasurements?.contextDraft) {
+          itemData.inputMeasurements = {
+            ...itemData.inputMeasurements,
+            contextDraft: {
+              ...itemData.inputMeasurements.contextDraft,
+              confirmed: false,
+              confirmationSignature: undefined,
+            },
+          };
+        }
+        itemData.generatedCutList = [];
+      }
       await db.workItems.add({
         ...itemData,
         projectId: newProjId,

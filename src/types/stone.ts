@@ -59,7 +59,8 @@ export type WorkItemCategory =
   | 'mam_xeo_thang_luon'
   | 'day_xuong_ca'
   | 'ban_vach_muc_phoi'
-  | 'hoa_van_bep_cot';
+  | 'hoa_van_bep_cot'
+  | 'boi_canh_mau';
 
 export interface ProjectRecord {
   id?: number;
