@@ -242,6 +242,25 @@ export interface HV02WorkItemData {
 
 import { calcHV02Star8 } from '../../engine/math/hv02Star8';
 
+export function createHV02ConfirmationFingerprint(data: {
+  outerR: number;
+  innerR: number;
+  rotationDeg?: number;
+  jointGapMm?: number;
+  stoneThicknessMm?: number;
+  lightMaterial?: string;
+  darkMaterial?: string;
+}): string {
+  const R = Number(data.outerR);
+  const r = Number(data.innerR);
+  const rot = Number(data.rotationDeg || 0);
+  const gap = Number(data.jointGapMm || 0);
+  const thk = Number(data.stoneThicknessMm);
+  const light = String(data.lightMaterial || '').trim();
+  const dark = String(data.darkMaterial || '').trim();
+  return `HV02-CONFIRMED-R${R}-r${r}-ROT${rot}-GAP${gap}-THK${thk}-MAT:${light}::${dark}`;
+}
+
 export function generateHV02ConfirmationSignature(data: {
   outerR: number;
   innerR: number;
@@ -252,12 +271,45 @@ export function generateHV02ConfirmationSignature(data: {
   darkMaterial?: string;
   timestamp?: number;
 }): string {
-  const ts = (data.timestamp || Date.now()).toString(36).toUpperCase();
-  return `HV02-CONFIRMED-R${data.outerR}-r${data.innerR}-ROT${data.rotationDeg || 0}-GAP${data.jointGapMm || 0}-THK${data.stoneThicknessMm || 18}-${ts}`;
+  return createHV02ConfirmationFingerprint(data);
 }
 
 /**
- * Lưu hoặc cập nhật hồ sơ Bài HV02 vào bảng db.workItems theo công trình (C11, I02, I03)
+ * Thẩm định tính hợp lệ tuyệt đối của trạng thái xác nhận và dấu vân tay dữ liệu (I03, I03-R1)
+ */
+export function verifyHV02Confirmation(data: HV02WorkItemData): boolean {
+  if (!data.isConfirmed || typeof data.confirmationSignature !== 'string' || !data.confirmationSignature) {
+    return false;
+  }
+  // Bắt buộc mọi số đo danh nghĩa phải hữu hạn và hợp lệ
+  if (!Number.isFinite(data.outerR) || data.outerR <= 0) return false;
+  if (!Number.isFinite(data.innerR) || data.innerR <= 0) return false;
+  if (!Number.isFinite(data.stoneThicknessMm) || data.stoneThicknessMm <= 0) return false;
+  if (!Number.isFinite(data.jointGapMm) || data.jointGapMm !== 0) return false;
+
+  // Đối chiếu snapshot/fingerprint dữ liệu với chữ ký đã lưu
+  const expectedSig = generateHV02ConfirmationSignature(data);
+  if (data.confirmationSignature !== expectedSig) {
+    return false;
+  }
+
+  // Tái thẩm định qua math engine với toàn bộ tham số chuẩn
+  const geom = calcHV02Star8({
+    outerRadiusCm: data.outerR,
+    innerRadiusCm: data.innerR,
+    rotationDeg: data.rotationDeg,
+    lightColorMaterial: data.lightMaterial,
+    darkColorMaterial: data.darkMaterial,
+    stoneThicknessMm: data.stoneThicknessMm,
+    jointGapMm: data.jointGapMm,
+    isConfirmed: true,
+  });
+
+  return Boolean(geom.isValid && geom.canExportConfirmedCutSheet);
+}
+
+/**
+ * Lưu hoặc cập nhật hồ sơ Bài HV02 vào bảng db.workItems theo công trình (C11, I02, I03, I03-R1)
  */
 export async function saveHV02ToWorkItem(
   projectId: number,
@@ -287,7 +339,7 @@ export async function saveHV02ToWorkItem(
     ...data,
     isConfirmed: canFabricate,
     confirmationSignature: canFabricate
-      ? (data.confirmationSignature || generateHV02ConfirmationSignature({ ...data, timestamp: now }))
+      ? generateHV02ConfirmationSignature(data)
       : undefined,
     updatedAt: now,
   };
@@ -332,7 +384,7 @@ export async function saveHV02ToWorkItem(
 }
 
 /**
- * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11, I02, I03)
+ * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11, I02, I03, I03-R1)
  */
 export async function loadHV02WorkItem(
   projectId: number,
@@ -342,14 +394,8 @@ export async function loadHV02WorkItem(
     const item = await db.workItems.get(workItemId);
     if (item && item.projectId === projectId && item.inputMeasurements?.hv02Draft) {
       const data = item.inputMeasurements.hv02Draft as HV02WorkItemData;
-      // Tái xác minh tính hợp lệ của trạng thái xác nhận (I03)
-      const geom = calcHV02Star8({
-        outerRadiusCm: data.outerR,
-        innerRadiusCm: data.innerR,
-        jointGapMm: data.jointGapMm,
-        isConfirmed: Boolean(data.isConfirmed),
-      });
-      if (!geom.canExportConfirmedCutSheet && data.isConfirmed) {
+      // Tái xác minh tính hợp lệ của trạng thái xác nhận và dấu vân tay dữ liệu (I03, I03-R1)
+      if (!verifyHV02Confirmation(data)) {
         data.isConfirmed = false;
         data.confirmationSignature = undefined;
       }
@@ -366,13 +412,7 @@ export async function loadHV02WorkItem(
     items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const latest = items[0];
     const data = latest.inputMeasurements.hv02Draft as HV02WorkItemData;
-    const geom = calcHV02Star8({
-      outerRadiusCm: data.outerR,
-      innerRadiusCm: data.innerR,
-      jointGapMm: data.jointGapMm,
-      isConfirmed: Boolean(data.isConfirmed),
-    });
-    if (!geom.canExportConfirmedCutSheet && data.isConfirmed) {
+    if (!verifyHV02Confirmation(data)) {
       data.isConfirmed = false;
       data.confirmationSignature = undefined;
     }

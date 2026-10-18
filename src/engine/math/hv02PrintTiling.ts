@@ -273,7 +273,7 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
     }
   }
 
-  // Thước kiểm chuẩn X 100mm và Y 30mm (I05: Đặt gọn theo chiều ngang, đảm bảo vừa khít trong khổ A4 không tràn mép)
+  // Thước kiểm chuẩn ngang X 100mm (I05, I05-R1: Chuẩn kiểm tỷ lệ 1:1 theo trục ngang)
   const renderRulerHtml = () => `
     <div style="display: flex; gap: 8mm; margin-bottom: 2mm; align-items: center; flex-shrink: 0;">
       <div>
@@ -288,23 +288,8 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
             .join('')}
         </svg>
       </div>
-      <div style="display: flex; align-items: center; gap: 1.5mm;">
-        <svg width="35mm" height="9mm" viewBox="0 0 35 9">
-          <rect x="0" y="0" width="30" height="6" fill="#f8fafc" stroke="#000" stroke-width="0.3" />
-          <text x="1.5" y="4.5" font-size="2.0" font-family="monospace" font-weight="bold">THƯỚC Y: 30 MM</text>
-          ${Array.from({ length: 31 }, (_, i) => i)
-            .map(
-              (mm) =>
-                `<line x1="${mm}" y1="0" x2="${mm}" y2="${mm % 10 === 0 ? 5 : mm % 5 === 0 ? 3.5 : 2}" stroke="#000" stroke-width="0.25" />`
-            )
-            .join('')}
-        </svg>
-        <div style="font-size: 6pt; color: #334155; font-weight: bold; line-height: 1;">
-          Thước Y:<br/>30mm
-        </div>
-      </div>
-      <div style="font-size: 6.5pt; color: #b91c1c; font-weight: bold; line-height: 1.2; max-width: 100mm;">
-        * BẮT BUỘC: Đặt thước thép kiểm tra vạch 10.0 cm trước khi cắt dưỡng!<br/>
+      <div style="font-size: 6.5pt; color: #b91c1c; font-weight: bold; line-height: 1.2; max-width: 140mm;">
+        * BẮT BUỘC: Đặt thước thép kiểm tra vạch 10.0 cm trên cả trục ngang X và trục dọc Y trước khi cắt dưỡng!<br/>
         Nếu sai lệch: Hãy chọn <strong>"Scale: 100%"</strong> hoặc <strong>"Actual Size"</strong> trong hộp thoại máy in.
       </div>
     </div>
@@ -332,8 +317,32 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
 
         ${renderRulerHtml()}
 
-        <div class="drawing-box">
-          ${p.svgContent}
+        <div style="display: flex; gap: 4mm; align-items: center; justify-content: flex-start; flex-shrink: 0;">
+          <div class="drawing-box">
+            ${p.svgContent}
+          </div>
+
+          <!-- Thước kiểm dọc Y: 100 mm (I05-R1: Chuẩn kiểm tỷ lệ 1:1 theo trục dọc, đặt ở cột phụ bên phải khung vẽ không làm tăng chiều cao trang) -->
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 24mm; height: 135mm; flex-shrink: 0; border: 1px dashed #cbd5e1; background: #fafafa; border-radius: 1mm; box-sizing: border-box; padding: 2mm 0;">
+            <div style="font-size: 5.5pt; color: #0f172a; font-family: monospace; font-weight: bold; text-align: center; margin-bottom: 1.5mm; line-height: 1.1;">
+              THƯỚC DỌC Y<br/>100 MM
+            </div>
+            <svg width="14mm" height="105mm" viewBox="0 0 14 105">
+              <rect x="0" y="0" width="6" height="100" fill="#f8fafc" stroke="#000" stroke-width="0.3" />
+              ${Array.from({ length: 101 }, (_, i) => i)
+                .map(
+                  (mm) =>
+                    `<line x1="0" y1="${mm}" x2="${mm % 10 === 0 ? 5 : mm % 5 === 0 ? 3.5 : 2}" y2="${mm}" stroke="#000" stroke-width="0.25" />`
+                )
+                .join('')}
+              <text x="7.5" y="4" font-size="2.4" font-family="monospace" font-weight="bold" fill="#0f172a">0</text>
+              <text x="7.5" y="52" font-size="2.4" font-family="monospace" font-weight="bold" fill="#0f172a">50</text>
+              <text x="7.5" y="100" font-size="2.4" font-family="monospace" font-weight="bold" fill="#0f172a">100</text>
+            </svg>
+            <div style="font-size: 5.5pt; color: #334155; font-family: monospace; font-weight: bold; text-align: center; margin-top: 1.5mm; line-height: 1.1;">
+              Thước dọc Y:<br/>100mm chuẩn
+            </div>
+          </div>
         </div>
 
         <div class="footer">

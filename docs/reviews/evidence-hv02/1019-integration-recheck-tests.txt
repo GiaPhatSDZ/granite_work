@@ -1,0 +1,77 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+·xxx··································································································
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades an old confirmation after a valid radius changes without reconfirmation
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/hv02-integration-recheck.test.ts:40:38
+     38|     vi.mocked(db.workItems.get).mockResolvedValue(record);
+     39|     const loaded = await loadHV02WorkItem(7, 101);
+     40|     expect(loaded?.data.isConfirmed).toBe(false);
+       |                                      ^
+     41|     expect(loaded?.data.confirmationSignature).toBeUndefined();
+     42|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades an old confirmation after the selected material changes
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/hv02-integration-recheck.test.ts:49:38
+     47|     vi.mocked(db.workItems.get).mockResolvedValue(record);
+     48|     const loaded = await loadHV02WorkItem(7, 101);
+     49|     expect(loaded?.data.isConfirmed).toBe(false);
+       |                                      ^
+     50|     expect(loaded?.data.confirmationSignature).toBeUndefined();
+     51|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > rejects confirmed status for an invalid actual thickness on load
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/hv02-integration-recheck.test.ts:58:38
+     56|     vi.mocked(db.workItems.get).mockResolvedValue(record);
+     57|     const loaded = await loadHV02WorkItem(7, 101);
+     58|     expect(loaded?.data.isConfirmed).toBe(false);
+       |                                      ^
+     59|     expect(loaded?.data.confirmationSignature).toBeUndefined();
+     60|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 12 passed (13)
+      Tests  3 failed | 99 passed (102)
+   Start at  05:46:05
+   Duration  5.01s (import 69%, tests 14%, transform 10%, worker 6%)
+
+    Isolate  13 workers spawned · ~665ms startup each (spawn + environment, per file)
+             at least ~2.22s faster with isolate: false — reuses workers across files instead of one per file
+

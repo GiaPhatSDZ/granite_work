@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('../../src/db/stoneDb', () => ({
   db: {
@@ -22,6 +24,7 @@ import {
 } from '../../src/features/contextLibrary/contextStorage';
 import { calcHV02Star8 } from '../../src/engine/math/hv02Star8';
 import { generateHV02PrintPages } from '../../src/engine/math/hv02PrintTiling';
+import { HV02InteractiveGuide } from '../../src/components/guide/HV02InteractiveGuide';
 
 const baseDraft: HV02WorkItemData = {
   schemaVersion: 1,
@@ -136,6 +139,76 @@ describe('HV02 Integration Lifecycle & Control Audit Tests (I01 - I05)', () => {
       vi.mocked(db.workItems.get).mockResolvedValue(undefined as never);
       const res = await loadHV02WorkItem(1, 9999);
       expect(res).toBeNull();
+    });
+
+    it('I02-R1 UI: toggles header between "Hạng mục mới" and "Hạng mục #ID" with "+ Tạo mới" button', () => {
+      // Khi mở từ Gallery hoặc vừa bấm Tạo mới (activeWorkItemId = undefined)
+      const markupNew = renderToStaticMarkup(
+        React.createElement(HV02InteractiveGuide, {
+          projectId: 5,
+          activeWorkItemId: undefined,
+          initialR: 30,
+          initialRInner: 12,
+        })
+      );
+      expect(markupNew).toContain('Hạng mục mới');
+      expect(markupNew).not.toContain('+ Tạo mới');
+
+      // Khi mở hạng mục đã lưu #101 từ danh sách công trình
+      const markupExisting = renderToStaticMarkup(
+        React.createElement(HV02InteractiveGuide, {
+          projectId: 5,
+          activeWorkItemId: 101,
+          initialR: 30,
+          initialRInner: 12,
+        })
+      );
+      expect(markupExisting).toContain('Hạng mục #101');
+      expect(markupExisting).toContain('+ Tạo mới');
+    });
+
+    it('I02-R1 Workflow: creates item #1 (R=30), starts new item, creates item #2 (R=45), and ensures item #1 is never overwritten', async () => {
+      const dbStore: Record<number, any> = {};
+      let nextId = 101;
+
+      vi.mocked(db.workItems.add).mockImplementation((async (rec: any) => {
+        const id = nextId++;
+        dbStore[id] = { ...rec, id };
+        return id;
+      }) as never);
+
+      vi.mocked(db.workItems.get).mockImplementation((async (id: any) => dbStore[id]) as never);
+      vi.mocked(db.workItems.put).mockImplementation((async (rec: any) => {
+        dbStore[rec.id] = { ...rec };
+        return rec.id;
+      }) as never);
+
+      // 1. Mở từ Gallery: tạo hoa văn #1 với R=30/r=12
+      const id1 = await saveHV02ToWorkItem(5, { ...baseDraft, outerR: 30, innerR: 12 }, undefined);
+      expect(id1).toBe(101);
+      expect(dbStore[101].inputMeasurements.hv02Draft.outerR).toBe(30);
+
+      // 2. Thao tác "+ Tạo mới": activeWorkItemId được giải phóng về undefined
+      // và lưu hoa văn #2 với R=45/r=18 (sử dụng undefined để kích hoạt add thay vì put)
+      const id2 = await saveHV02ToWorkItem(5, { ...baseDraft, outerR: 45, innerR: 18 }, undefined);
+      expect(id2).toBe(102);
+      expect(id2).not.toBe(id1);
+
+      // Cả hai bản ghi đều tồn tại độc lập trong công trình #5
+      expect(Object.keys(dbStore)).toHaveLength(2);
+      expect(dbStore[101].inputMeasurements.hv02Draft.outerR).toBe(30);
+      expect(dbStore[102].inputMeasurements.hv02Draft.outerR).toBe(45);
+
+      // 3. Mở & Sửa hoa văn #2 (ID 102) từ danh sách hồ sơ: sửa R từ 45 thành 50
+      const loaded2 = await loadHV02WorkItem(5, 102);
+      expect(loaded2?.data.outerR).toBe(45);
+      await saveHV02ToWorkItem(5, { ...loaded2!.data, outerR: 50 }, 102);
+      expect(dbStore[102].inputMeasurements.hv02Draft.outerR).toBe(50);
+
+      // 4. Mở lại hoa văn #1 (ID 101): Số đo R=30 vẫn nguyên vẹn tuyệt đối (KHÔNG BỊ GHI ĐÈ)
+      const loaded1 = await loadHV02WorkItem(5, 101);
+      expect(loaded1?.data.outerR).toBe(30);
+      expect(dbStore[101].inputMeasurements.hv02Draft.outerR).toBe(30);
     });
   });
 

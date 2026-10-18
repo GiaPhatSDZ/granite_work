@@ -25,9 +25,10 @@ describe('C05 — A4 1:1 Print Tiling Engine for HV02', () => {
     expect(pageT.hasCutLineLeft).toBe(false);
     expect(pageT.hasCutLineRight).toBe(false);
 
-    // Kiểm tra thước kiểm chuẩn
+    // Kiểm tra thước kiểm chuẩn hai trục vuông góc X và Y (I05, I05-R1)
     expect(printResult.fullHtml).toContain('THƯỚC KIỂM X: 100 MM (10.0 CM) CHUẨN');
-    expect(printResult.fullHtml).toContain('Thước Y:<br/>30mm');
+    expect(printResult.fullHtml).toContain('THƯỚC DỌC Y');
+    expect(printResult.fullHtml).toContain('Thước dọc Y:<br/>100mm chuẩn');
   });
 
   it('cho R = 30 cm: Tự động chia 2 trang mỗi tay (tổng 4 trang) có dấu nối và vùng chồng', () => {

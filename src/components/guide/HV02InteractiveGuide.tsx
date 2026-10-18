@@ -1,5 +1,5 @@
 // src/components/guide/HV02InteractiveGuide.tsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Compass,
   Ruler,
@@ -30,6 +30,7 @@ import { VisualPieceCard } from '../../features/craftsmanWizard/VisualPieceCard'
 import {
   saveHV02ToWorkItem,
   loadHV02WorkItem,
+  generateHV02ConfirmationSignature,
   type HV02WorkItemData,
 } from '../../features/contextLibrary/contextStorage';
 
@@ -55,9 +56,10 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   const [activeWorkItemId, setActiveWorkItemId] = useState<number | undefined>(propWorkItemId);
   const [saveStatusMsg, setSaveStatusMsg] = useState<string | null>(null);
   const [isPausedDuringPlay, setIsPausedDuringPlay] = useState<boolean>(false);
+  const isCreateModeRef = useRef<boolean>(false);
   const storageKey = `thoda_hv02_draft_${projectId ?? 'global'}`;
 
-  // Đồng bộ khi propWorkItemId từ component cha thay đổi (I02)
+  // Đồng bộ khi propWorkItemId từ component cha thay đổi (I02, I02-R1)
   const [prevPropId, setPrevPropId] = useState(propWorkItemId);
   if (propWorkItemId !== prevPropId) {
     setPrevPropId(propWorkItemId);
@@ -66,14 +68,15 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
 
   // Tải dữ liệu lưu trước đó nếu có (C11: Phục hồi công việc theo công trình)
   const savedState = useMemo(() => {
-    if (typeof window === 'undefined') return null;
+    // Nếu propWorkItemId là null/undefined, đây là phiên tạo mới/mẫu ban đầu: không phục hồi localStorage cũ (I02-R1)
+    if (propWorkItemId == null || typeof window === 'undefined') return null;
     try {
       const raw = localStorage.getItem(storageKey);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
-  }, [storageKey]);
+  }, [storageKey, propWorkItemId]);
 
   // 4 ĐÍCH CÔNG VIỆC THỰC CHIẾN (THEO MỤC 7 ĐẶC TẢ)
   const [activeTab, setActiveTab] = useState<'site' | 'jig' | 'cut' | 'assemble'>(savedState?.activeTab ?? 'jig');
@@ -106,11 +109,18 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   });
   const [copiedZalo, setCopiedZalo] = useState<boolean>(false);
 
-  // Đồng bộ khi đổi công trình (C11, I02: Phục hồi từ IndexedDB workItems hoặc fallback localStorage)
+  // Đồng bộ khi đổi công trình (C11, I02, I02-R1: Phục hồi từ IndexedDB workItems hoặc fallback localStorage)
   useEffect(() => {
     let isMounted = true;
+    if (propWorkItemId != null) {
+      isCreateModeRef.current = false;
+    }
     const loadData = async () => {
-      // 1. Nếu có projectId, nạp từ IndexedDB workItems
+      // Tuyệt đối không nạp ngầm hạng mục cũ khi đang tạo mới hoặc khi không chỉ định propWorkItemId (I02-R1)
+      if (isCreateModeRef.current || propWorkItemId == null) {
+        return;
+      }
+      // 1. Nếu có projectId và propWorkItemId, nạp từ IndexedDB workItems
       if (projectId) {
         try {
           const item = await loadHV02WorkItem(projectId, propWorkItemId);
@@ -129,7 +139,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
             setIsConfirmed(item.data.isConfirmed ?? false);
             setActiveTab(item.data.activeTab ?? 'jig');
             return;
-          } else if (propWorkItemId != null && !item && isMounted) {
+          } else if (!item && isMounted) {
             // Khi chỉ định đích danh workItemId nhưng không tìm thấy hoặc sai công trình (I02): Không lấy trộm hạng mục khác
             setActiveWorkItemId(undefined);
             if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(undefined);
@@ -140,40 +150,6 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
         } catch {
           // ignore
         }
-      }
-
-      // 2. Fallback sang localStorage nếu không có trong DB
-      if (typeof window === 'undefined') return;
-      try {
-        const raw = localStorage.getItem(storageKey);
-        if (raw && isMounted) {
-          const data = JSON.parse(raw);
-          setOuterR(data.outerR ?? initialR);
-          setInnerR(data.innerR ?? initialRInner);
-          setRotationDeg(data.rotationDeg ?? 0);
-          setJointGapMm(data.jointGapMm ?? 0);
-          setStoneThicknessMm(data.stoneThicknessMm ?? 18);
-          setLightMaterial(data.lightMaterial ?? 'Trắng Carrara (Sáng)');
-          setDarkMaterial(data.darkMaterial ?? 'Đen Kim Sa (Tối)');
-          setMethod(data.method ?? 'ruler_square');
-          setCurrentStepIdx(data.currentStepIdx ?? 0);
-          setIsConfirmed(data.isConfirmed ?? false);
-          setActiveTab(data.activeTab ?? 'jig');
-        } else if (isMounted) {
-          setOuterR(initialR);
-          setInnerR(initialRInner);
-          setRotationDeg(0);
-          setJointGapMm(0);
-          setStoneThicknessMm(18);
-          setLightMaterial('Trắng Carrara (Sáng)');
-          setDarkMaterial('Đen Kim Sa (Tối)');
-          setMethod('ruler_square');
-          setCurrentStepIdx(0);
-          setIsConfirmed(false);
-          setActiveTab('jig');
-        }
-      } catch {
-        // ignore
       }
     };
     loadData();
@@ -344,10 +320,16 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     printWindow.document.close();
   };
 
-  // Tạo hạng mục HV02 mới không ghi đè hạng mục cũ trong cùng công trình (I02)
+  // Tạo hạng mục HV02 mới không ghi đè hạng mục cũ trong cùng công trình (I02, I02-R1)
   const handleCreateNewHV02Item = () => {
+    isCreateModeRef.current = true;
     setActiveWorkItemId(undefined);
     if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(undefined);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
     setOuterR(initialR);
     setInnerR(initialRInner);
     setRotationDeg(0);
@@ -363,7 +345,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     setTimeout(() => setSaveStatusMsg(null), 3500);
   };
 
-  // Lưu hồ sơ vào db.workItems của dự án (C11, I01, I02, I03)
+  // Lưu hồ sơ vào db.workItems của dự án (C11, I01, I02, I03, I03-R1)
   const handleSaveToProject = async (confirm = false) => {
     if (!projectId) {
       alert('Vui lòng chọn hoặc tạo một Công Trình trước khi lưu hồ sơ!');
@@ -392,14 +374,25 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
       currentStepIdx,
       isConfirmed: confirm,
       confirmationSignature: confirm
-        ? `HV02-CONFIRMED-R${outerR}-r${innerR}-${Date.now().toString(36).toUpperCase()}`
+        ? generateHV02ConfirmationSignature({
+            outerR,
+            innerR,
+            rotationDeg,
+            jointGapMm,
+            stoneThicknessMm,
+            lightMaterial,
+            darkMaterial,
+          })
         : undefined,
       activeTab,
       updatedAt: Date.now(),
     };
 
+    const targetWorkItemId = isCreateModeRef.current ? undefined : activeWorkItemId;
+
     try {
-      const id = await saveHV02ToWorkItem(projectId, payload, activeWorkItemId, confirm ? result.pieces : []);
+      const id = await saveHV02ToWorkItem(projectId, payload, targetWorkItemId, confirm ? result.pieces : []);
+      isCreateModeRef.current = false;
       setActiveWorkItemId(id);
       if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(id);
       if (onSavedToProject) onSavedToProject(id);
@@ -920,7 +913,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                         ? '#38bdf8'
                         : '#64748b';
                     const strokeW = isNew ? '1.8' : '1.0';
-                    const lineLen = Math.ceil(Math.hypot(line.p2.x - line.p1.x, line.p2.y - line.p1.y) * 2) || 200;
+                    const lineLen = Math.ceil(Math.hypot(line.p2.x - line.p1.x, line.p2.y - line.p1.y)) || 100;
                     const animDuration = (1.2 / playbackSpeed).toFixed(2);
                     const isAnimating = isNew && !reducedMotion && line.style !== 'construction';
 
