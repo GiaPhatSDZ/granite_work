@@ -91,6 +91,7 @@ export function App() {
 
   // Modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
   const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
+  const [activeHV02WorkItemId, setActiveHV02WorkItemId] = useState<number | undefined>(undefined);
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -792,9 +793,14 @@ export function App() {
         if (inp.fbOffsets !== undefined) setFbOffsets(inp.fbOffsets);
         break;
       case 'hoa_van_3d':
-        setActiveTab(2);
-        if (inp.starType) setStarType(inp.starType);
-        if (inp.starRadius !== undefined) setStarRadius(inp.starRadius);
+        if (inp.hv02Draft) {
+          setActiveHV02WorkItemId(item.id);
+          setShowHV02Guide(true);
+        } else {
+          setActiveTab(2);
+          if (inp.starType) setStarType(inp.starType);
+          if (inp.starRadius !== undefined) setStarRadius(inp.starRadius);
+        }
         break;
       case 'cot_mat_tien':
         setActiveTab(3);
@@ -3737,7 +3743,17 @@ export function App() {
               initialR={starRadius}
               initialRInner={star3DResult.innerRadiusCm}
               projectId={selectedProjectId ?? null}
-              onClose={() => setShowHV02Guide(false)}
+              activeWorkItemId={activeHV02WorkItemId}
+              onActiveWorkItemIdChange={setActiveHV02WorkItemId}
+              onSavedToProject={() => {
+                if (selectedProjectId !== null) {
+                  db.workItems.where('projectId').equals(selectedProjectId).toArray().then(setCurrentWorkItems);
+                }
+              }}
+              onClose={() => {
+                setShowHV02Guide(false);
+                setActiveHV02WorkItemId(undefined);
+              }}
             />
           </div>
         </div>

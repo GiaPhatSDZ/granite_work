@@ -273,9 +273,9 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
     }
   }
 
-  // Thước kiểm chuẩn X 100mm và Y 30mm
+  // Thước kiểm chuẩn X 100mm và Y 30mm (I05: Đặt gọn theo chiều ngang, đảm bảo vừa khít trong khổ A4 không tràn mép)
   const renderRulerHtml = () => `
-    <div style="display: flex; gap: 10mm; margin-bottom: 3mm; align-items: flex-start;">
+    <div style="display: flex; gap: 8mm; margin-bottom: 2mm; align-items: center; flex-shrink: 0;">
       <div>
         <svg width="105mm" height="9mm" viewBox="0 0 105 9">
           <rect x="0" y="0" width="100" height="6" fill="#f8fafc" stroke="#000" stroke-width="0.3" />
@@ -288,21 +288,22 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
             .join('')}
         </svg>
       </div>
-      <div style="display: flex; align-items: center; gap: 2mm;">
-        <svg width="12mm" height="32mm" viewBox="0 0 12 32">
-          <rect x="0" y="0" width="6" height="30" fill="#f8fafc" stroke="#000" stroke-width="0.3" />
+      <div style="display: flex; align-items: center; gap: 1.5mm;">
+        <svg width="35mm" height="9mm" viewBox="0 0 35 9">
+          <rect x="0" y="0" width="30" height="6" fill="#f8fafc" stroke="#000" stroke-width="0.3" />
+          <text x="1.5" y="4.5" font-size="2.0" font-family="monospace" font-weight="bold">THƯỚC Y: 30 MM</text>
           ${Array.from({ length: 31 }, (_, i) => i)
             .map(
               (mm) =>
-                `<line x1="0" y1="${mm}" x2="${mm % 10 === 0 ? 5 : mm % 5 === 0 ? 3.5 : 2}" y2="${mm}" stroke="#000" stroke-width="0.25" />`
+                `<line x1="${mm}" y1="0" x2="${mm}" y2="${mm % 10 === 0 ? 5 : mm % 5 === 0 ? 3.5 : 2}" stroke="#000" stroke-width="0.25" />`
             )
             .join('')}
         </svg>
-        <div style="font-size: 6.5pt; color: #334155; font-weight: bold; line-height: 1.1;">
+        <div style="font-size: 6pt; color: #334155; font-weight: bold; line-height: 1;">
           Thước Y:<br/>30mm
         </div>
       </div>
-      <div style="font-size: 7pt; color: #b91c1c; font-weight: bold; line-height: 1.3; max-width: 110mm;">
+      <div style="font-size: 6.5pt; color: #b91c1c; font-weight: bold; line-height: 1.2; max-width: 100mm;">
         * BẮT BUỘC: Đặt thước thép kiểm tra vạch 10.0 cm trước khi cắt dưỡng!<br/>
         Nếu sai lệch: Hãy chọn <strong>"Scale: 100%"</strong> hoặc <strong>"Actual Size"</strong> trong hộp thoại máy in.
       </div>
@@ -336,7 +337,7 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
         </div>
 
         <div class="footer">
-          <div style="font-size: 7.2pt; color: #334155; line-height: 1.35;">
+          <div style="font-size: 6.8pt; color: #334155; line-height: 1.25;">
             <strong>• BẢNG SỐ ĐỐI CHỨNG DƯỠNG (ĐO LẠI SAU KHI CẮT/GHÉP):</strong> Sống OA = <strong>${OA.toFixed(1)} cm</strong> · Eo OE = <strong>${OE.toFixed(1)} cm</strong> · Vát ngoài AE = <strong>${AE.toFixed(2)} cm</strong> · Hạ ke OH = <strong>${OH.toFixed(2)} cm</strong> · Giạt ke HE = <strong>${HE.toFixed(2)} cm</strong>.<br/>
             • ${p.handDesc}. Cắt theo viền đỏ ngoài cùng. Cạnh sống màu xanh lam (OA) phải thẳng tuyệt đối để ráp khít cặp sống lưng.<br/>
             ${
@@ -361,16 +362,16 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
         <style>
           @page { size: A4 landscape; margin: 0; }
           body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; }
-          .page { width: 297mm; height: 210mm; box-sizing: border-box; page-break-after: always; padding: 8mm 12mm; display: flex; flex-direction: column; position: relative; justify-content: space-between; }
-          .header { flex-shrink: 0; border-bottom: 1.5px solid #0f172a; padding-bottom: 1.5mm; margin-bottom: 2mm; }
-          .title { font-size: 12pt; font-weight: 900; margin: 0; color: #0f172a; }
-          .subtitle { font-size: 8pt; color: #334155; margin-top: 1mm; }
-          .badge { display: inline-block; padding: 0.8mm 2.5mm; font-size: 7.5pt; font-weight: bold; border-radius: 1mm; }
+          .page { width: 297mm; height: 210mm; box-sizing: border-box; page-break-after: always; padding: 5mm 10mm; display: flex; flex-direction: column; position: relative; justify-content: space-between; overflow: hidden; }
+          .header { flex-shrink: 0; border-bottom: 1.5px solid #0f172a; padding-bottom: 1mm; margin-bottom: 1.5mm; }
+          .title { font-size: 11pt; font-weight: 900; margin: 0; color: #0f172a; }
+          .subtitle { font-size: 7.5pt; color: #334155; margin-top: 0.8mm; }
+          .badge { display: inline-block; padding: 0.6mm 2mm; font-size: 7pt; font-weight: bold; border-radius: 1mm; }
           .badge-confirmed { background: #dcfce7; color: #166534; border: 1px solid #16a34a; }
           .badge-draft { background: #fef3c7; color: #92400e; border: 1px solid #d97706; }
           .ruler-container { flex-shrink: 0; }
           .drawing-box { width: 240mm; height: 135mm; min-height: 135mm; max-height: 135mm; flex-shrink: 0; border: 1px dashed #cbd5e1; position: relative; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; box-sizing: border-box; }
-          .footer { flex-shrink: 0; border-top: 1px solid #e2e8f0; padding-top: 1.5mm; margin-top: 2mm; }
+          .footer { flex-shrink: 0; border-top: 1px solid #e2e8f0; padding-top: 1mm; margin-top: 1.5mm; }
         </style>
       </head>
       <body>

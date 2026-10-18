@@ -240,16 +240,58 @@ export interface HV02WorkItemData {
   updatedAt: number;
 }
 
+import { calcHV02Star8 } from '../../engine/math/hv02Star8';
+
+export function generateHV02ConfirmationSignature(data: {
+  outerR: number;
+  innerR: number;
+  rotationDeg?: number;
+  jointGapMm?: number;
+  stoneThicknessMm?: number;
+  lightMaterial?: string;
+  darkMaterial?: string;
+  timestamp?: number;
+}): string {
+  const ts = (data.timestamp || Date.now()).toString(36).toUpperCase();
+  return `HV02-CONFIRMED-R${data.outerR}-r${data.innerR}-ROT${data.rotationDeg || 0}-GAP${data.jointGapMm || 0}-THK${data.stoneThicknessMm || 18}-${ts}`;
+}
+
 /**
- * Lưu hoặc cập nhật hồ sơ Bài HV02 vào bảng db.workItems theo công trình (C11)
+ * Lưu hoặc cập nhật hồ sơ Bài HV02 vào bảng db.workItems theo công trình (C11, I02, I03)
  */
 export async function saveHV02ToWorkItem(
   projectId: number,
   data: HV02WorkItemData,
   existingWorkItemId?: number,
-  cutPieces: import('../../types/stone').StoneCutPiece[] = []
+  _ignoredCutPieces: import('../../types/stone').StoneCutPiece[] = []
 ): Promise<number> {
   const now = Date.now();
+
+  // Đánh giá độc lập mô hình hình học và điều kiện xuất lệnh cắt từ engine chính thống (I03)
+  const geom = calcHV02Star8({
+    outerRadiusCm: data.outerR,
+    innerRadiusCm: data.innerR,
+    rotationDeg: data.rotationDeg,
+    lightColorMaterial: data.lightMaterial,
+    darkColorMaterial: data.darkMaterial,
+    stoneThicknessMm: data.stoneThicknessMm,
+    jointGapMm: data.jointGapMm,
+    isConfirmed: Boolean(data.isConfirmed),
+  });
+
+  const canFabricate = Boolean(data.isConfirmed && geom.isValid && geom.canExportConfirmedCutSheet);
+
+  // Chỉ lấy phôi chính thức khi đủ điều kiện nghiệm thu, không tin mảng phôi bên ngoài truyền vào
+  const pieces = canFabricate ? geom.pieces : [];
+  const normalizedData: HV02WorkItemData = {
+    ...data,
+    isConfirmed: canFabricate,
+    confirmationSignature: canFabricate
+      ? (data.confirmationSignature || generateHV02ConfirmationSignature({ ...data, timestamp: now }))
+      : undefined,
+    updatedAt: now,
+  };
+
   const record: WorkItemRecord = {
     ...(existingWorkItemId ? { id: existingWorkItemId } : {}),
     projectId,
@@ -257,12 +299,12 @@ export async function saveHV02ToWorkItem(
     category: 'hoa_van_3d',
     inputMeasurements: {
       schemaVersion: 1,
-      hv02Draft: data,
+      hv02Draft: normalizedData,
     },
-    generatedCutList: data.isConfirmed ? cutPieces : [],
+    generatedCutList: pieces,
     notes: `Sao 8 cánh ghép phẳng 16 viên (R=${data.outerR}cm, r=${data.innerR}cm). Phương pháp: ${
       data.method === 'ruler_square' ? 'Thước mét + Ke' : 'Compa + Góc'
-    }. Trạng thái: ${data.isConfirmed ? 'Đã xác nhận' : 'Bản nháp'}.`,
+    }. Trạng thái: ${canFabricate ? 'Đã xác nhận' : 'Bản nháp'}.`,
     createdAt: now,
     updatedAt: now,
   };
@@ -290,17 +332,30 @@ export async function saveHV02ToWorkItem(
 }
 
 /**
- * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11)
+ * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11, I02, I03)
  */
 export async function loadHV02WorkItem(
   projectId: number,
   workItemId?: number
 ): Promise<{ workItemId: number; data: HV02WorkItemData } | null> {
-  if (workItemId) {
+  if (workItemId != null) {
     const item = await db.workItems.get(workItemId);
     if (item && item.projectId === projectId && item.inputMeasurements?.hv02Draft) {
-      return { workItemId: item.id!, data: item.inputMeasurements.hv02Draft as HV02WorkItemData };
+      const data = item.inputMeasurements.hv02Draft as HV02WorkItemData;
+      // Tái xác minh tính hợp lệ của trạng thái xác nhận (I03)
+      const geom = calcHV02Star8({
+        outerRadiusCm: data.outerR,
+        innerRadiusCm: data.innerR,
+        jointGapMm: data.jointGapMm,
+        isConfirmed: Boolean(data.isConfirmed),
+      });
+      if (!geom.canExportConfirmedCutSheet && data.isConfirmed) {
+        data.isConfirmed = false;
+        data.confirmationSignature = undefined;
+      }
+      return { workItemId: item.id!, data };
     }
+    return null; // Khi yêu cầu đích danh workItemId, không thay thế bằng hạng mục khác
   }
   const items = await db.workItems
     .where('projectId')
@@ -309,7 +364,19 @@ export async function loadHV02WorkItem(
     .toArray();
   if (items.length > 0) {
     items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    return { workItemId: items[0].id!, data: items[0].inputMeasurements.hv02Draft as HV02WorkItemData };
+    const latest = items[0];
+    const data = latest.inputMeasurements.hv02Draft as HV02WorkItemData;
+    const geom = calcHV02Star8({
+      outerRadiusCm: data.outerR,
+      innerRadiusCm: data.innerR,
+      jointGapMm: data.jointGapMm,
+      isConfirmed: Boolean(data.isConfirmed),
+    });
+    if (!geom.canExportConfirmedCutSheet && data.isConfirmed) {
+      data.isConfirmed = false;
+      data.confirmationSignature = undefined;
+    }
+    return { workItemId: latest.id!, data };
   }
   return null;
 }

@@ -38,7 +38,8 @@ interface HV02InteractiveGuideProps {
   initialRInner?: number;
   projectId?: number | null;
   activeWorkItemId?: number;
-  onActiveWorkItemIdChange?: (id: number) => void;
+  onActiveWorkItemIdChange?: (id?: number) => void;
+  onSavedToProject?: (id: number) => void;
   onClose?: () => void;
 }
 
@@ -48,11 +49,20 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   projectId,
   activeWorkItemId: propWorkItemId,
   onActiveWorkItemIdChange,
+  onSavedToProject,
   onClose,
 }) => {
   const [activeWorkItemId, setActiveWorkItemId] = useState<number | undefined>(propWorkItemId);
   const [saveStatusMsg, setSaveStatusMsg] = useState<string | null>(null);
+  const [isPausedDuringPlay, setIsPausedDuringPlay] = useState<boolean>(false);
   const storageKey = `thoda_hv02_draft_${projectId ?? 'global'}`;
+
+  // Đồng bộ khi propWorkItemId từ component cha thay đổi (I02)
+  const [prevPropId, setPrevPropId] = useState(propWorkItemId);
+  if (propWorkItemId !== prevPropId) {
+    setPrevPropId(propWorkItemId);
+    setActiveWorkItemId(propWorkItemId);
+  }
 
   // Tải dữ liệu lưu trước đó nếu có (C11: Phục hồi công việc theo công trình)
   const savedState = useMemo(() => {
@@ -96,11 +106,11 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   });
   const [copiedZalo, setCopiedZalo] = useState<boolean>(false);
 
-  // Đồng bộ khi đổi công trình (C11: Phục hồi từ IndexedDB hoặc localStorage)
+  // Đồng bộ khi đổi công trình (C11, I02: Phục hồi từ IndexedDB workItems hoặc fallback localStorage)
   useEffect(() => {
     let isMounted = true;
     const loadData = async () => {
-      // 1. Nếu có projectId, ưu tiên nạp từ IndexedDB workItems
+      // 1. Nếu có projectId, nạp từ IndexedDB workItems
       if (projectId) {
         try {
           const item = await loadHV02WorkItem(projectId, propWorkItemId);
@@ -118,6 +128,13 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
             setCurrentStepIdx(item.data.currentStepIdx ?? 0);
             setIsConfirmed(item.data.isConfirmed ?? false);
             setActiveTab(item.data.activeTab ?? 'jig');
+            return;
+          } else if (propWorkItemId != null && !item && isMounted) {
+            // Khi chỉ định đích danh workItemId nhưng không tìm thấy hoặc sai công trình (I02): Không lấy trộm hạng mục khác
+            setActiveWorkItemId(undefined);
+            if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(undefined);
+            setSaveStatusMsg(`Không tìm thấy hạng mục #${propWorkItemId} trong công trình này.`);
+            setTimeout(() => setSaveStatusMsg(null), 4000);
             return;
           }
         } catch {
@@ -276,12 +293,13 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     return () => clearInterval(timer);
   }, [isPlaying, playbackSpeed, activeSteps.length, reducedMotion]);
 
-  // ViewBox động cho hình động
+  // ViewBox động cho hình động: Quy ước trục Y hướng lên 12h (I04)
+  const toSvgY = (y: number) => -y;
   const vbSpan = Math.max(result.metrics.R * 1.5, 30);
   const vbX = -vbSpan * 0.45;
-  const vbY = -vbSpan * 0.15;
   const vbW = vbSpan * 1.35;
-  const vbH = vbSpan * 1.35;
+  const vbY = -result.metrics.R - 8;
+  const vbH = result.metrics.R + 22;
 
   // Sao chép lệnh cắt hoặc thông số Zalo
   const handleCopyZalo = () => {
@@ -326,7 +344,26 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     printWindow.document.close();
   };
 
-  // Lưu hồ sơ vào db.workItems của dự án (C11)
+  // Tạo hạng mục HV02 mới không ghi đè hạng mục cũ trong cùng công trình (I02)
+  const handleCreateNewHV02Item = () => {
+    setActiveWorkItemId(undefined);
+    if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(undefined);
+    setOuterR(initialR);
+    setInnerR(initialRInner);
+    setRotationDeg(0);
+    setJointGapMm(0);
+    setStoneThicknessMm(18);
+    setLightMaterial('Trắng Carrara (Sáng)');
+    setDarkMaterial('Đen Kim Sa (Tối)');
+    setMethod('ruler_square');
+    setCurrentStepIdx(0);
+    setIsConfirmed(false);
+    setActiveTab('site');
+    setSaveStatusMsg('Đã chuyển sang chế độ tạo hạng mục HV02 mới!');
+    setTimeout(() => setSaveStatusMsg(null), 3500);
+  };
+
+  // Lưu hồ sơ vào db.workItems của dự án (C11, I01, I02, I03)
   const handleSaveToProject = async (confirm = false) => {
     if (!projectId) {
       alert('Vui lòng chọn hoặc tạo một Công Trình trước khi lưu hồ sơ!');
@@ -365,10 +402,13 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
       const id = await saveHV02ToWorkItem(projectId, payload, activeWorkItemId, confirm ? result.pieces : []);
       setActiveWorkItemId(id);
       if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(id);
+      if (onSavedToProject) onSavedToProject(id);
+
       if (confirm) {
         setIsConfirmed(true);
         setSaveStatusMsg(`Đã xác nhận và lưu lệnh cắt HV02 (Hạng mục #${id}) vào công trình!`);
       } else {
+        setIsConfirmed(false); // Hạ state xác nhận ngay lập tức khi lưu nháp hoặc bấm đo lại (I01)
         setSaveStatusMsg(`Đã lưu nháp hồ sơ HV02 (Hạng mục #${id}) vào công trình!`);
       }
       setTimeout(() => setSaveStatusMsg(null), 3500);
@@ -400,6 +440,24 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {projectId && (
+            <div className="flex items-center gap-1.5 mr-1">
+              <span className="text-[11px] text-slate-300 font-mono bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">
+                {activeWorkItemId ? `Hạng mục #${activeWorkItemId}` : 'Hạng mục mới'}
+              </span>
+              {activeWorkItemId && (
+                <button
+                  type="button"
+                  onClick={handleCreateNewHV02Item}
+                  className="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold border border-amber-500/40 transition shadow-sm"
+                  title="Tạo thêm hoa văn mới trong cùng công trình"
+                >
+                  + Tạo mới
+                </button>
+              )}
+            </div>
+          )}
+
           {onClose && (
             <button
               onClick={onClose}
@@ -782,8 +840,8 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                   <defs>
                     <style>{`
                       @keyframes drawStepLine {
-                        0% { stroke-dashoffset: 400; opacity: 0.3; }
-                        100% { stroke-dashoffset: 0; opacity: 1; }
+                        from { stroke-dashoffset: var(--line-len, 200); opacity: 0.3; }
+                        to { stroke-dashoffset: 0; opacity: 1; }
                       }
                     `}</style>
                     <marker
@@ -816,16 +874,16 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     <g key={`prior-line-${line.id}`} opacity="0.38">
                       <line
                         x1={line.p1.x}
-                        y1={line.p1.y}
+                        y1={toSvgY(line.p1.y)}
                         x2={line.p2.x}
-                        y2={line.p2.y}
+                        y2={toSvgY(line.p2.y)}
                         stroke="#64748b"
                         strokeWidth="0.8"
                         strokeDasharray="2 2"
                       />
                       <text
                         x={(line.p1.x + line.p2.x) / 2 + 1}
-                        y={(line.p1.y + line.p2.y) / 2 - 1}
+                        y={toSvgY((line.p1.y + line.p2.y) / 2) - 1}
                         fill="#64748b"
                         fontSize="2.1"
                         fontFamily="monospace"
@@ -837,10 +895,10 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
 
                   {priorPoints.map((pt: GuideStepPoint) => (
                     <g key={`prior-pt-${pt.id}`} opacity="0.45">
-                      <circle cx={pt.x} cy={pt.y} r="0.9" fill="#94a3b8" />
+                      <circle cx={pt.x} cy={toSvgY(pt.y)} r="0.9" fill="#94a3b8" />
                       <text
                         x={pt.x + 1.8}
-                        y={pt.y - 1}
+                        y={toSvgY(pt.y) - 1}
                         fill="#94a3b8"
                         fontSize="2.2"
                         fontFamily="sans-serif"
@@ -850,7 +908,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     </g>
                   ))}
 
-                  {/* 2. Các đường nét của bước hiện tại (Vạch tiến dần, có thể pause dừng giữa nét - C10) */}
+                  {/* 2. Các đường nét của bước hiện tại (Vạch tiến dần, có thể pause dừng giữa nét - C10, I04) */}
                   {currentStep.targetLines.map((line: GuideStepLine) => {
                     const isNew = line.style === 'finished' || line.style === 'highlight';
                     const strokeColor =
@@ -863,30 +921,45 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                         : '#64748b';
                     const strokeW = isNew ? '1.8' : '1.0';
                     const lineLen = Math.ceil(Math.hypot(line.p2.x - line.p1.x, line.p2.y - line.p1.y) * 2) || 200;
+                    const animDuration = (1.2 / playbackSpeed).toFixed(2);
+                    const isAnimating = isNew && !reducedMotion && line.style !== 'construction';
 
                     return (
                       <g key={line.id}>
                         <line
                           x1={line.p1.x}
-                          y1={line.p1.y}
+                          y1={toSvgY(line.p1.y)}
                           x2={line.p2.x}
-                          y2={line.p2.y}
+                          y2={toSvgY(line.p2.y)}
                           stroke={strokeColor}
                           strokeWidth={strokeW}
-                          strokeDasharray={line.style === 'construction' ? '2 2' : (isNew ? `${lineLen}` : undefined)}
+                          strokeDasharray={
+                            line.style === 'construction'
+                              ? '2 2'
+                              : isAnimating && (isPlaying || isPausedDuringPlay)
+                              ? `${lineLen}`
+                              : undefined
+                          }
                           style={
-                            isNew && !reducedMotion && line.style !== 'construction'
-                              ? {
-                                  animation: 'drawStepLine 1.2s ease-out forwards',
-                                  animationPlayState: isPlaying ? 'running' : 'paused',
-                                }
+                            isAnimating && isPlaying
+                              ? ({
+                                  '--line-len': `${lineLen}`,
+                                  animation: `drawStepLine ${animDuration}s ease-out forwards`,
+                                  animationPlayState: 'running',
+                                } as React.CSSProperties)
+                              : isAnimating && isPausedDuringPlay
+                              ? ({
+                                  '--line-len': `${lineLen}`,
+                                  animation: `drawStepLine ${animDuration}s ease-out forwards`,
+                                  animationPlayState: 'paused',
+                                } as React.CSSProperties)
                               : undefined
                           }
                         />
                         {/* Nhãn trên đường */}
                         <text
                           x={(line.p1.x + line.p2.x) / 2 + 1}
-                          y={(line.p1.y + line.p2.y) / 2 - 1}
+                          y={toSvgY((line.p1.y + line.p2.y) / 2) - 1}
                           fill={strokeColor}
                           fontSize="2.4"
                           fontWeight="bold"
@@ -901,10 +974,10 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                   {/* 3. Các điểm mốc của bước hiện tại */}
                   {currentStep.targetPoints.map((pt) => (
                     <g key={pt.id}>
-                      <circle cx={pt.x} cy={pt.y} r="1.5" fill="#f59e0b" stroke="#020617" strokeWidth="0.4" />
+                      <circle cx={pt.x} cy={toSvgY(pt.y)} r="1.5" fill="#f59e0b" stroke="#020617" strokeWidth="0.4" />
                       <text
                         x={pt.x + 2}
-                        y={pt.y - 1}
+                        y={toSvgY(pt.y) - 1}
                         fill="#f8fafc"
                         fontSize="2.8"
                         fontWeight="black"
@@ -918,10 +991,10 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                 )}
               </div>
 
-              {/* Chú thích thống nhất hệ trục toạ độ (C10) */}
+              {/* Chú thích thống nhất hệ trục toạ độ (C10, I04) */}
               <div className="text-[11px] text-slate-400 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  <strong className="text-amber-400">Quy ước trục:</strong> Cạnh sống OA đặt ngang theo trục X. Chân ke H nằm trên OA; từ H giạt vuông góc khoảng HE để xác định đáy eo E.
+                  <strong className="text-amber-400">Quy ước trục:</strong> Cạnh sống OA đặt dọc trục Y hướng lên 12h. Chân ke H nằm trên OA; từ H giạt vuông góc khoảng HE sang phải (trục X) để xác định đáy eo E.
                 </span>
                 <span className="font-mono text-slate-500 shrink-0">Hệ phẳng chuẩn XOY</span>
               </div>
@@ -933,6 +1006,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     type="button"
                     onClick={() => {
                       setIsPlaying(false);
+                      setIsPausedDuringPlay(false);
                       setCurrentStepIdx(0);
                     }}
                     className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
@@ -945,6 +1019,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     type="button"
                     onClick={() => {
                       setIsPlaying(false);
+                      setIsPausedDuringPlay(false);
                       setCurrentStepIdx((prev) => Math.max(0, prev - 1));
                     }}
                     disabled={currentStepIdx === 0}
@@ -956,7 +1031,15 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsPlaying(!isPlaying)}
+                    onClick={() => {
+                      if (isPlaying) {
+                        setIsPlaying(false);
+                        setIsPausedDuringPlay(true);
+                      } else {
+                        setIsPlaying(true);
+                        setIsPausedDuringPlay(false);
+                      }
+                    }}
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow"
                   >
                     {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -967,6 +1050,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     type="button"
                     onClick={() => {
                       setIsPlaying(false);
+                      setIsPausedDuringPlay(false);
                       setCurrentStepIdx((prev) => Math.min(activeSteps.length - 1, prev + 1));
                     }}
                     disabled={currentStepIdx === activeSteps.length - 1}

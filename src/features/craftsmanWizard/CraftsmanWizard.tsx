@@ -42,6 +42,7 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
 
   // Hiển thị modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
   const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
+  const [activeHV02WorkItemId, setActiveHV02WorkItemId] = useState<number | undefined>(undefined);
 
   // Đổi công trình thì reset activeWorkItemId và draft để tránh mang số đo công trình cũ sang công trình mới (C11)
   React.useEffect(() => {
@@ -226,7 +227,18 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
       {showHV02Guide && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
           <div className="w-full max-w-5xl my-auto">
-            <HV02InteractiveGuide projectId={projectId} onClose={() => setShowHV02Guide(false)} />
+            <HV02InteractiveGuide
+              projectId={projectId}
+              activeWorkItemId={activeHV02WorkItemId}
+              onActiveWorkItemIdChange={setActiveHV02WorkItemId}
+              onSavedToProject={(id) => {
+                if (onSavedToProject) onSavedToProject(id);
+              }}
+              onClose={() => {
+                setShowHV02Guide(false);
+                setActiveHV02WorkItemId(undefined);
+              }}
+            />
           </div>
         </div>
       )}
