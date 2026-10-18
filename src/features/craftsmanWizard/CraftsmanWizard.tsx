@@ -11,6 +11,7 @@ import type { ContextDraft, ContextDraftPatch } from '../contextLibrary/types';
 import { VisualTemplateGallery } from './VisualTemplateGallery';
 import { TouchSketchpad } from './TouchSketchpad';
 import { WorkshopCutCardsView } from './WorkshopCutCardsView';
+import { HV02InteractiveGuide } from '../../components/guide/HV02InteractiveGuide';
 
 export interface CraftsmanWizardProps {
   projectId: number | null;
@@ -36,6 +37,19 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
     createCraftsmanDraft(selectedTemplate.id)
   );
 
+  // ID hạng mục đã lưu trong CSDL công trình (được giữ ổn định khi chuyển qua lại giữa các bước)
+  const [activeWorkItemId, setActiveWorkItemId] = useState<number | undefined>(undefined);
+
+  // Hiển thị modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
+  const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
+
+  // Đổi công trình thì reset activeWorkItemId và draft để tránh mang số đo công trình cũ sang công trình mới (C11)
+  React.useEffect(() => {
+    setActiveWorkItemId(undefined);
+    setDraft(createCraftsmanDraft(selectedTemplate.id));
+    setEdgeAttributes({});
+  }, [projectId, selectedTemplate.id]);
+
   // Trạng thái các cạnh thực tế ngoài công trình (áp tường, lộ mũi, líp mòi...)
   const [edgeAttributes, setEdgeAttributes] = useState<Record<string, EdgeAttribute>>({});
 
@@ -50,15 +64,26 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
     const newDraft = createCraftsmanDraft(template.id);
     setDraft(newDraft);
     setEdgeAttributes({});
+    setActiveWorkItemId(undefined); // Reset ID hạng mục khi đổi sang mẫu mới
     setCurrentStep(2); // Chuyển thẳng sang Bước 2 để đo
   };
 
-  // Cập nhật từng thông số đo trong nháp
+  // Cập nhật từng thông số đo trong nháp: Chỉ đánh dấu trường được sửa thành 'measured'
   const handleChangeDraft = (patch: ContextDraftPatch) => {
     setDraft((prev) => {
       const nextNumbers = patch.numbers ? { ...prev.numbers, ...patch.numbers } : prev.numbers;
       const nextEdges = patch.edges ? { ...prev.edges, ...patch.edges } : prev.edges;
       const nextChoices = patch.choices ? { ...prev.choices, ...patch.choices } : prev.choices;
+
+      const nextFieldSources = { ...(prev.fieldSources || {}) };
+      if (patch.numbers) {
+        for (const k of Object.keys(patch.numbers)) {
+          nextFieldSources[k] = 'measured';
+        }
+      }
+
+      const hasDefaultField = Object.values(nextFieldSources).some((src) => src === 'template_default');
+      const measurementSource = hasDefaultField ? 'sample' : 'measured';
 
       return {
         ...prev,
@@ -66,7 +91,10 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
         numbers: nextNumbers,
         edges: nextEdges,
         choices: nextChoices,
-        measurementSource: 'measured',
+        fieldSources: nextFieldSources,
+        measurementSource,
+        confirmed: false,
+        confirmationSignature: undefined,
       };
     });
   };
@@ -81,7 +109,7 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
     setEdgeAttributes((prev) => ({ ...prev, [key]: attr }));
 
     // Cập nhật cả edges trong draft nếu khớp
-    const edgeMapping: Record<EdgeAttribute, 'wall' | 'exposed' | 'joined'> = {
+    const edgeMapping: Partial<Record<EdgeAttribute, 'wall' | 'exposed' | 'joined'>> = {
       wall_rough: 'wall',
       exposed_nosing: 'exposed',
       overlap_riser: 'joined',
@@ -159,6 +187,7 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
         <VisualTemplateGallery
           selectedTemplateId={selectedTemplate.id}
           onSelectTemplate={handleSelectTemplate}
+          onOpenHV02Guide={() => setShowHV02Guide(true)}
         />
       )}
 
@@ -182,11 +211,24 @@ export const CraftsmanWizard: React.FC<CraftsmanWizardProps> = ({
           draft={draft}
           evalResult={evalResult}
           projectId={projectId}
+          activeWorkItemId={activeWorkItemId}
+          onActiveWorkItemIdChange={setActiveWorkItemId}
+          onDraftChange={setDraft}
           onGoBackToSketchpad={() => setCurrentStep(2)}
           onSavedToProject={(id) => {
+            setActiveWorkItemId(id);
             if (onSavedToProject) onSavedToProject(id);
           }}
         />
+      )}
+
+      {/* Modal Cẩm nang hình học thực hành Bài HV02 */}
+      {showHV02Guide && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-5xl my-auto">
+            <HV02InteractiveGuide projectId={projectId} onClose={() => setShowHV02Guide(false)} />
+          </div>
+        </div>
       )}
     </div>
   );

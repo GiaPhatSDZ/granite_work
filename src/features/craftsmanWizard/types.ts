@@ -1,5 +1,7 @@
-import type { ContextDraft, ContextDrawingView, StoneCutPiece } from '../contextLibrary/types';
+import type { ContextDraft, ContextDrawingView, StoneCutPiece, FieldSource } from '../contextLibrary/types';
 import type { GeometryValidation } from '../../types/stone';
+
+export type { FieldSource };
 
 export type WizardStep = 1 | 2 | 3;
 
@@ -12,9 +14,10 @@ export type CraftsmanCategory =
 
 export type EdgeAttribute =
   | 'wall_rough'      // Áp tường - cắt thô thẳng
-  | 'exposed_nosing'  // Lộ mũi - lơi ra +2cm, mài bóng
-  | 'overlap_riser'   // Gối cổ - giật thụt -1cm
-  | 'miter_45';       // Líp mòi vát 45° chừa sống chỉ 1.5mm
+  | 'exposed_nosing'  // Cạnh lộ ngoài hoàn thiện
+  | 'overlap_riser'   // Cạnh giáp cổ bậc
+  | 'miter_45'        // Líp mòi vát 45°
+  | 'unconfirmed';    // Chưa xác định trạng thái
 
 export interface DimensionPillSpec {
   key: string;

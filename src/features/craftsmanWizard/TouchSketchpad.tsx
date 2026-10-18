@@ -1,5 +1,5 @@
 // src/features/craftsmanWizard/TouchSketchpad.tsx
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   HelpCircle,
   Sparkles,
@@ -8,6 +8,8 @@ import {
   Scissors,
   AlertTriangle,
   Pencil,
+  Link2,
+  Unlink,
 } from 'lucide-react';
 import type { CraftsmanCoreTemplate, DimensionPillSpec, EdgeAttribute } from './types';
 import type { ContextDraft, ContextDraftPatch, EvaluatedContextResult } from '../contextLibrary/types';
@@ -41,10 +43,21 @@ export const TouchSketchpad: React.FC<TouchSketchpadProps> = ({
 }) => {
   const [activeEditingPill, setActiveEditingPill] = useState<DimensionPillSpec | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [syncBorders, setSyncBorders] = useState<boolean>(() => {
+    if (template.id !== 'chieu_nghi_nhan_vien') return true;
+    const n = draft.numbers;
+    if (n.backBorder != null && n.frontBorder != null && n.backBorder !== n.frontBorder) return false;
+    if (n.leftBorder != null && n.frontBorder != null && n.leftBorder !== n.frontBorder) return false;
+    if (n.rightBorder != null && n.frontBorder != null && n.rightBorder !== n.frontBorder) return false;
+    return true;
+  });
+
+  const isBorderKey = (k: string) =>
+    k === 'frontBorder' || k === 'backBorder' || k === 'leftBorder' || k === 'rightBorder';
 
   const handleApplyValue = (key: string, val: number) => {
-    // Nếu là viền chiếu nghỉ, đồng bộ 4 cạnh viền
-    if (template.id === 'chieu_nghi_nhan_vien' && key === 'frontBorder') {
+    // Nếu là viền chiếu nghỉ và đang bật chế độ liên kết 4 viền
+    if (template.id === 'chieu_nghi_nhan_vien' && isBorderKey(key) && syncBorders) {
       onChangeDraft({
         numbers: {
           frontBorder: val,
@@ -54,6 +67,7 @@ export const TouchSketchpad: React.FC<TouchSketchpadProps> = ({
         },
       });
     } else {
+      // Khi tắt liên kết hoặc các cạnh khác: chỉ sửa đúng cạnh đó
       onChangeDraft({
         numbers: { [key]: val },
       });
@@ -63,6 +77,70 @@ export const TouchSketchpad: React.FC<TouchSketchpadProps> = ({
   const handleApplyEdgeAttr = (key: string, attr: EdgeAttribute) => {
     onUpdateEdgeAttribute(key, attr);
   };
+
+  const activePills: DimensionPillSpec[] = useMemo(() => {
+    if (template.id === 'chieu_nghi_nhan_vien' && !syncBorders) {
+      const res: DimensionPillSpec[] = [];
+      for (const p of template.pills) {
+        if (p.key === 'frontBorder') {
+          res.push(
+            {
+              key: 'frontBorder',
+              label: 'Bản rộng viền trước',
+              shortLabel: 'Viền trước',
+              unit: 'cm',
+              defaultSample: 17.25,
+              placement: 'center',
+              posXPercent: 50,
+              posYPercent: 82,
+              isBorder: true,
+              guideTip: 'Bản rộng viền cạnh trước chiếu nghỉ',
+            },
+            {
+              key: 'backBorder',
+              label: 'Bản rộng viền sau',
+              shortLabel: 'Viền sau',
+              unit: 'cm',
+              defaultSample: 17.25,
+              placement: 'center',
+              posXPercent: 50,
+              posYPercent: 20,
+              isBorder: true,
+              guideTip: 'Bản rộng viền cạnh sau áp tường',
+            },
+            {
+              key: 'leftBorder',
+              label: 'Bản rộng viền trái',
+              shortLabel: 'Viền trái',
+              unit: 'cm',
+              defaultSample: 17.25,
+              placement: 'center',
+              posXPercent: 20,
+              posYPercent: 50,
+              isBorder: true,
+              guideTip: 'Bản rộng viền cạnh bên trái',
+            },
+            {
+              key: 'rightBorder',
+              label: 'Bản rộng viền phải',
+              shortLabel: 'Viền phải',
+              unit: 'cm',
+              defaultSample: 17.25,
+              placement: 'center',
+              posXPercent: 80,
+              posYPercent: 50,
+              isBorder: true,
+              guideTip: 'Bản rộng viền cạnh bên phải',
+            }
+          );
+        } else {
+          res.push(p);
+        }
+      }
+      return res;
+    }
+    return template.pills;
+  }, [template, syncBorders]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -82,6 +160,24 @@ export const TouchSketchpad: React.FC<TouchSketchpadProps> = ({
 
         {/* Nút tác vụ nhanh */}
         <div className="flex items-center gap-2">
+          {template.id === 'chieu_nghi_nhan_vien' && (
+            <button
+              type="button"
+              onClick={() => setSyncBorders(!syncBorders)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition shadow ${
+                syncBorders
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+              }`}
+              title={syncBorders ? 'Đang bật đồng bộ 4 viền bằng nhau' : 'Đang cho phép chỉnh từng viền độc lập'}
+            >
+              {syncBorders ? <Link2 className="w-3.5 h-3.5" /> : <Unlink className="w-3.5 h-3.5" />}
+              <span className="text-xs font-bold">
+                {syncBorders ? '🔗 Liên kết 4 viền' : '🔓 Viền độc lập'}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => onUpdateFullDraft(loadContextSamples(draft))}
@@ -123,7 +219,7 @@ export const TouchSketchpad: React.FC<TouchSketchpadProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {template.pills.map((pill) => {
+            {activePills.map((pill) => {
               const currentVal = draft.numbers[pill.key] ?? pill.defaultSample;
               return (
                 <button

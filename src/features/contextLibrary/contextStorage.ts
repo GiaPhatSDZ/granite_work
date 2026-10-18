@@ -108,6 +108,18 @@ export function sanitizeContextDraft(raw: any): ContextDraft | null {
   const measurementSource: 'measured' | 'sample' = raw.measurementSource === 'sample' ? 'sample' : 'measured';
   const confirmed = Boolean(raw.confirmed);
 
+  // Sanitize fieldSources
+  let fieldSources: Record<string, import('./types').FieldSource> | undefined;
+  if (raw.fieldSources && typeof raw.fieldSources === 'object') {
+    fieldSources = {};
+    const validSources: import('./types').FieldSource[] = ['template_default', 'measured', 'computed', 'confirmed'];
+    for (const [k, v] of Object.entries(raw.fieldSources)) {
+      if (validSources.includes(v as import('./types').FieldSource)) {
+        fieldSources[k] = v as import('./types').FieldSource;
+      }
+    }
+  }
+
   return {
     schemaVersion: 1,
     templateId: template.id,
@@ -124,6 +136,7 @@ export function sanitizeContextDraft(raw: any): ContextDraft | null {
     confirmationSignature: typeof raw.confirmationSignature === 'string' ? raw.confirmationSignature : undefined,
     measurementSource,
     borderUndo: raw.borderUndo && typeof raw.borderUndo === 'object' ? raw.borderUndo : undefined,
+    fieldSources,
   };
 }
 
@@ -191,6 +204,11 @@ export async function saveContextDraftToWorkItem(
   if (existingWorkItemId) {
     const existing = await db.workItems.get(existingWorkItemId);
     if (existing) {
+      if (existing.projectId !== projectId) {
+        throw new Error(
+          `Hạng mục #${existingWorkItemId} thuộc về Dự án #${existing.projectId}, không thể lưu đè vào Dự án #${projectId}`
+        );
+      }
       await db.workItems.put({
         ...record,
         id: existingWorkItemId,

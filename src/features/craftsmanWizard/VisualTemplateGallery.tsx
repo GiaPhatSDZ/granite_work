@@ -7,11 +7,13 @@ import type { CraftsmanCategory, CraftsmanCoreTemplate } from './types';
 interface VisualTemplateGalleryProps {
   selectedTemplateId: string;
   onSelectTemplate: (template: CraftsmanCoreTemplate) => void;
+  onOpenHV02Guide?: () => void;
 }
 
 export const VisualTemplateGallery: React.FC<VisualTemplateGalleryProps> = ({
   selectedTemplateId,
   onSelectTemplate,
+  onOpenHV02Guide,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<CraftsmanCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -229,6 +231,43 @@ export const VisualTemplateGallery: React.FC<VisualTemplateGalleryProps> = ({
           );
         })}
       </div>
+
+      {/* ================= BANNER ĐẶC BIỆT: BÀI HV02 SAO 8 CÁNH ================= */}
+      {onOpenHV02Guide && (
+        <div className="bg-gradient-to-r from-amber-950/60 via-slate-900 to-sky-950/60 border-2 border-amber-500/70 rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-2xl">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-2xl shadow-lg shadow-amber-500/30 shrink-0">
+              ⭐
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-950 px-2 py-0.5 rounded-full border border-amber-500/40">
+                  CẨM NANG HÌNH HỌC THỰC HÀNH
+                </span>
+                <span className="text-[10px] text-emerald-400 font-bold bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-700">
+                  16 Viên Ghép Phẳng Sáng/Tối
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-slate-100 mt-1">
+                Bài HV02: Sao 8 Cánh Ghép Phẳng (Dưỡng In 1:1 & Animation Từng Bước)
+              </h3>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Hai cách lấy dấu (Thước mét + Ke vuông & Compa + Góc), tự động sinh dưỡng 2 tay trái/phải và 16 thẻ cắt phôi xưởng.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenHV02Guide}
+            className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-lg active:scale-95"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Mở Cẩm Nang & Dưỡng 1:1</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Lưới thẻ hình vẽ khổ lớn */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

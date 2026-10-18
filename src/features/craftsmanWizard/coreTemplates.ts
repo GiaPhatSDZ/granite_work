@@ -665,19 +665,20 @@ export function createCraftsmanDraft(templateId: string): ContextDraft {
   return draft;
 }
 
-export function evaluateCraftsmanDraft(templateId: string, draft: ContextDraft): EvaluatedContextResult {
-  const tmpl = CRAFTSMAN_CORE_TEMPLATES.find((t) => t.id === templateId);
-  if (tmpl) {
-    if (tmpl.id === 'chieu_nghi_nhan_vien' && draft.numbers.frontBorder) {
-      const b = draft.numbers.frontBorder;
-      if (draft.numbers.backBorder === null || draft.numbers.backBorder === undefined) draft.numbers.backBorder = b;
-      if (draft.numbers.leftBorder === null || draft.numbers.leftBorder === undefined) draft.numbers.leftBorder = b;
-      if (draft.numbers.rightBorder === null || draft.numbers.rightBorder === undefined) draft.numbers.rightBorder = b;
-    } else if (tmpl.id === 'chi_phao_nep_vat' && draft.numbers.depth) {
-      draft.thicknessMm = Math.round(draft.numbers.depth * 10);
-      draft.choices.profile = 'chamfer';
-    }
-  }
-  return evaluateContextDraft(draft);
+export function evaluateCraftsmanDraft(_templateId: string, draft: ContextDraft): EvaluatedContextResult {
+  // Clone draft để đảm bảo hàm thuần túy (pure function), tuyệt đối KHÔNG mutate tham số đầu vào
+  const cloned: ContextDraft = {
+    ...draft,
+    numbers: { ...draft.numbers },
+    edges: { ...draft.edges },
+    choices: { ...draft.choices },
+    layers: draft.layers.map((l) => ({ ...l })),
+    openings: draft.openings.map((o) => ({ ...o })),
+    fieldSources: draft.fieldSources ? { ...draft.fieldSources } : undefined,
+  };
+
+  // Tuyệt đối KHÔNG tự ý đổi stoneThicknessMm theo chiều sâu chỉ phào
+  // và KHÔNG tự ý bù viền thiếu khi thợ đã chọn chế độ viền độc lập
+  return evaluateContextDraft(cloned);
 }
 

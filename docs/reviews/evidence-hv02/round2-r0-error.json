@@ -1,0 +1,8 @@
+[
+  {
+    "level": "error",
+    "message": "TypeError: Cannot read properties of undefined (reading 'targetLines')\n    at http://127.0.0.1:4181/assets/index-Czk10kUk.js:161:2035\n    at Object.Vs [as useMemo] (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:58113)\n    at e.useMemo (http://127.0.0.1:4181/assets/index-Czk10kUk.js:1:8661)\n    at ar (http://127.0.0.1:4181/assets/index-Czk10kUk.js:161:1997)\n    at Wo (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:49212)\n    at Lc (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:72031)\n    at il (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:82953)\n    at Jd (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:128379)\n    at Gd (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:127426)\n    at Wd (http://127.0.0.1:4181/assets/index-Czk10kUk.js:8:127259)",
+    "timestamp": "2026-10-18T16:14:53.674Z",
+    "url": "http://127.0.0.1:4181/assets/index-Czk10kUk.js"
+  }
+]

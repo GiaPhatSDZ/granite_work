@@ -70,6 +70,7 @@ import { Landing3DViewer } from './components/cad/Landing3DViewer';
 import { StepByStepCanvas2D } from './components/cad/StepByStepCanvas2D';
 import { SlabOptimizerCanvas } from './components/cad/SlabOptimizerCanvas';
 import { SlabCalibratorModal } from './components/cad/SlabCalibratorModal';
+import { HV02InteractiveGuide } from './components/guide/HV02InteractiveGuide';
 
 export function App() {
   // ================= 1. Quản lý Dự án & Hồ sơ (Dexie.js) =================
@@ -87,6 +88,9 @@ export function App() {
 
   // Chế độ giao diện: 'craftsman' (Thợ Đá Thực Chiến - Mặc định) hoặc 'engineer' (Bảng tính kỹ thuật 120 Mẫu)
   const [appMode, setAppMode] = useState<'craftsman' | 'engineer'>('craftsman');
+
+  // Modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
+  const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -2711,6 +2715,31 @@ export function App() {
               canvasRefOut={activeCanvasRef}
             />
 
+            {/* Nút mở cẩm nang HV02 nếu đang chọn Sao 8 cánh */}
+            {starType === 'star_8' && (
+              <div className="bg-gradient-to-r from-amber-950/60 to-slate-900 border-2 border-amber-500/70 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
+                <div>
+                  <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider block">
+                    CẨM NANG HÌNH HỌC THỰC HÀNH BÀI HV02
+                  </span>
+                  <h4 className="text-sm font-black text-slate-100">
+                    Sao 8 Cánh Ghép Phẳng (16 Viên) · Dưỡng 1:1 & Animation Từng Bước
+                  </h4>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Đối chiếu 2 cách dựng: Thước mét + Ke vuông & Compa + Góc; xuất phiếu cắt và dưỡng in A4.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHV02Guide(true)}
+                  className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-lg active:scale-95"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Mở Cẩm Nang & Dưỡng 1:1</span>
+                </button>
+              </div>
+            )}
+
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
@@ -3698,6 +3727,20 @@ export function App() {
             setShowCalibratorModal(false);
           }}
         />
+      )}
+
+      {/* ================= MODAL CẨM NANG BÀI HV02 SAO 8 CÁNH ================= */}
+      {showHV02Guide && (
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-5xl my-auto">
+            <HV02InteractiveGuide
+              initialR={starRadius}
+              initialRInner={star3DResult.innerRadiusCm}
+              projectId={selectedProjectId ?? null}
+              onClose={() => setShowHV02Guide(false)}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

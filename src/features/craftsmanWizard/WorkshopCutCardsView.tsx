@@ -6,6 +6,8 @@ import {
   Save,
   ArrowLeft,
   CheckCircle,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 import type { CraftsmanCoreTemplate } from './types';
 import type { ContextDraft, EvaluatedContextResult } from '../contextLibrary/types';
@@ -18,6 +20,9 @@ interface WorkshopCutCardsViewProps {
   draft: ContextDraft;
   evalResult: EvaluatedContextResult;
   projectId: number | null;
+  activeWorkItemId?: number;
+  onActiveWorkItemIdChange?: (id: number) => void;
+  onDraftChange?: (draft: ContextDraft) => void;
   onGoBackToSketchpad: () => void;
   onSavedToProject?: (savedWorkItemId: number) => void;
 }
@@ -27,13 +32,15 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
   draft,
   evalResult,
   projectId,
+  activeWorkItemId,
+  onActiveWorkItemIdChange,
+  onDraftChange,
   onGoBackToSketchpad,
   onSavedToProject,
 }) => {
   const [copyAllSuccess, setCopyAllSuccess] = useState<boolean>(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
-  const [savedItemId, setSavedItemId] = useState<number | undefined>(undefined);
 
   // Danh sách phôi: Ưu tiên phôi đã xác nhận (pieces), nếu chưa thì lấy phôi sơ bộ (preliminaryPieces)
   const pieceList = evalResult.pieces.length > 0 ? evalResult.pieces : evalResult.preliminaryPieces;
@@ -50,12 +57,34 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
   const filteredPieces =
     activeFilter === 'ALL' ? pieceList : pieceList.filter((p) => p.colorRole === activeFilter);
 
+  // Kiểm tra trạng thái đã chốt hay còn là bản nháp
+  const isDraft = !draft.confirmed || evalResult.pieces.length === 0;
+
   // Sao chép toàn bộ danh sách gửi Zalo xưởng
   const handleCopyAllToZalo = () => {
+    const defaultFields = Object.entries(draft.fieldSources || {})
+      .filter(([_, src]) => src === 'template_default')
+      .map(([k]) => k);
+
+    const header = isDraft
+      ? [
+          `⚠️ [BẢN NHÁP — CHƯA XÁC NHẬN DÙNG ĐỂ CẮT ĐÁ]`,
+          `Mẫu: ${template.name.toUpperCase()}`,
+          ...(defaultFields.length > 0
+            ? [`- CÁC THÔNG SỐ CÒN DÙNG SỐ MẪU: ${defaultFields.join(', ')}`]
+            : []),
+          `- CẢNH BÁO: Phôi bên dưới chỉ mang tính chất dự toán sơ bộ, bắt buộc đo thực tế tại công trình trước khi cắt!`,
+          `Tổng số phôi sơ bộ: ${totalPieces} viên | Diện tích thô ước tính: ${totalAreaM2} m²`,
+        ]
+      : [
+          `📦 [THỢ ĐÁ CAD] LỆNH CẮT PHÔI XƯỞNG (ĐÃ XÁC NHẬN)`,
+          `Mẫu: ${template.name.toUpperCase()}`,
+          `Mã nghiệm thu: ${draft.confirmationSignature || 'CONFIRMED'}`,
+          `Tổng số phôi: ${totalPieces} viên | Diện tích thô: ${totalAreaM2} m²`,
+        ];
+
     const lines = [
-      `📦 [THỢ ĐÁ CAD] LỆNH CẮT PHÔI XƯỞNG`,
-      `Mẫu: ${template.name.toUpperCase()}`,
-      `Tổng số phôi: ${totalPieces} viên | Diện tích thô ước tính: ${totalAreaM2} m²`,
+      ...header,
       `-----------------------------------------`,
       ...pieceList.map((p, idx) => {
         return [
@@ -78,25 +107,61 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
     }
   };
 
-  // Lưu hồ sơ vào CSDL công trình
-  const handleSaveToProject = async () => {
+  // Hành động 1: Lưu nháp (KHÔNG tự động gọi xác nhận)
+  const handleSaveDraft = async () => {
     if (!projectId) {
       alert('Vui lòng chọn hoặc tạo một Công Trình trước khi lưu!');
       return;
     }
 
     try {
-      // Đảm bảo draft đã được xác nhận để lưu đầy đủ phôi
-      const draftToSave = draft.confirmed ? draft : confirmContextDraft(draft);
-      const id = await saveContextDraftToWorkItem(projectId, draftToSave, savedItemId);
-      setSavedItemId(id);
-      setSaveSuccessMsg('Đã lưu thành công lệnh cắt vào hồ sơ công trình!');
+      const draftToSave = { ...draft, confirmed: false };
+      const id = await saveContextDraftToWorkItem(projectId, draftToSave, activeWorkItemId);
+      if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(id);
+      setSaveSuccessMsg('Đã lưu thành công bản nháp vào hồ sơ công trình!');
       setTimeout(() => setSaveSuccessMsg(null), 3000);
       if (onSavedToProject) {
         onSavedToProject(id);
       }
     } catch (err: any) {
-      alert(`Lỗi khi lưu vào hồ sơ: ${err.message}`);
+      alert(`Lỗi khi lưu bản nháp: ${err.message}`);
+    }
+  };
+
+  // Hành động 2: Xác nhận số đo (Chỉ mở khóa khi isValid === true)
+  const handleConfirmMeasurements = async () => {
+    if (!projectId) {
+      alert('Vui lòng chọn hoặc tạo một Công Trình trước khi xác nhận!');
+      return;
+    }
+    if (!evalResult.validation.isValid) {
+      alert('Số đo hiện tại chưa hợp lệ, không thể xác nhận lệnh cắt!');
+      return;
+    }
+
+    try {
+      const confirmedDraft = confirmContextDraft(draft);
+      if (!confirmedDraft.confirmed) {
+        const templateDefaults = Object.entries(draft.fieldSources || {})
+          .filter(([_, src]) => src === 'template_default')
+          .map(([k]) => k);
+        const reason = templateDefaults.length > 0
+          ? `Vẫn còn các thông số đang dùng giá trị mẫu chưa đo: ${templateDefaults.join(', ')}. Hãy chạm vào các cạnh để nhập số đo thực tế trước khi xác nhận!`
+          : 'Số đo chưa đạt điều kiện xác nhận xuất xưởng!';
+        alert(`Không thể xác nhận lệnh cắt:\n${reason}`);
+        return;
+      }
+
+      const id = await saveContextDraftToWorkItem(projectId, confirmedDraft, activeWorkItemId);
+      if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(id);
+      if (onDraftChange) onDraftChange(confirmedDraft);
+      setSaveSuccessMsg('Đã xác nhận số đo và chốt lệnh cắt phôi xưởng thành công!');
+      setTimeout(() => setSaveSuccessMsg(null), 3000);
+      if (onSavedToProject) {
+        onSavedToProject(id);
+      }
+    } catch (err: any) {
+      alert(`Lỗi khi xác nhận số đo: ${err.message}`);
     }
   };
 
@@ -113,6 +178,11 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-mono">
               {totalPieces} phôi ({totalAreaM2} m²)
             </span>
+            {isDraft && (
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700 font-mono">
+                BẢN NHÁP
+              </span>
+            )}
           </h2>
         </div>
 
@@ -125,6 +195,31 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
           >
             <ArrowLeft className="w-4 h-4 text-amber-400" />
             <span>Sửa lại số đo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold transition shadow active:scale-95"
+            title="Lưu bản nháp để tiếp tục chỉnh sửa sau"
+          >
+            <Save className="w-4 h-4 text-slate-400" />
+            <span>Lưu nháp</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleConfirmMeasurements}
+            disabled={!evalResult.validation.isValid}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow active:scale-95 ${
+              evalResult.validation.isValid
+                ? 'bg-sky-600 hover:bg-sky-500 text-white'
+                : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+            }`}
+            title="Xác nhận số đo chính thức để gửi xưởng cắt phôi"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Xác nhận số đo</span>
           </button>
 
           <button
@@ -144,18 +239,9 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
             ) : (
               <>
                 <Copy className="w-4 h-4" />
-                <span>📋 Sao chép gửi Zalo xưởng</span>
+                <span>{isDraft ? '📋 Sao chép Zalo (Bản nháp)' : '📋 Sao chép gửi Zalo xưởng'}</span>
               </>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSaveToProject}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow active:scale-95"
-          >
-            <Save className="w-4 h-4" />
-            <span>Lưu công trình</span>
           </button>
         </div>
       </div>
@@ -165,6 +251,16 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
         <div className="p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-lg animate-fade-in">
           <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{saveSuccessMsg}</span>
+        </div>
+      )}
+
+      {/* Cảnh báo bản nháp nếu chưa xác nhận */}
+      {isDraft && (
+        <div className="p-3 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-200 text-xs font-semibold flex items-center gap-2 shadow">
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            [BẢN NHÁP — CHƯA XÁC NHẬN SỐ ĐO]: Phôi bên dưới chỉ mang tính chất dự toán sơ bộ. Vui lòng bấm &quot;Xác nhận số đo&quot; sau khi đã kiểm tra thực tế tại công trình.
+          </span>
         </div>
       )}
 
@@ -227,7 +323,7 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
       {filteredPieces.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredPieces.map((piece, idx) => (
-            <VisualPieceCard key={piece.id || idx} piece={piece} index={idx} />
+            <VisualPieceCard key={piece.id || idx} piece={piece} index={idx} isDraft={isDraft} />
           ))}
         </div>
       ) : (

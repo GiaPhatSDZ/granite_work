@@ -55,10 +55,11 @@ export const QuickEditPopover: React.FC<QuickEditPopoverProps> = ({
   };
 
   const edgeOptions: { id: EdgeAttribute; label: string; icon: string; desc: string }[] = [
-    { id: 'exposed_nosing', label: 'Lộ mũi', icon: '✨', desc: 'Lơi ra +2.0cm, mài bóng cạnh' },
-    { id: 'miter_45', label: 'Líp mòi 45°', icon: '⚡', desc: 'Soi mòi ghép góc, chừa sống 1.5mm' },
+    { id: 'exposed_nosing', label: 'Cạnh lộ mũi', icon: '✨', desc: 'Mặt lộ hoàn thiện, mài bóng cạnh' },
+    { id: 'miter_45', label: 'Líp mòi 45°', icon: '⚡', desc: 'Vát mép ghép mòi hoàn thiện' },
     { id: 'wall_rough', label: 'Áp tường', icon: '🧱', desc: 'Cắt thô thẳng, gối vào tường' },
-    { id: 'overlap_riser', label: 'Gối cổ', icon: '📐', desc: 'Giật thụt vào -1.0cm đỡ cổ bậc' },
+    { id: 'overlap_riser', label: 'Giáp cổ bậc', icon: '📐', desc: 'Cạnh tiếp giáp đỡ cổ bậc' },
+    { id: 'unconfirmed', label: 'Chưa xác nhận', icon: '❓', desc: 'Chưa chốt cấu tạo cạnh này' },
   ];
 
   return (

@@ -6,9 +6,10 @@ import type { Point2D, StoneCutPiece } from '../../types/stone';
 interface VisualPieceCardProps {
   piece: StoneCutPiece;
   index: number;
+  isDraft?: boolean;
 }
 
-export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }) => {
+export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index, isDraft = false }) => {
   const [copied, setCopied] = useState<boolean>(false);
 
   const blankL = piece.blankLengthCm;
@@ -135,14 +136,18 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
 
   // Sao chép văn bản gửi Zalo
   const handleCopyZalo = () => {
+    const header = isDraft
+      ? `⚠️ [BẢN NHÁP — CHƯA XÁC NHẬN DÙNG ĐỂ CẮT ĐÁ]\n📐 PHÔI: ${piece.partName.toUpperCase()}`
+      : `📐 [THỢ ĐÁ CAD] PHÔI: ${piece.partName.toUpperCase()}`;
     const textLines = [
-      `📐 [THỢ ĐÁ CAD] PHÔI: ${piece.partName.toUpperCase()}`,
+      header,
       `- Số lượng: ${piece.quantity} viên`,
       `- Khổ phôi xẻ thô: ${blankL} × ${blankW} cm`,
       `- Loại đá: ${styleConfig.label}`,
       `- Xử lý cạnh: ${piece.edgeFinishing}`,
       `- Hướng dẫn vạch mực:`,
       ...piece.markingInstructions.map((inst) => `  • ${inst}`),
+      ...(isDraft ? [`- Lưu ý: Bản nháp sơ bộ, phải đo đạc đối chiếu tại công trình trước khi cắt!`] : []),
     ];
     const fullText = textLines.join('\n');
 
@@ -153,8 +158,8 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
     }
   };
 
-  const isMiter = /mòi|miter|45/i.test(piece.edgeFinishing);
-  const isPolish = /bóng|mép|lộ/i.test(piece.edgeFinishing);
+  const hasMiterEdge = Boolean(piece.edges?.some((e) => e.finishType === 'miter'));
+  const hasPolishEdge = Boolean(piece.edges?.some((e) => e.finishType === 'polish'));
 
   return (
     <div className="bg-slate-900 border-2 border-slate-800 hover:border-amber-500/50 rounded-2xl overflow-hidden shadow-xl transition flex flex-col">
@@ -175,6 +180,12 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
             {styleConfig.label}
           </span>
         </div>
+      </div>
+
+      {/* Banner Khổ phôi thô trên cùng khung bản vẽ */}
+      <div className="px-3.5 py-1.5 bg-slate-950 border-b border-slate-800 text-center flex items-center justify-center gap-1.5 font-mono text-xs font-bold text-amber-300">
+        <span className="text-slate-400 font-sans font-semibold text-[11px]">Khổ phôi xẻ thô:</span>
+        <span>{blankL} × {blankW} cm</span>
       </div>
 
       {/* ================= BẢN VẼ HÌNH HỌC PHÔI SVG ================= */}
@@ -228,19 +239,6 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
             strokeDasharray="2.5 2.5"
           />
 
-          {/* Nhãn khổ phôi thô */}
-          <text
-            x={blankL / 2}
-            y={-2.5}
-            textAnchor="middle"
-            fill="#94a3b8"
-            fontSize="2.8"
-            fontWeight="bold"
-            fontFamily="monospace"
-          >
-            Khổ phôi thô: {blankL} × {blankW} cm
-          </text>
-
           {/* 2. ĐA GIÁC VIÊN ĐÁ CẮT TINH THỰC TẾ */}
           <polygon
             points={polygonPoints.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -286,17 +284,42 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
             );
           })}
 
-          {/* 4. CHỈ BÁO GIA CÔNG CẠNH (LÍP MÒI 45° HOẶC MÀI BÓNG) */}
-          {isMiter && (
-            <polyline
-              points={polygonPoints.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="2.0"
-              strokeDasharray="4 2"
-              opacity="0.9"
-            />
-          )}
+          {/* 4. CHỈ BÁO GIA CÔNG CẠNH DỰA TRÊN piece.edges (KHÔNG SUY ĐOÁN TOÀN BỘ ĐA GIÁC) */}
+          {piece.edges && piece.edges.length > 0 &&
+            piece.edges.map((edgeAttr, i) => {
+              const targetEdge = edges[i];
+              if (!targetEdge) return null;
+              if (edgeAttr.finishType === 'miter') {
+                return (
+                  <line
+                    key={`miter-${i}`}
+                    x1={targetEdge.p1.x}
+                    y1={targetEdge.p1.y}
+                    x2={targetEdge.p2.x}
+                    y2={targetEdge.p2.y}
+                    stroke="#10b981"
+                    strokeWidth="2.0"
+                    strokeDasharray="4 2"
+                    strokeLinecap="round"
+                  />
+                );
+              }
+              if (edgeAttr.finishType === 'polish') {
+                return (
+                  <line
+                    key={`polish-${i}`}
+                    x1={targetEdge.p1.x}
+                    y1={targetEdge.p1.y}
+                    x2={targetEdge.p2.x}
+                    y2={targetEdge.p2.y}
+                    stroke="#f59e0b"
+                    strokeWidth="2.0"
+                    strokeLinecap="round"
+                  />
+                );
+              }
+              return null;
+            })}
 
           {/* 5. MŨI TÊN THỤT THƯỚC (SETBACK MEASUREMENT ARROWS) */}
           {setbacks.map((sb, idx) => {
@@ -340,13 +363,13 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
               <span className="w-3 h-0.5 bg-amber-400"></span>
               Đường cắt tinh
             </span>
-            {isMiter && (
+            {hasMiterEdge && (
               <span className="flex items-center gap-1 text-emerald-400 font-semibold">
                 <Zap className="w-3 h-3 text-emerald-400" />
                 Líp mòi 45°
               </span>
             )}
-            {isPolish && (
+            {hasPolishEdge && (
               <span className="flex items-center gap-1 text-sky-400 font-semibold">
                 <Sparkles className="w-3 h-3 text-sky-400" />
                 Mài bóng mép
@@ -361,9 +384,9 @@ export const VisualPieceCard: React.FC<VisualPieceCardProps> = ({ piece, index }
       <div className="p-3.5 space-y-2.5 flex-1 bg-slate-900/60">
         {/* Gia công cạnh */}
         <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-2">
-          {isMiter ? (
+          {hasMiterEdge ? (
             <Zap className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-          ) : isPolish ? (
+          ) : hasPolishEdge ? (
             <Sparkles className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
           ) : (
             <ArrowRightLeft className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />

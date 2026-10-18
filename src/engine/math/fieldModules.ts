@@ -1,5 +1,5 @@
 // src/engine/math/fieldModules.ts
-import type { StoneCutPiece } from '../../types/stone';
+import type { StoneCutPiece, TemplateGuideItem, WasteRegion } from '../../types/stone';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -92,6 +92,9 @@ export interface Star3DResult {
   fabricationSteps: FabricationGuideStep[];
   pieces: StarPieceInfo[];
   cutPieces: StoneCutPiece[];
+  templates?: TemplateGuideItem[];
+  wasteRegions?: WasteRegion[];
+  warnings?: string[];
 }
 
 export function calc3DStarPatternAndJig(params: {
@@ -99,9 +102,36 @@ export function calc3DStarPatternAndJig(params: {
   outerRadiusCm: number;        // Bán kính phủ bì ngoài của ngôi sao (cm)
   stoneThicknessMm?: number;    // Độ dày đá (VD: 20mm Granite hoặc 12mm Nung kết)
 }): Star3DResult {
-  const { starType, outerRadiusCm } = params;
-  const R = Math.max(10, outerRadiusCm);
-  const thicknessMm = params.stoneThicknessMm ?? 20;
+  const { starType, outerRadiusCm, stoneThicknessMm = 20 } = params;
+  const warnings: string[] = [];
+  if (!Number.isFinite(outerRadiusCm) || outerRadiusCm <= 0) {
+    warnings.push('Bán kính ngoài không hợp lệ: phải là số dương lớn hơn 0');
+    return {
+      starType,
+      starName: 'Ngôi sao không hợp lệ',
+      outerRadiusCm: 0,
+      innerRadiusCm: 0,
+      totalPieces: 0,
+      ridgeLengthCm: 0,
+      halfWingWidthCm: 0,
+      stripWidthCm: 0,
+      miterAngleDeg: 0,
+      tipAngleDeg: 0,
+      backgroundRecessSizeCm: 0,
+      jigDescription: 'Không hợp lệ',
+      masterTips: [],
+      fabricationSteps: [],
+      pieces: [],
+      cutPieces: [],
+      templates: [],
+      warnings,
+    };
+  }
+  const R = outerRadiusCm;
+  if (R < 10) {
+    warnings.push('Bán kính nhỏ hơn 10 cm: các mũi nhọn rất mảnh, cần kiểm tra khả năng cắt thực tế theo loại đá');
+  }
+  const thicknessMm = stoneThicknessMm;
 
   switch (starType) {
     // ------------------------------------------------------------------------
@@ -228,6 +258,7 @@ export function calc3DStarPatternAndJig(params: {
         fabricationSteps,
         pieces,
         cutPieces,
+        warnings,
       };
     }
 
@@ -352,6 +383,7 @@ export function calc3DStarPatternAndJig(params: {
         fabricationSteps,
         pieces,
         cutPieces,
+        warnings,
       };
     }
 
@@ -474,6 +506,7 @@ export function calc3DStarPatternAndJig(params: {
         fabricationSteps,
         pieces,
         cutPieces,
+        warnings,
       };
     }
 
@@ -596,6 +629,7 @@ export function calc3DStarPatternAndJig(params: {
         fabricationSteps,
         pieces,
         cutPieces,
+        warnings,
       };
     }
 
@@ -605,11 +639,12 @@ export function calc3DStarPatternAndJig(params: {
     // ------------------------------------------------------------------------
     case 'star_8': {
       const squareSizeS = round1(R * 2); // Kích thước ô vuông bao quanh (VD: 60 cm khi R = 30 cm)
-      const waistCm = round1(R * 0.4);   // Điểm eo ngôi sao trên đường chéo (VD: 12.0 cm)
-      const r = round1(R * 0.54);
-      const ridgeLen = round1(R);
+      const waistCm = round1(R * 0.4);   // Điểm eo ngôi sao trên đường phân giác 22.5° (VD: 12.0 cm khi R = 30 cm)
+      const r = waistCm;
+      const ridgeLen = Math.ceil(R * 10) / 10;
       const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(22.5 * DEG_TO_RAD)));
-      const stripWidth = round1(r * Math.sin(22.5 * DEG_TO_RAD));
+      // Khổ phôi xẻ thô (blankWidth) bắt buộc làm tròn ra ngoài (Math.ceil) để không bị hụt phôi ngoài xưởng (C04, R2-03)
+      const stripWidth = Math.ceil(r * Math.sin(22.5 * DEG_TO_RAD) * 10) / 10;
       const halfTipAngle = Math.asin((r * Math.sin(22.5 * DEG_TO_RAD)) / sideHyp) * RAD_TO_DEG;
       const tipAngle = round1(halfTipAngle * 2);
       const recessSide = round1(R * 2 + 4);
@@ -635,27 +670,31 @@ export function calc3DStarPatternAndJig(params: {
           sideLengthCm: sideHyp,
           stripWidthCm: stripWidth,
           quantity: 8,
-          description: '8 tam giác cắt bằng cách LẬT ÚP mặt kia của miếng dưỡng lên đá tối (đối xứng gương 100%).',
+          description: '8 tam giác cắt bằng cách LẬT ÚP mặt kia của miếng dưỡng lên đá tối (đối xứng gương kiểm tra ráp thử).',
         },
       ];
 
-      const cutPieces: StoneCutPiece[] = [
+      const templates: TemplateGuideItem[] = [
         {
           id: 's8_jig_template',
-          partName: 'Miếng Dưỡng Tam Giác Chuẩn (O - Đỉnh - Eo)',
-          colorRole: 'accent_mid',
+          name: 'Miếng Dưỡng Tam Giác Chuẩn (O - Đỉnh - Eo)',
+          material: 'alu',
+          materialLabel: 'Bìa cứng / Tấm Alu',
           quantity: 1,
-          blankWidthCm: waistCm,
-          blankLengthCm: ridgeLen,
+          widthCm: waistCm,
+          lengthCm: ridgeLen,
           markingInstructions: [
             `1. Cắt 1 tấm bìa cứng / tấm Alu vuông kích thước S = ${squareSizeS} × ${squareSizeS} cm (Tâm O ở giữa).`,
             `2. Kẻ 2 đường trục chữ thập và 2 đường chéo qua Tâm O.`,
             `3. Trên trục chính: Chấm Đỉnh sao cách Tâm O = R = ${ridgeLen} cm.`,
-            `4. Trên đường chéo: Chấm Điểm eo sao cách Tâm O = ${waistCm} cm.`,
+            `4. Trên đường phân giác 22.5°: Chấm Điểm eo sao cách Tâm O = ${waistCm} cm.`,
             `5. Cắt rời 1 miếng dưỡng tam giác chuẩn duy nhất nối 3 điểm (Tâm O - Đỉnh sao - Điểm eo sao).`,
           ],
-          edgeFinishing: 'Cắt ngọt đường viền dưỡng bằng dao trổ hoặc máy cắt nhôm để cữ không bị ba-via.',
+          edgeFinishingNotes: 'Cắt ngọt đường viền dưỡng bằng dao trổ hoặc máy cắt nhôm để cữ không bị ba-via.',
         },
+      ];
+
+      const cutPieces: StoneCutPiece[] = [
         {
           id: 's8_light_pieces',
           partName: '8 Viên Đá Sáng (Cắt Đặt Ngửa Dưỡng)',
@@ -693,21 +732,21 @@ export function calc3DStarPatternAndJig(params: {
         {
           stepIndex: 2,
           title: 'Chấm Đỉnh (R) & Eo (waist) Để Cắt Rời 1 Miếng Dưỡng Tam Giác Duy Nhất',
-          instruction: `Trên 1 trục chính: Đo từ O ra ${ridgeLen} cm đánh dấu ĐỈNH SAO. Trên đường chéo liền kề: Đo từ O ra ${waistCm} cm đánh dấu ĐIỂM EO SAO. Cắt rời miếng tam giác (O - Đỉnh - Eo).`,
+          instruction: `Trên 1 trục chính: Đo từ O ra ${ridgeLen} cm đánh dấu ĐỈNH SAO. Trên đường phân giác liền kề: Đo từ O ra ${waistCm} cm đánh dấu ĐIỂM EO SAO. Cắt rời miếng tam giác (O - Đỉnh - Eo).`,
           measurementDetails: `Cạnh sống lưng (O - Đỉnh) = ${ridgeLen} cm. Cạnh đáy eo (O - Eo) = ${waistCm} cm.`,
-          artisanWarning: 'Chỉ cần cắt ĐÚNG 1 MIẾNG DƯỠNG NÀY là xong toàn bộ ngôi sao, không cần đo độ phức tạp!',
+          artisanWarning: 'Chỉ cần cắt ĐÚNG 1 MIẾNG DƯỠNG NÀY là có thể nhân bản chuẩn xác các viên.',
         },
         {
           stepIndex: 3,
           title: 'Đặt Ngửa Cắt 8 Viên Sáng + Lật Úp Cắt 8 Viên Tối',
-          instruction: `Áp miếng dưỡng lên đá: Đặt NGỬA mặt dưỡng lên đá Sáng cắt 8 viên; LẬT ÚP mặt dưỡng lên đá Tối cắt 8 viên. Tất cả 16 viên tự động khớp khít 100% đối xứng gương.`,
+          instruction: `Áp miếng dưỡng lên đá: Đặt NGỬA mặt dưỡng lên đá Sáng cắt 8 viên; LẬT ÚP mặt dưỡng lên đá Tối cắt 8 viên. Giữ mặt bóng của đá luôn hướng lên trên khi lắp.`,
           measurementDetails: 'Tổng cộng: 8 viên đá Sáng + 8 viên đá Tối = 16 viên tam giác.',
         },
         {
           stepIndex: 4,
           title: 'Mài Vát Sống Gân & Ghép Xen Kẽ Trên Lưới Thủy Tinh Keo AB',
-          instruction: `Mài vát nhẹ 12°-15° cạnh sống dài ${ridgeLen}cm. Xếp xen kẽ 1 viên Sáng - 1 viên Tối chụm mũi vào Tâm O trên tấm lưới sợi thủy tinh, trát keo AB tạo thành tấm hoa văn liền khối.`,
-          measurementDetails: 'Chờ keo khô 3-4 tiếng là có thể mang đi ốp lát âm sàn chiếu nghỉ phẳng lì.',
+          instruction: `Mài vát nhẹ 12°-15° cạnh sống dài ${ridgeLen}cm. Xếp thử 16 viên quanh Tâm O kiểm tra khe khít và độ khép vòng 360° trước khi cố định keo.`,
+          measurementDetails: 'Chờ keo khô theo đúng hướng dẫn kỹ thuật của nhà sản xuất trước khi chuyển thi công sàn.',
         },
       ];
 
@@ -725,12 +764,14 @@ export function calc3DStarPatternAndJig(params: {
         backgroundRecessSizeCm: recessSide,
         jigDescription: `Dưỡng gá bìa vuông S = ${squareSizeS}cm: Đỉnh R = ${R}cm, Điểm eo waist = ${waistCm}cm.`,
         masterTips: [
-          'Bí quyết gia truyền của thợ cả: Chỉ cần 1 miếng dưỡng tam giác (O - Đỉnh - Eo).',
-          'Đặt NGỬA cắt 8 viên Sáng, LẬT ÚP cắt 8 viên Tối -> Tự động khớp khít 100%, không cần máy CNC đắt tiền!',
+          'Bí quyết gia truyền của thợ cả: Dùng 1 miếng dưỡng tam giác (O - Đỉnh - Eo).',
+          'Đặt NGỬA cắt 8 viên Sáng, LẬT ÚP cắt 8 viên Tối -> Luôn ráp thử 16 viên quanh tâm O trước khi dán keo cố định.',
         ],
         fabricationSteps,
         pieces,
         cutPieces,
+        templates,
+        warnings,
       };
     }
 
@@ -867,6 +908,7 @@ export function calc3DStarPatternAndJig(params: {
         fabricationSteps,
         pieces,
         cutPieces,
+        warnings,
       };
     }
   }

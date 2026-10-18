@@ -24,6 +24,18 @@ export interface GeometryValidation {
 }
 
 /**
+ * Thuộc tính gia công chi tiết cho từng cạnh của đa giác phôi đá
+ */
+export interface StonePieceEdge {
+  edgeId: string;
+  finishType: 'rough' | 'polish' | 'miter' | 'joint';
+  miterAngleDeg?: number; // VD: 45
+  nosingCm?: number;      // Độ lơi mũi nếu có
+  overlapCm?: number;     // Độ gối nếu có
+  label?: string;
+}
+
+/**
  * Chuẩn hóa đầu ra: Mọi bài toán đều xuất ra danh sách Phôi Đá để gửi xưởng hoặc cầm thước vạch mực
  */
 export interface StoneCutPiece {
@@ -43,6 +55,36 @@ export interface StoneCutPiece {
   edgeFinishing: string;
   // Danh sách các đỉnh đa giác 2D để Canvas vẽ trực tiếp lên màn hình
   polygon2D?: Point2D[];
+  // Mảng chi tiết thuộc tính từng cạnh (nếu có để render chính xác từng đoạn, không suy đoán)
+  edges?: StonePieceEdge[];
+}
+
+/**
+ * Dưỡng bìa cứng / dưỡng Alu / dưỡng gỗ để thợ vạch đá hoặc dưỡng kiểm tra góc
+ * Tách biệt hoàn toàn khỏi phôi đá thật (StoneCutPiece) để không xếp nhầm vào tấm đá Slab
+ */
+export interface TemplateGuideItem {
+  id: string;
+  name: string;
+  material: 'cardboard' | 'alu' | 'plywood' | 'mdf' | 'paper_1_to_1';
+  materialLabel: string; // VD: 'Bìa cứng / Tấm Alu'
+  quantity: number;
+  lengthCm: number;
+  widthCm: number;
+  markingInstructions: string[];
+  edgeFinishingNotes?: string;
+  polygon2D?: Point2D[];
+}
+
+/**
+ * Phần đá thừa / phế liệu sau khi cắt (Phần bỏ)
+ */
+export interface WasteRegion {
+  id: string;
+  name: string;
+  polygon2D?: Point2D[];
+  areaCm2: number;
+  description?: string;
 }
 
 export type WorkItemCategory =
