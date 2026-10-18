@@ -325,7 +325,7 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
               p.numRows && p.numRows > 1
                 ? `(Hàng ${p.row! + 1}/${p.numRows}, Cột ${p.col! + 1}/${p.numCols})`
                 : `(Độ mở X: ${p.xStartMm.toFixed(0)}mm → ${p.xEndMm.toFixed(0)}mm)`
-            } · R = ${R} cm, r = ${r} cm · Tỷ lệ vật lý chuẩn 1:1 (1 đơn vị = 1 mm)
+            } · R = ${R} cm, r = ${r} cm · Tỷ lệ vật lý 1:1 (1 đơn vị = 1 mm) · <span style="color:#0284c7; font-weight:bold;">MẶT A (MẶT BÓNG ĐÁ HƯỚNG LÊN)</span> · Bản: HV02-2026.10
           </div>
         </div>
 
@@ -336,14 +336,15 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
         </div>
 
         <div class="footer">
-          <div style="font-size: 7.5pt; color: #475569; line-height: 1.3;">
-            • ${p.handDesc}.<br/>
+          <div style="font-size: 7.2pt; color: #334155; line-height: 1.35;">
+            <strong>• BẢNG SỐ ĐỐI CHỨNG DƯỠNG (ĐO LẠI SAU KHI CẮT/GHÉP):</strong> Sống OA = <strong>${OA.toFixed(1)} cm</strong> · Eo OE = <strong>${OE.toFixed(1)} cm</strong> · Vát ngoài AE = <strong>${AE.toFixed(2)} cm</strong> · Hạ ke OH = <strong>${OH.toFixed(2)} cm</strong> · Giạt ke HE = <strong>${HE.toFixed(2)} cm</strong>.<br/>
+            • ${p.handDesc}. Cắt theo viền đỏ ngoài cùng. Cạnh sống màu xanh lam (OA) phải thẳng tuyệt đối để ráp khít cặp sống lưng.<br/>
             ${
               p.totalPages > 2
-                ? `• Dưỡng dài hoặc eo rộng vượt 1 trang A4: Dùng kéo cắt theo vạch nét đứt màu đỏ (✂️) và dán chồng khít dấu chữ thập (+) giữa các trang cùng nhóm ${p.hand}.<br/>`
+                ? `• Dưỡng ghép nhiều trang: Cắt sát mép vạch đỏ nét đứt (✂️) và dán chồng khít lên vạch đối ứng của trang kế tiếp theo đúng hàng/cột.<br/>`
                 : ''
             }
-            • Cắt dưỡng theo đường viền đỏ ngoài cùng. Cạnh sống màu xanh lam phải phẳng tuyệt đối để ghép khít 16 viên.
+            • Bắt buộc ráp thử 16 viên trên sàn phẳng kiểm tra độ khép vòng 360° trước khi pha keo AB dán cố định.
           </div>
         </div>
       </div>
@@ -361,14 +362,15 @@ export function generateHV02PrintPages(result: HV02Result): HV02PrintPagesResult
           @page { size: A4 landscape; margin: 0; }
           body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; }
           .page { width: 297mm; height: 210mm; box-sizing: border-box; page-break-after: always; padding: 8mm 12mm; display: flex; flex-direction: column; position: relative; justify-content: space-between; }
-          .header { border-bottom: 1.5px solid #0f172a; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+          .header { flex-shrink: 0; border-bottom: 1.5px solid #0f172a; padding-bottom: 1.5mm; margin-bottom: 2mm; }
           .title { font-size: 12pt; font-weight: 900; margin: 0; color: #0f172a; }
           .subtitle { font-size: 8pt; color: #334155; margin-top: 1mm; }
           .badge { display: inline-block; padding: 0.8mm 2.5mm; font-size: 7.5pt; font-weight: bold; border-radius: 1mm; }
           .badge-confirmed { background: #dcfce7; color: #166534; border: 1px solid #16a34a; }
           .badge-draft { background: #fef3c7; color: #92400e; border: 1px solid #d97706; }
-          .drawing-box { width: 240mm; height: 135mm; border: 1px dashed #cbd5e1; position: relative; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; }
-          .footer { border-top: 1px solid #e2e8f0; padding-top: 1.5mm; margin-top: 2mm; }
+          .ruler-container { flex-shrink: 0; }
+          .drawing-box { width: 240mm; height: 135mm; min-height: 135mm; max-height: 135mm; flex-shrink: 0; border: 1px dashed #cbd5e1; position: relative; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; box-sizing: border-box; }
+          .footer { flex-shrink: 0; border-top: 1px solid #e2e8f0; padding-top: 1.5mm; margin-top: 2mm; }
         </style>
       </head>
       <body>

@@ -641,7 +641,8 @@ export function calc3DStarPatternAndJig(params: {
       const squareSizeS = round1(R * 2); // Kích thước ô vuông bao quanh (VD: 60 cm khi R = 30 cm)
       const waistCm = round1(R * 0.4);   // Điểm eo ngôi sao trên đường phân giác 22.5° (VD: 12.0 cm khi R = 30 cm)
       const r = waistCm;
-      const ridgeLen = Math.ceil(R * 10) / 10;
+      const blankLength = Math.ceil(R * 10) / 10;
+      const finishedRidge = R;
       const sideHyp = round1(Math.sqrt(R * R + r * r - 2 * R * r * Math.cos(22.5 * DEG_TO_RAD)));
       // Khổ phôi xẻ thô (blankWidth) bắt buộc làm tròn ra ngoài (Math.ceil) để không bị hụt phôi ngoài xưởng (C04, R2-03)
       const stripWidth = Math.ceil(r * Math.sin(22.5 * DEG_TO_RAD) * 10) / 10;
@@ -682,11 +683,11 @@ export function calc3DStarPatternAndJig(params: {
           materialLabel: 'Bìa cứng / Tấm Alu',
           quantity: 1,
           widthCm: waistCm,
-          lengthCm: ridgeLen,
+          lengthCm: finishedRidge,
           markingInstructions: [
             `1. Cắt 1 tấm bìa cứng / tấm Alu vuông kích thước S = ${squareSizeS} × ${squareSizeS} cm (Tâm O ở giữa).`,
             `2. Kẻ 2 đường trục chữ thập và 2 đường chéo qua Tâm O.`,
-            `3. Trên trục chính: Chấm Đỉnh sao cách Tâm O = R = ${ridgeLen} cm.`,
+            `3. Trên trục chính: Chấm Đỉnh sao cách Tâm O = R = ${finishedRidge} cm.`,
             `4. Trên đường phân giác 22.5°: Chấm Điểm eo sao cách Tâm O = ${waistCm} cm.`,
             `5. Cắt rời 1 miếng dưỡng tam giác chuẩn duy nhất nối 3 điểm (Tâm O - Đỉnh sao - Điểm eo sao).`,
           ],
@@ -701,11 +702,11 @@ export function calc3DStarPatternAndJig(params: {
           colorRole: 'primary_light',
           quantity: 8,
           blankWidthCm: stripWidth,
-          blankLengthCm: ridgeLen,
+          blankLengthCm: blankLength,
           markingInstructions: [
-            `Đặt NGỬA miếng dưỡng tam giác lên tấm đá màu sáng (Trắng/Vàng), lấy bút vạch viền rồi cắt đúng 8 mảnh.`,
+            `Đặt NGỬA miếng dưỡng tam giác lên tấm đá màu sáng (Trắng/Vàng), lấy bút vạch viền rồi cắt đúng 8 mảnh theo dưỡng thành phẩm R = ${finishedRidge} cm (khổ phôi thô: dài ${blankLength} cm, rộng ${stripWidth} cm).`,
           ],
-          edgeFinishing: `Mài vát nhẹ 12°-15° cạnh sống lưng dài ${ridgeLen}cm.`,
+          edgeFinishing: `Ghép phẳng sàn (Bài HV02): Cắt cạnh 90°, không vát mép sống lưng. Nếu hoa văn nổi 3D: Mài vát nhẹ 12°-15° cạnh sống lưng dài ${finishedRidge} cm.`,
         },
         {
           id: 's8_dark_pieces',
@@ -713,11 +714,11 @@ export function calc3DStarPatternAndJig(params: {
           colorRole: 'core_dark',
           quantity: 8,
           blankWidthCm: stripWidth,
-          blankLengthCm: ridgeLen,
+          blankLengthCm: blankLength,
           markingInstructions: [
-            `LẬT ÚP mặt kia của miếng dưỡng tam giác lên tấm đá màu tối (Đen Kim Sa), vạch viền rồi cắt đúng 8 mảnh đối xứng gương.`,
+            `LẬT ÚP mặt kia của miếng dưỡng tam giác lên tấm đá màu tối (Đen Kim Sa), vạch viền rồi cắt đúng 8 mảnh đối xứng gương theo dưỡng thành phẩm R = ${finishedRidge} cm (khổ phôi thô: dài ${blankLength} cm, rộng ${stripWidth} cm).`,
           ],
-          edgeFinishing: `Mài vát nhẹ 12°-15° cạnh sống lưng dài ${ridgeLen}cm.`,
+          edgeFinishing: `Ghép phẳng sàn (Bài HV02): Cắt cạnh 90°, không vát mép sống lưng. Nếu hoa văn nổi 3D: Mài vát nhẹ 12°-15° cạnh sống lưng dài ${finishedRidge} cm.`,
         },
       ];
 
@@ -732,8 +733,8 @@ export function calc3DStarPatternAndJig(params: {
         {
           stepIndex: 2,
           title: 'Chấm Đỉnh (R) & Eo (waist) Để Cắt Rời 1 Miếng Dưỡng Tam Giác Duy Nhất',
-          instruction: `Trên 1 trục chính: Đo từ O ra ${ridgeLen} cm đánh dấu ĐỈNH SAO. Trên đường phân giác liền kề: Đo từ O ra ${waistCm} cm đánh dấu ĐIỂM EO SAO. Cắt rời miếng tam giác (O - Đỉnh - Eo).`,
-          measurementDetails: `Cạnh sống lưng (O - Đỉnh) = ${ridgeLen} cm. Cạnh đáy eo (O - Eo) = ${waistCm} cm.`,
+          instruction: `Trên 1 trục chính: Đo từ O ra ${finishedRidge} cm đánh dấu ĐỈNH SAO. Trên đường phân giác liền kề: Đo từ O ra ${waistCm} cm đánh dấu ĐIỂM EO SAO. Cắt rời miếng tam giác (O - Đỉnh - Eo).`,
+          measurementDetails: `Cạnh sống lưng hoàn thiện (O - Đỉnh) = ${finishedRidge} cm. Khổ phôi thô cắt ngoài xưởng: dài ${blankLength} cm × rộng ${stripWidth} cm.`,
           artisanWarning: 'Chỉ cần cắt ĐÚNG 1 MIẾNG DƯỠNG NÀY là có thể nhân bản chuẩn xác các viên.',
         },
         {
@@ -745,7 +746,7 @@ export function calc3DStarPatternAndJig(params: {
         {
           stepIndex: 4,
           title: 'Mài Vát Sống Gân & Ghép Xen Kẽ Trên Lưới Thủy Tinh Keo AB',
-          instruction: `Mài vát nhẹ 12°-15° cạnh sống dài ${ridgeLen}cm. Xếp thử 16 viên quanh Tâm O kiểm tra khe khít và độ khép vòng 360° trước khi cố định keo.`,
+          instruction: `Ghép phẳng sàn (Bài HV02): Cắt cạnh vuông 90° ráp phẳng quanh Tâm O. Nếu hoa văn nổi 3D: Mài vát nhẹ 12°-15° cạnh sống dài ${finishedRidge} cm. Xếp thử 16 viên quanh Tâm O kiểm tra khe khít và độ khép vòng 360° trước khi cố định keo.`,
           measurementDetails: 'Chờ keo khô theo đúng hướng dẫn kỹ thuật của nhà sản xuất trước khi chuyển thi công sàn.',
         },
       ];
@@ -756,7 +757,7 @@ export function calc3DStarPatternAndJig(params: {
         outerRadiusCm: R,
         innerRadiusCm: r,
         totalPieces: 16,
-        ridgeLengthCm: ridgeLen,
+        ridgeLengthCm: finishedRidge,
         halfWingWidthCm: stripWidth,
         stripWidthCm: stripWidth,
         miterAngleDeg: 45,

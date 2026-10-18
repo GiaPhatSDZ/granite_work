@@ -15,6 +15,7 @@ import {
   ArrowRight,
   ArrowLeft,
   X,
+  Save,
 } from 'lucide-react';
 import {
   calcHV02Star8,
@@ -26,11 +27,18 @@ import {
 } from '../../engine/math/hv02Star8';
 import { generateHV02PrintPages } from '../../engine/math/hv02PrintTiling';
 import { VisualPieceCard } from '../../features/craftsmanWizard/VisualPieceCard';
+import {
+  saveHV02ToWorkItem,
+  loadHV02WorkItem,
+  type HV02WorkItemData,
+} from '../../features/contextLibrary/contextStorage';
 
 interface HV02InteractiveGuideProps {
   initialR?: number;
   initialRInner?: number;
   projectId?: number | null;
+  activeWorkItemId?: number;
+  onActiveWorkItemIdChange?: (id: number) => void;
   onClose?: () => void;
 }
 
@@ -38,8 +46,12 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   initialR = 30,
   initialRInner = 12,
   projectId,
+  activeWorkItemId: propWorkItemId,
+  onActiveWorkItemIdChange,
   onClose,
 }) => {
+  const [activeWorkItemId, setActiveWorkItemId] = useState<number | undefined>(propWorkItemId);
+  const [saveStatusMsg, setSaveStatusMsg] = useState<string | null>(null);
   const storageKey = `thoda_hv02_draft_${projectId ?? 'global'}`;
 
   // Tải dữ liệu lưu trước đó nếu có (C11: Phục hồi công việc theo công trình)
@@ -66,38 +78,6 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   const [darkMaterial, setDarkMaterial] = useState<string>(savedState?.darkMaterial ?? 'Đen Kim Sa (Tối)');
   const [isConfirmed, setIsConfirmed] = useState<boolean>(savedState?.isConfirmed ?? false);
 
-  // Đồng bộ khi đổi công trình (C11)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const data = JSON.parse(raw);
-        setOuterR(data.outerR ?? initialR);
-        setInnerR(data.innerR ?? initialRInner);
-        setRotationDeg(data.rotationDeg ?? 0);
-        setJointGapMm(data.jointGapMm ?? 0);
-        setStoneThicknessMm(data.stoneThicknessMm ?? 18);
-        setLightMaterial(data.lightMaterial ?? 'Trắng Carrara (Sáng)');
-        setDarkMaterial(data.darkMaterial ?? 'Đen Kim Sa (Tối)');
-        setIsConfirmed(data.isConfirmed ?? false);
-        setActiveTab(data.activeTab ?? 'jig');
-      } else {
-        setOuterR(initialR);
-        setInnerR(initialRInner);
-        setRotationDeg(0);
-        setJointGapMm(0);
-        setStoneThicknessMm(18);
-        setLightMaterial('Trắng Carrara (Sáng)');
-        setDarkMaterial('Đen Kim Sa (Tối)');
-        setIsConfirmed(false);
-        setActiveTab('jig');
-      }
-    } catch {
-      // ignore
-    }
-  }, [storageKey, initialR, initialRInner]);
-
   // Chọn cánh đá trong sơ đồ ráp để soi chi tiết tiếp giáp cạnh (C10)
   const [selectedPetal, setSelectedPetal] = useState<string | null>(null);
 
@@ -105,7 +85,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   const [method, setMethod] = useState<'ruler_square' | 'compass_protractor'>(savedState?.method ?? 'ruler_square');
 
   // Điều khiển hình động SVG
-  const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
+  const [currentStepIdx, setCurrentStepIdx] = useState<number>(savedState?.currentStepIdx ?? 0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0); // 0.25, 0.5, 1.0
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
@@ -116,10 +96,81 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
   });
   const [copiedZalo, setCopiedZalo] = useState<boolean>(false);
 
+  // Đồng bộ khi đổi công trình (C11: Phục hồi từ IndexedDB hoặc localStorage)
+  useEffect(() => {
+    let isMounted = true;
+    const loadData = async () => {
+      // 1. Nếu có projectId, ưu tiên nạp từ IndexedDB workItems
+      if (projectId) {
+        try {
+          const item = await loadHV02WorkItem(projectId, propWorkItemId);
+          if (item && isMounted) {
+            setActiveWorkItemId(item.workItemId);
+            if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(item.workItemId);
+            setOuterR(item.data.outerR ?? initialR);
+            setInnerR(item.data.innerR ?? initialRInner);
+            setRotationDeg(item.data.rotationDeg ?? 0);
+            setJointGapMm(item.data.jointGapMm ?? 0);
+            setStoneThicknessMm(item.data.stoneThicknessMm ?? 18);
+            setLightMaterial(item.data.lightMaterial ?? 'Trắng Carrara (Sáng)');
+            setDarkMaterial(item.data.darkMaterial ?? 'Đen Kim Sa (Tối)');
+            setMethod(item.data.method ?? 'ruler_square');
+            setCurrentStepIdx(item.data.currentStepIdx ?? 0);
+            setIsConfirmed(item.data.isConfirmed ?? false);
+            setActiveTab(item.data.activeTab ?? 'jig');
+            return;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      // 2. Fallback sang localStorage nếu không có trong DB
+      if (typeof window === 'undefined') return;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw && isMounted) {
+          const data = JSON.parse(raw);
+          setOuterR(data.outerR ?? initialR);
+          setInnerR(data.innerR ?? initialRInner);
+          setRotationDeg(data.rotationDeg ?? 0);
+          setJointGapMm(data.jointGapMm ?? 0);
+          setStoneThicknessMm(data.stoneThicknessMm ?? 18);
+          setLightMaterial(data.lightMaterial ?? 'Trắng Carrara (Sáng)');
+          setDarkMaterial(data.darkMaterial ?? 'Đen Kim Sa (Tối)');
+          setMethod(data.method ?? 'ruler_square');
+          setCurrentStepIdx(data.currentStepIdx ?? 0);
+          setIsConfirmed(data.isConfirmed ?? false);
+          setActiveTab(data.activeTab ?? 'jig');
+        } else if (isMounted) {
+          setOuterR(initialR);
+          setInnerR(initialRInner);
+          setRotationDeg(0);
+          setJointGapMm(0);
+          setStoneThicknessMm(18);
+          setLightMaterial('Trắng Carrara (Sáng)');
+          setDarkMaterial('Đen Kim Sa (Tối)');
+          setMethod('ruler_square');
+          setCurrentStepIdx(0);
+          setIsConfirmed(false);
+          setActiveTab('jig');
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadData();
+    return () => {
+      isMounted = false;
+    };
+  }, [projectId, storageKey, initialR, initialRInner, propWorkItemId, onActiveWorkItemIdChange]);
+
   // Tự động lưu nháp theo công trình (C11)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const payload = {
+    const payload: HV02WorkItemData = {
+      schemaVersion: 1,
+      type: 'hv02_star_8',
       outerR,
       innerR,
       rotationDeg,
@@ -128,6 +179,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
       lightMaterial,
       darkMaterial,
       method,
+      currentStepIdx,
       isConfirmed,
       activeTab,
       updatedAt: Date.now(),
@@ -137,7 +189,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     } catch {
       // ignore
     }
-  }, [storageKey, outerR, innerR, rotationDeg, jointGapMm, stoneThicknessMm, lightMaterial, darkMaterial, method, isConfirmed, activeTab]);
+  }, [storageKey, outerR, innerR, rotationDeg, jointGapMm, stoneThicknessMm, lightMaterial, darkMaterial, method, currentStepIdx, isConfirmed, activeTab]);
 
   // Tính toán mô hình hình học toán học
   const modelInput: HV02Input = useMemo(
@@ -272,6 +324,57 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
     const { fullHtml } = generateHV02PrintPages(result);
     printWindow.document.write(fullHtml);
     printWindow.document.close();
+  };
+
+  // Lưu hồ sơ vào db.workItems của dự án (C11)
+  const handleSaveToProject = async (confirm = false) => {
+    if (!projectId) {
+      alert('Vui lòng chọn hoặc tạo một Công Trình trước khi lưu hồ sơ!');
+      return;
+    }
+    if (confirm && !result.isValid) {
+      alert('Số đo hiện tại chưa hợp lệ, không thể xác nhận lệnh cắt!');
+      return;
+    }
+    if (confirm && jointGapMm > 0) {
+      alert('Lưu ý: Khe ron > 0mm. Bài HV02 ghép phẳng khít sống yêu cầu ron = 0mm để xuất lệnh cắt chính thức.');
+      return;
+    }
+
+    const payload: HV02WorkItemData = {
+      schemaVersion: 1,
+      type: 'hv02_star_8',
+      outerR,
+      innerR,
+      rotationDeg,
+      jointGapMm,
+      stoneThicknessMm,
+      lightMaterial,
+      darkMaterial,
+      method,
+      currentStepIdx,
+      isConfirmed: confirm,
+      confirmationSignature: confirm
+        ? `HV02-CONFIRMED-R${outerR}-r${innerR}-${Date.now().toString(36).toUpperCase()}`
+        : undefined,
+      activeTab,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      const id = await saveHV02ToWorkItem(projectId, payload, activeWorkItemId, confirm ? result.pieces : []);
+      setActiveWorkItemId(id);
+      if (onActiveWorkItemIdChange) onActiveWorkItemIdChange(id);
+      if (confirm) {
+        setIsConfirmed(true);
+        setSaveStatusMsg(`Đã xác nhận và lưu lệnh cắt HV02 (Hạng mục #${id}) vào công trình!`);
+      } else {
+        setSaveStatusMsg(`Đã lưu nháp hồ sơ HV02 (Hạng mục #${id}) vào công trình!`);
+      }
+      setTimeout(() => setSaveStatusMsg(null), 3500);
+    } catch (err: any) {
+      alert(`Lỗi khi lưu vào hồ sơ công trình: ${err.message}`);
+    }
   };
 
 
@@ -481,6 +584,14 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                 </div>
               </div>
 
+              {/* Thông báo kết quả lưu hồ sơ nếu có */}
+              {saveStatusMsg && (
+                <div className="p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-300 text-xs font-bold flex items-center gap-2 shadow">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{saveStatusMsg}</span>
+                </div>
+              )}
+
               {/* Nút hành động Xác nhận / Hủy xác nhận số đo thực địa (C02, C11) */}
               <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-slate-300">
@@ -492,37 +603,54 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!result.isValid) {
-                      alert('Không thể xác nhận: Kích thước hình học chưa hợp lệ!');
-                      return;
-                    }
-                    if (jointGapMm > 0) {
-                      alert('Lưu ý: Khe ron > 0mm. Bài HV02 ghép phẳng khít sống yêu cầu ron = 0mm để xuất lệnh cắt chính thức.');
-                      return;
-                    }
-                    setIsConfirmed(!isConfirmed);
-                  }}
-                  className={`w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow ${
-                    isConfirmed && result.canExportConfirmedCutSheet
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                  }`}
-                >
-                  {isConfirmed && result.canExportConfirmedCutSheet ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Đã xác nhận (Bấm để mở lại nếu cần đo lại)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" />
-                      <span>Xác nhận số đo công trình (Mở khóa lệnh cắt)</span>
-                    </>
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  {projectId && (
+                    <button
+                      type="button"
+                      onClick={() => handleSaveToProject(false)}
+                      className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-700 shadow"
+                    >
+                      <Save className="w-4 h-4 text-amber-400" />
+                      <span>Lưu nháp hồ sơ</span>
+                    </button>
                   )}
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!result.isValid) {
+                        alert('Không thể xác nhận: Kích thước hình học chưa hợp lệ!');
+                        return;
+                      }
+                      if (jointGapMm > 0) {
+                        alert('Lưu ý: Khe ron > 0mm. Bài HV02 ghép phẳng khít sống yêu cầu ron = 0mm để xuất lệnh cắt chính thức.');
+                        return;
+                      }
+                      if (projectId) {
+                        handleSaveToProject(!isConfirmed);
+                      } else {
+                        setIsConfirmed(!isConfirmed);
+                      }
+                    }}
+                    className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow ${
+                      isConfirmed && result.canExportConfirmedCutSheet
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                    }`}
+                  >
+                    {isConfirmed && result.canExportConfirmedCutSheet ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Đã xác nhận (Bấm để đo lại)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        <span>Xác nhận số đo công trình</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -652,6 +780,12 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                   className="w-full h-64 sm:h-72 select-none"
                 >
                   <defs>
+                    <style>{`
+                      @keyframes drawStepLine {
+                        0% { stroke-dashoffset: 400; opacity: 0.3; }
+                        100% { stroke-dashoffset: 0; opacity: 1; }
+                      }
+                    `}</style>
                     <marker
                       id="guide-arrow"
                       viewBox="0 0 10 10"
@@ -678,7 +812,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                   )}
 
                   {/* 1. Các nét và điểm của các bước trước (Dựng hình tích lũy mờ - Progressive Drawing) */}
-                  {priorLines.map((line) => (
+                  {priorLines.map((line: GuideStepLine) => (
                     <g key={`prior-line-${line.id}`} opacity="0.38">
                       <line
                         x1={line.p1.x}
@@ -701,7 +835,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     </g>
                   ))}
 
-                  {priorPoints.map((pt) => (
+                  {priorPoints.map((pt: GuideStepPoint) => (
                     <g key={`prior-pt-${pt.id}`} opacity="0.45">
                       <circle cx={pt.x} cy={pt.y} r="0.9" fill="#94a3b8" />
                       <text
@@ -716,8 +850,8 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                     </g>
                   ))}
 
-                  {/* 2. Các đường nét của bước hiện tại (Đậm, nổi bật, không nhấp nháy animate-pulse) */}
-                  {currentStep.targetLines.map((line) => {
+                  {/* 2. Các đường nét của bước hiện tại (Vạch tiến dần, có thể pause dừng giữa nét - C10) */}
+                  {currentStep.targetLines.map((line: GuideStepLine) => {
                     const isNew = line.style === 'finished' || line.style === 'highlight';
                     const strokeColor =
                       line.style === 'finished'
@@ -728,6 +862,7 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                         ? '#38bdf8'
                         : '#64748b';
                     const strokeW = isNew ? '1.8' : '1.0';
+                    const lineLen = Math.ceil(Math.hypot(line.p2.x - line.p1.x, line.p2.y - line.p1.y) * 2) || 200;
 
                     return (
                       <g key={line.id}>
@@ -738,7 +873,15 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                           y2={line.p2.y}
                           stroke={strokeColor}
                           strokeWidth={strokeW}
-                          strokeDasharray={line.style === 'construction' ? '2 2' : undefined}
+                          strokeDasharray={line.style === 'construction' ? '2 2' : (isNew ? `${lineLen}` : undefined)}
+                          style={
+                            isNew && !reducedMotion && line.style !== 'construction'
+                              ? {
+                                  animation: 'drawStepLine 1.2s ease-out forwards',
+                                  animationPlayState: isPlaying ? 'running' : 'paused',
+                                }
+                              : undefined
+                          }
                         />
                         {/* Nhãn trên đường */}
                         <text
@@ -882,27 +1025,75 @@ export const HV02InteractiveGuide: React.FC<HV02InteractiveGuideProps> = ({
                 </h3>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCopyZalo}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow ${
-                  copiedZalo
-                    ? 'bg-emerald-600 text-white'
-                    : result.canExportConfirmedCutSheet
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-black'
-                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                }`}
-              >
-                {copiedZalo ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>
-                  {copiedZalo
-                    ? 'Đã sao chép gửi Zalo!'
-                    : result.canExportConfirmedCutSheet
-                    ? '📋 Sao chép LỆNH CẮT ĐÃ XÁC NHẬN gửi Zalo'
-                    : '📋 Sao chép BẢN NHÁP gửi Zalo'}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {projectId && (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveToProject(false)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition border border-slate-700 shadow"
+                  >
+                    <Save className="w-4 h-4 text-amber-400" />
+                    <span>Lưu nháp</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (projectId) {
+                      handleSaveToProject(!isConfirmed);
+                    } else {
+                      setIsConfirmed(!isConfirmed);
+                    }
+                  }}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow ${
+                    isConfirmed && result.canExportConfirmedCutSheet
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                  }`}
+                >
+                  {isConfirmed && result.canExportConfirmedCutSheet ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Đã xác nhận</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Xác nhận lệnh cắt</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyZalo}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow ${
+                    copiedZalo
+                      ? 'bg-emerald-600 text-white'
+                      : result.canExportConfirmedCutSheet
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-black'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                  }`}
+                >
+                  {copiedZalo ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>
+                    {copiedZalo
+                      ? 'Đã sao chép gửi Zalo!'
+                      : result.canExportConfirmedCutSheet
+                      ? '📋 Sao chép LỆNH CẮT gửi Zalo'
+                      : '📋 Sao chép BẢN NHÁP gửi Zalo'}
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {saveStatusMsg && (
+              <div className="p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-300 text-xs font-bold flex items-center gap-2 shadow">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{saveStatusMsg}</span>
+              </div>
+            )}
 
             {/* Cảnh báo bản nháp nếu jointGapMm > 0 */}
             {!result.canExportConfirmedCutSheet && (

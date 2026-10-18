@@ -113,6 +113,16 @@ export async function importProjectData(jsonStr: string): Promise<number> {
           };
         }
         itemData.generatedCutList = [];
+      } else if (itemData.category === 'hoa_van_3d' && itemData.inputMeasurements?.hv02Draft) {
+        itemData.inputMeasurements = {
+          ...itemData.inputMeasurements,
+          hv02Draft: {
+            ...itemData.inputMeasurements.hv02Draft,
+            isConfirmed: false,
+            confirmationSignature: undefined,
+          },
+        };
+        itemData.generatedCutList = [];
       }
       await db.workItems.add({
         ...itemData,

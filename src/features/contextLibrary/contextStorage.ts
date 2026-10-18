@@ -221,3 +221,96 @@ export async function saveContextDraftToWorkItem(
   const id = await db.workItems.add(record as any);
   return id as number;
 }
+
+export interface HV02WorkItemData {
+  schemaVersion: 1;
+  type: 'hv02_star_8';
+  outerR: number;
+  innerR: number;
+  rotationDeg: number;
+  jointGapMm: number;
+  stoneThicknessMm: number;
+  lightMaterial: string;
+  darkMaterial: string;
+  method: 'ruler_square' | 'compass_protractor';
+  currentStepIdx: number;
+  activeTab: 'site' | 'jig' | 'cut' | 'assemble';
+  isConfirmed: boolean;
+  confirmationSignature?: string;
+  updatedAt: number;
+}
+
+/**
+ * Lưu hoặc cập nhật hồ sơ Bài HV02 vào bảng db.workItems theo công trình (C11)
+ */
+export async function saveHV02ToWorkItem(
+  projectId: number,
+  data: HV02WorkItemData,
+  existingWorkItemId?: number,
+  cutPieces: import('../../types/stone').StoneCutPiece[] = []
+): Promise<number> {
+  const now = Date.now();
+  const record: WorkItemRecord = {
+    ...(existingWorkItemId ? { id: existingWorkItemId } : {}),
+    projectId,
+    name: `Hoa văn sao 8 cánh HV02 (R = ${data.outerR} cm)`,
+    category: 'hoa_van_3d',
+    inputMeasurements: {
+      schemaVersion: 1,
+      hv02Draft: data,
+    },
+    generatedCutList: data.isConfirmed ? cutPieces : [],
+    notes: `Sao 8 cánh ghép phẳng 16 viên (R=${data.outerR}cm, r=${data.innerR}cm). Phương pháp: ${
+      data.method === 'ruler_square' ? 'Thước mét + Ke' : 'Compa + Góc'
+    }. Trạng thái: ${data.isConfirmed ? 'Đã xác nhận' : 'Bản nháp'}.`,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  if (existingWorkItemId) {
+    const existing = await db.workItems.get(existingWorkItemId);
+    if (existing) {
+      if (existing.projectId !== projectId) {
+        throw new Error(
+          `Hạng mục #${existingWorkItemId} thuộc về Dự án #${existing.projectId}, không thể lưu đè vào Dự án #${projectId}`
+        );
+      }
+      await db.workItems.put({
+        ...record,
+        id: existingWorkItemId,
+        createdAt: existing.createdAt || record.createdAt,
+        updatedAt: now,
+      });
+      return existingWorkItemId;
+    }
+  }
+
+  const id = await db.workItems.add(record as any);
+  return id as number;
+}
+
+/**
+ * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11)
+ */
+export async function loadHV02WorkItem(
+  projectId: number,
+  workItemId?: number
+): Promise<{ workItemId: number; data: HV02WorkItemData } | null> {
+  if (workItemId) {
+    const item = await db.workItems.get(workItemId);
+    if (item && item.projectId === projectId && item.inputMeasurements?.hv02Draft) {
+      return { workItemId: item.id!, data: item.inputMeasurements.hv02Draft as HV02WorkItemData };
+    }
+  }
+  const items = await db.workItems
+    .where('projectId')
+    .equals(projectId)
+    .filter((item) => item.category === 'hoa_van_3d' && Boolean(item.inputMeasurements?.hv02Draft))
+    .toArray();
+  if (items.length > 0) {
+    items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return { workItemId: items[0].id!, data: items[0].inputMeasurements.hv02Draft as HV02WorkItemData };
+  }
+  return null;
+}
+
