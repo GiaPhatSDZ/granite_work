@@ -117,6 +117,44 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
   const columnResult = columnCalc.result;
   const facadeResult = facadeCalc.result;
 
+  // Vẽ mặt tiền theo đúng tỷ lệ số đo thật: hai cột có thể khác khổ, tim cửa không trùng tim toàn mặt tiền.
+  const facadeDrawing = (() => {
+    const total = facadeResult?.totalWidthCm ?? leftColW + clearSpan + rightColW;
+    const drawX = 50;
+    const drawW = 340;
+    const scale = total > 0 ? drawW / total : 1;
+    const leftW = leftColW * scale;
+    const openW = clearSpan * scale;
+    const rightW = rightColW * scale;
+    const openingX = drawX + leftW;
+    const rightX = openingX + openW;
+
+    const pieceCount = facadeResult?.lintelJointLayout.pieceCount ?? 1;
+    const centerPiece = facadeResult?.lintelJointLayout.centerPieceWidthCm;
+    const sidePiece = facadeResult?.lintelJointLayout.sidePieceWidthCm;
+    const pieceWidthsCm =
+      pieceCount === 3 && centerPiece && sidePiece
+        ? [sidePiece, centerPiece, sidePiece]
+        : Array.from({ length: pieceCount }, () => total / pieceCount);
+
+    let cursor = drawX;
+    const lintelSegments = pieceWidthsCm.map((widthCm) => {
+      const segment = { x: cursor, width: widthCm * scale };
+      cursor += segment.width;
+      return segment;
+    });
+
+    return {
+      leftW,
+      openW,
+      rightW,
+      openingX,
+      rightX,
+      doorCenterX: drawX + (leftColW + clearSpan / 2) * scale,
+      lintelSegments,
+    };
+  })();
+
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
     if (onAddCutPieces) {
       const measurements =
@@ -701,8 +739,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               className="w-full max-w-lg h-56 bg-slate-900 rounded-lg border border-slate-800 shadow-inner"
             >
               {/* Lọt lòng cửa */}
-              <rect x="110" y="70" width="220" height="180" fill="#0f172a" stroke="#334155" strokeWidth="1" />
-              <text x="220" y="160" textAnchor="middle" fill="#64748b" fontSize="11" fontWeight="bold">
+              <rect x={facadeDrawing.openingX} y="70" width={facadeDrawing.openW} height="180" fill="#0f172a" stroke="#334155" strokeWidth="1" />
+              <text x={facadeDrawing.openingX + facadeDrawing.openW / 2} y="160" textAnchor="middle" fill="#64748b" fontSize="11" fontWeight="bold">
                 LỌT LÒNG CỬA ({clearSpan}cm)
               </text>
 
@@ -710,107 +748,51 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               <rect
                 x="50"
                 y="70"
-                width="60"
+                width={facadeDrawing.leftW}
                 height="180"
                 fill="#f59e0b"
                 fillOpacity="0.2"
                 stroke="#f59e0b"
                 strokeWidth="2"
               />
-              <text x="80" y="160" textAnchor="middle" fill="#fbbf24" fontSize="10" transform="rotate(-90 80 160)">
+              <text x={50 + facadeDrawing.leftW / 2} y="160" textAnchor="middle" fill="#fbbf24" fontSize="10" transform={`rotate(-90 ${50 + facadeDrawing.leftW / 2} 160)`}>
                 CỘT TRÁI ({leftColW}cm)
               </text>
 
               {/* Cột phải */}
               <rect
-                x="330"
+                x={facadeDrawing.rightX}
                 y="70"
-                width="60"
+                width={facadeDrawing.rightW}
                 height="180"
                 fill="#f59e0b"
                 fillOpacity="0.2"
                 stroke="#f59e0b"
                 strokeWidth="2"
               />
-              <text x="360" y="160" textAnchor="middle" fill="#fbbf24" fontSize="10" transform="rotate(-90 360 160)">
+              <text x={facadeDrawing.rightX + facadeDrawing.rightW / 2} y="160" textAnchor="middle" fill="#fbbf24" fontSize="10" transform={`rotate(-90 ${facadeDrawing.rightX + facadeDrawing.rightW / 2} 160)`}>
                 CỘT PHẢI ({rightColW}cm)
               </text>
 
-              {/* Đà ngang trán cửa */}
-              {facadeResult.lintelJointLayout.pieceCount === 1 ? (
+              {/* Đà ngang trán cửa: mỗi tấm vẽ đúng bề rộng thật */}
+              {facadeDrawing.lintelSegments.map((segment, idx) => (
                 <rect
-                  x="50"
+                  key={`lintel-${idx}`}
+                  x={segment.x}
                   y="20"
-                  width="340"
+                  width={segment.width}
                   height="50"
-                  fill="#0284c7"
-                  fillOpacity="0.25"
-                  stroke="#0284c7"
+                  fill={idx === Math.floor(facadeDrawing.lintelSegments.length / 2) ? '#38bdf8' : '#0284c7'}
+                  fillOpacity={idx === Math.floor(facadeDrawing.lintelSegments.length / 2) ? 0.3 : 0.25}
+                  stroke={idx === Math.floor(facadeDrawing.lintelSegments.length / 2) ? '#38bdf8' : '#0284c7'}
                   strokeWidth="2"
                 />
-              ) : facadeResult.lintelJointLayout.pieceCount === 2 ? (
-                <>
-                  <rect
-                    x="50"
-                    y="20"
-                    width="170"
-                    height="50"
-                    fill="#0284c7"
-                    fillOpacity="0.25"
-                    stroke="#0284c7"
-                    strokeWidth="2"
-                  />
-                  <rect
-                    x="220"
-                    y="20"
-                    width="170"
-                    height="50"
-                    fill="#0284c7"
-                    fillOpacity="0.25"
-                    stroke="#0284c7"
-                    strokeWidth="2"
-                  />
-                </>
-              ) : (
-                <>
-                  {/* 3 tấm: bên trái, giữa, bên phải */}
-                  <rect
-                    x="50"
-                    y="20"
-                    width="70"
-                    height="50"
-                    fill="#0284c7"
-                    fillOpacity="0.25"
-                    stroke="#0284c7"
-                    strokeWidth="2"
-                  />
-                  <rect
-                    x="120"
-                    y="20"
-                    width="200"
-                    height="50"
-                    fill="#38bdf8"
-                    fillOpacity="0.3"
-                    stroke="#38bdf8"
-                    strokeWidth="2"
-                  />
-                  <rect
-                    x="320"
-                    y="20"
-                    width="70"
-                    height="50"
-                    fill="#0284c7"
-                    fillOpacity="0.25"
-                    stroke="#0284c7"
-                    strokeWidth="2"
-                  />
-                </>
-              )}
+              ))}
 
-              {/* Tim đối xứng cửa */}
-              <line x1="220" y1="10" x2="220" y2="250" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 2" />
-              <text x="220" y="16" textAnchor="middle" fill="#ef4444" fontSize="9" fontWeight="bold">
-                TIM CỬA ĐỐI XỨNG
+              {/* Tim cửa thật (không dùng tim toàn mặt tiền khi 2 cột khác khổ) */}
+              <line x1={facadeDrawing.doorCenterX} y1="10" x2={facadeDrawing.doorCenterX} y2="250" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 2" />
+              <text x={facadeDrawing.doorCenterX} y="16" textAnchor="middle" fill="#ef4444" fontSize="9" fontWeight="bold">
+                TIM CỬA
               </text>
 
               {/* Chú thích đà */}

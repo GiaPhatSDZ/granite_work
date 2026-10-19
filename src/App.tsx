@@ -64,6 +64,11 @@ import {
 } from './engine/math/workshopAndElevation';
 import { optimizeSlabLayout, STANDARD_SLAB_PRESETS } from './engine/math/slabNesting';
 import {
+  isMatchingEditSession,
+  resolveIncomingModuleType,
+  resolveStoredModuleType,
+} from './features/cotMatTien/session';
+import {
   calcTwoFlightStairMaster,
   calcSpiralStaircaseMaster,
 } from './engine/math/staircaseMaster';
@@ -132,6 +137,11 @@ export function App() {
   const [f03Measurements, setF03Measurements] = useState<any>(null);
   const [f02WorkbenchKey, setF02WorkbenchKey] = useState<string>('default-col');
   const [f03WorkbenchKey, setF03WorkbenchKey] = useState<string>('default-curved');
+  const workbenchKeySeq = useRef<number>(0);
+  const nextWorkbenchKey = (prefix: string, itemId: number | string) => {
+    workbenchKeySeq.current += 1;
+    return `${prefix}-${itemId}-r${workbenchKeySeq.current}`;
+  };
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -719,14 +729,25 @@ export function App() {
       alert(`Không thể lưu do dữ liệu đo không hợp lệ:\n- ${validation.errors.join('\n- ')}`);
       return;
     }
-    const isMatchingSession =
-      activeEditSession !== null &&
-      activeEditSession.projectId === selectedProjectId &&
-      activeEditSession.workItemId === activeEditingWorkItemId &&
-      activeEditSession.category === category &&
-      (!inputMeasurements?.moduleType ||
-        !activeEditSession.moduleType ||
-        activeEditSession.moduleType === inputMeasurements.moduleType);
+    // Đảm bảo mọi bài lưu đều có moduleType xác định rõ ràng, không chấp nhận wildcard / undefined (X02-R3-01)
+    // Ưu tiên subTab do workbench gửi lên để phân biệt cung/cột tròn chia múi và cột/mặt tiền.
+    const incomingModuleType: string = resolveIncomingModuleType(inputMeasurements, category, {
+      tab3Mode,
+      colType,
+    });
+
+    const enrichedMeasurements = {
+      ...inputMeasurements,
+      moduleType: incomingModuleType,
+    };
+
+    const isMatchingSession = isMatchingEditSession(
+      activeEditSession,
+      selectedProjectId,
+      activeEditingWorkItemId,
+      category,
+      incomingModuleType
+    );
 
     if (isMatchingSession && activeEditingWorkItemId) {
       await updateWorkItem(
@@ -734,7 +755,7 @@ export function App() {
         {
           name: `${categoryName} (Cập nhật ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
           category,
-          inputMeasurements,
+          inputMeasurements: enrichedMeasurements,
           generatedCutList: cutList,
         },
         selectedProjectId
@@ -745,14 +766,14 @@ export function App() {
         projectId: selectedProjectId,
         workItemId: activeEditingWorkItemId,
         category,
-        moduleType: inputMeasurements?.moduleType,
-        measurements: inputMeasurements,
+        moduleType: incomingModuleType,
+        measurements: enrichedMeasurements,
       });
       if (category === 'cot_mat_tien') {
-        if (inputMeasurements?.tab3Mode === 'curved_stone' || inputMeasurements?.moduleType?.startsWith('curved_stone')) {
-          setF03Measurements(inputMeasurements);
-        } else if (inputMeasurements?.tab3Mode === 'column_facade' || inputMeasurements?.moduleType?.startsWith('column_facade')) {
-          setF02Measurements(inputMeasurements);
+        if (incomingModuleType.startsWith('curved_stone')) {
+          setF03Measurements(enrichedMeasurements);
+        } else if (incomingModuleType.startsWith('column_facade')) {
+          setF02Measurements(enrichedMeasurements);
         }
       }
       alert(`Đã cập nhật hạng mục "${categoryName}" (ID: #${activeEditingWorkItemId}) vào hồ sơ công trình thành công!`);
@@ -761,7 +782,7 @@ export function App() {
         projectId: selectedProjectId,
         name: `${categoryName} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
         category,
-        inputMeasurements,
+        inputMeasurements: enrichedMeasurements,
         generatedCutList: cutList,
       });
       const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
@@ -770,14 +791,14 @@ export function App() {
         projectId: selectedProjectId,
         workItemId: newId,
         category,
-        moduleType: inputMeasurements?.moduleType,
-        measurements: inputMeasurements,
+        moduleType: incomingModuleType,
+        measurements: enrichedMeasurements,
       });
       if (category === 'cot_mat_tien') {
-        if (inputMeasurements?.tab3Mode === 'curved_stone' || inputMeasurements?.moduleType?.startsWith('curved_stone')) {
-          setF03Measurements(inputMeasurements);
-        } else if (inputMeasurements?.tab3Mode === 'column_facade' || inputMeasurements?.moduleType?.startsWith('column_facade')) {
-          setF02Measurements(inputMeasurements);
+        if (incomingModuleType.startsWith('curved_stone')) {
+          setF03Measurements(enrichedMeasurements);
+        } else if (incomingModuleType.startsWith('column_facade')) {
+          setF02Measurements(enrichedMeasurements);
         }
       }
       alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
@@ -785,19 +806,23 @@ export function App() {
   };
 
   const handleRestoreWorkItem = (item: WorkItemRecord) => {
+    const storedInp = item.inputMeasurements || {};
+    const inp = { ...storedInp };
+    const resolvedModuleType: string = resolveStoredModuleType(inp, item.category);
+    const enrichedInp = { ...inp, moduleType: resolvedModuleType };
+
     if (item.id && item.projectId) {
       setActiveEditSession({
         projectId: item.projectId,
         workItemId: item.id,
         category: item.category,
-        moduleType: item.inputMeasurements?.moduleType,
-        measurements: item.inputMeasurements,
+        moduleType: resolvedModuleType,
+        measurements: enrichedInp,
       });
     } else {
       setActiveEditSession(null);
     }
-    const inp = item.inputMeasurements;
-    if (!inp) return;
+    if (!enrichedInp) return;
     switch (item.category) {
       case 'tam_cap_thang_goc':
       case 'tam_cap_loi':
@@ -908,14 +933,14 @@ export function App() {
         break;
       case 'cot_mat_tien':
         setActiveTab(3);
-        if (inp.tab3Mode === 'curved_stone' || inp.moduleType?.startsWith('curved_stone')) {
+        if (inp.tab3Mode === 'curved_stone' || resolvedModuleType.startsWith('curved_stone')) {
           setTab3Mode('curved_stone');
-          setF03Measurements(inp);
-          setF03WorkbenchKey(`curved-item-${item.id}`);
-        } else if (inp.tab3Mode === 'column_facade' || inp.moduleType?.startsWith('column_facade')) {
+          setF03Measurements(enrichedInp);
+          setF03WorkbenchKey(nextWorkbenchKey('curved-item', item.id ?? 'new'));
+        } else if (inp.tab3Mode === 'column_facade' || resolvedModuleType.startsWith('column_facade')) {
           setTab3Mode('column_facade');
-          setF02Measurements(inp);
-          setF02WorkbenchKey(`col-item-${item.id}`);
+          setF02Measurements(enrichedInp);
+          setF02WorkbenchKey(nextWorkbenchKey('col-item', item.id ?? 'new'));
         } else {
           setTab3Mode('kitchen_angle');
           if (inp.colType) setColType(inp.colType);
@@ -923,6 +948,9 @@ export function App() {
           if (inp.colDepth !== undefined) setColDepth(inp.colDepth);
           if (inp.colHeight !== undefined) setColHeight(inp.colHeight);
           if (inp.colJointGap !== undefined) setColJointGap(inp.colJointGap);
+          if (inp.colSlotD !== undefined) {
+            // colSlotD là hằng số xưởng (10mm) nên không có setter; giữ nguyên để tránh lệch bus.
+          }
           if (inp.colIsSintered !== undefined) setColIsSintered(inp.colIsSintered);
           if (inp.colRoundDiameter !== undefined) setColRoundDiameter(inp.colRoundDiameter);
           if (inp.colRoundSegments !== undefined) setColRoundSegments(inp.colRoundSegments);
@@ -1622,7 +1650,7 @@ export function App() {
                   <span className="font-mono font-bold text-amber-400 text-sm">
                     {tcSubMode === 'circular' && tcRoundMethod === 'from_riser3'
                       ? `${circularFromRiser3Result.blankWidthCm} cm (Phôi chữ nhật)`
-                      : `${tamCapResult.cutWidthCm} cm`}
+                      : `${Number(tamCapResult.cutWidthCm.toFixed(2))} cm`}
                   </span>
                 </div>
                 {tcMiter === 2 && (
@@ -3276,7 +3304,16 @@ export function App() {
                       handleSaveWorkItem(
                         `Ốp cột vuông ${colWidth}×${colDepth}cm`,
                         'cot_mat_tien',
-                        { colType: 'square', colWidth, colDepth, colHeight, colJointGap, colSlotD, colIsSintered },
+                        {
+                          moduleType: 'legacy_col_square',
+                          colType: 'square',
+                          colWidth,
+                          colDepth,
+                          colHeight,
+                          colJointGap,
+                          colSlotD,
+                          colIsSintered,
+                        },
                         columnResult.facadePieces
                       )
                     }
@@ -3363,6 +3400,7 @@ export function App() {
                         `Ốp cột tròn Ф${roundColumnResult.finishedDiameterCm}cm (${colRoundSegments} múi)`,
                         'cot_mat_tien',
                         {
+                          moduleType: 'legacy_col_round',
                           colType: 'round',
                           colRoundDiameter,
                           colRoundSegments,

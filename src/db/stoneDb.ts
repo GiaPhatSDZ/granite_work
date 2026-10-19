@@ -74,21 +74,31 @@ export async function updateWorkItem(
   changes: Partial<Omit<WorkItemRecord, 'id' | 'createdAt'>>,
   expectedProjectId?: number
 ): Promise<number> {
-  const existing = await db.workItems.get(id);
-  if (!existing) {
-    throw new Error(`Không tìm thấy hạng mục công việc #${id}`);
+  const runner = async () => {
+    const existing = await db.workItems.get(id);
+    if (!existing) {
+      throw new Error(`Không tìm thấy hạng mục công việc #${id}`);
+    }
+    if (expectedProjectId !== undefined && existing.projectId !== expectedProjectId) {
+      throw new Error(
+        `Lỗi quyền sở hữu: Hạng mục #${id} thuộc công trình #${existing.projectId}, không thể cập nhật từ công trình #${expectedProjectId}`
+      );
+    }
+    const now = Date.now();
+    const updatedCount = await db.workItems.update(id, {
+      ...changes,
+      updatedAt: now,
+    });
+    if (updatedCount === 0) {
+      throw new Error(`Không thể cập nhật hạng mục công việc #${id}`);
+    }
+    return id;
+  };
+
+  if (typeof db.transaction === 'function' && typeof indexedDB !== 'undefined') {
+    return await db.transaction('rw', db.workItems, runner);
   }
-  if (expectedProjectId !== undefined && existing.projectId !== expectedProjectId) {
-    throw new Error(
-      `Lỗi quyền sở hữu: Hạng mục #${id} thuộc công trình #${existing.projectId}, không thể cập nhật từ công trình #${expectedProjectId}`
-    );
-  }
-  const now = Date.now();
-  await db.workItems.update(id, {
-    ...changes,
-    updatedAt: now,
-  });
-  return id;
+  return await runner();
 }
 
 export async function deleteWorkItem(id: number): Promise<void> {

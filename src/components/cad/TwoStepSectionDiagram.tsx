@@ -98,6 +98,15 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
       ? fixedResult.active.exposedWidthCm
       : fromBrickResult.exposedWidthCm;
 
+  const formatDisplayCm = (val: number) => {
+    const rounded = Number(val.toFixed(2));
+    return Number.isFinite(rounded) ? rounded : val;
+  };
+
+  const displayRiserToRiser = formatDisplayCm(activeRiserToRiser);
+  const displayCutWidth = formatDisplayCm(activeCutWidth);
+  const displayExposedWidth = formatDisplayCm(activeExposedWidth);
+
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-4 text-slate-100 shadow-xl">
       {/* Tiêu đề & Chọn Phương Pháp Tính (F01) */}
@@ -328,7 +337,7 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl sm:text-4xl font-mono font-black text-amber-300 drop-shadow">
-              {activeRiserToRiser}
+              {displayRiserToRiser}
             </span>
             <span className="text-base font-bold text-amber-400">cm</span>
             <span className="text-xs text-slate-400 italic ml-2">
@@ -347,12 +356,12 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
         <div className="flex flex-wrap sm:flex-nowrap gap-3 border-t md:border-t-0 md:border-l border-slate-800 pt-3 md:pt-0 md:pl-5">
           <div className="bg-slate-950/90 border border-emerald-500/30 p-2.5 rounded-lg text-center min-w-[130px]">
             <span className="text-[10px] text-slate-400 block uppercase font-bold">Khổ phôi đá cắt</span>
-            <span className="text-xl font-mono font-bold text-emerald-400">{activeCutWidth} cm</span>
+            <span className="text-xl font-mono font-bold text-emerald-400">{displayCutWidth} cm</span>
             <span className="text-[10px] text-slate-500 block">Xẻ tại xưởng</span>
           </div>
           <div className="bg-slate-950/90 border border-sky-500/30 p-2.5 rounded-lg text-center min-w-[130px]">
             <span className="text-[10px] text-slate-400 block uppercase font-bold">Mặt bước chân lộ</span>
-            <span className="text-xl font-mono font-bold text-sky-400">{activeExposedWidth} cm</span>
+            <span className="text-xl font-mono font-bold text-sky-400">{displayExposedWidth} cm</span>
             <span className="text-[10px] text-slate-500 block">Từ cổ ra đầu lợi</span>
           </div>
           {onApplyRiserToRiser && (
@@ -376,7 +385,7 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
               }
               className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition self-center whitespace-nowrap shadow flex items-center gap-1"
             >
-              <span>Áp dụng {activeRiserToRiser}cm</span>
+              <span>Áp dụng {displayRiserToRiser}cm</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -501,7 +510,7 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
             <line x1="490" y1="12" x2="490" y2="68" stroke="#10b981" strokeWidth="1" strokeDasharray="3 3" />
             <rect x="290" y="3" width="190" height="22" rx="4" fill="#064e3b" stroke="#10b981" strokeWidth="1" />
             <text x="385" y="18" fill="#34d399" fontSize="12" fontWeight="bold" textAnchor="middle">
-              Khổ phôi đá cắt: {activeCutWidth} cm
+              Khổ phôi đá cắt: {displayCutWidth} cm
             </text>
 
             {/* ĐƯỜNG GIÓNG DƯỚI: MẶT BƯỚC LỘ THỰC TẾ */}
@@ -509,7 +518,7 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
             <line x1="490" y1="190" x2="490" y2="225" stroke="#38bdf8" strokeWidth="1" strokeDasharray="3 3" />
             <rect x="280" y="204" width="190" height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8" strokeWidth="1" />
             <text x="375" y="218" fill="#7dd3fc" fontSize="11" fontWeight="bold" textAnchor="middle">
-              Mặt bước chân lộ ra: {activeExposedWidth} cm
+              Mặt bước chân lộ ra: {displayExposedWidth} cm
             </text>
           </svg>
         </div>
@@ -519,13 +528,13 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
           <div className="flex items-start gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0"></span>
             <span>
-              <b>Mốc căng dây thợ:</b> Căng dây thẳng từ mặt bóng cổ trên xuống mặt bóng cổ dưới, lấy cữ đúng <b>{activeRiserToRiser} cm</b>. Toàn bộ sai lệch xây thô ở giữa đều bị triệt tiêu!
+              <b>Mốc căng dây thợ:</b> Căng dây thẳng từ mặt bóng cổ trên xuống mặt bóng cổ dưới, lấy cữ đúng <b>{displayRiserToRiser} cm</b>. Toàn bộ sai lệch xây thô ở giữa đều bị triệt tiêu!
             </span>
           </div>
           <div className="flex items-start gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400 mt-1 shrink-0"></span>
             <span>
-              <b>Khổ phôi đá xẻ ({activeCutWidth} cm):</b> Đã cộng đủ <b>{overlapCm} cm gối cổ</b> và <b>{nosingCm} cm mũi lợi</b>, thợ cưa xẻ theo khổ này mang lên lắp ráp là ăn khớp 100%.
+              <b>Khổ phôi đá xẻ ({displayCutWidth} cm):</b> Đã cộng đủ <b>{overlapCm} cm gối cổ</b> và <b>{nosingCm} cm mũi lợi</b>. Thợ cưa xẻ theo khổ này; mức khít khi lắp ráp còn phụ thuộc dung sai cắt và hồ dán thực tế.
             </span>
           </div>
         </div>
@@ -568,7 +577,7 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
               </table>
             </div>
             <p className="text-[10px] text-slate-400 italic">
-              * Kéo thẳng đầu thước thép 0cm áp vào mặt bóng Cổ 1, vạch mực lần lượt các mốc trên. Khoảng chia mỗi bậc: {fromBrickResult.riserToRiserCm} cm (chuẩn xác 100% không cộng dồn sai số).
+              * Kéo thẳng đầu thước thép 0cm áp vào mặt bóng Cổ 1, vạch mực lần lượt các mốc trên. Khoảng chia mỗi bậc: {formatDisplayCm(fromBrickResult.riserToRiserCm)} cm (mốc cuối khép đúng tổng chiều dài, không cộng dồn số đã làm tròn).
             </p>
           </div>
         )}

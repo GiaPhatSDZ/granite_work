@@ -193,9 +193,13 @@ export function calcRawBrickStepDivision(params: RawBrickStepParams): RawBrickSt
     }
   }
 
+  const displayRiserToRiser = Number(riserToRiserCm.toFixed(2));
+  const displayCutWidth = Number(cutWidthCm.toFixed(2));
+  const displayExposedWidth = Number(exposedWidthCm.toFixed(2));
+
   const craftsmanNote =
     `Từ cốt gạch thô mỗi bậc ${rawBrickRunCm}cm, sau khi bù cổ 1 (+${firstRiserOffsetCm}cm) và trừ cổ cuối (-${lastRiserOffsetCm}cm), ` +
-    `khoảng chia cổ chuẩn là ${riserToRiserCm}cm. Cắt phôi đá khổ ${cutWidthCm}cm, mặt lộ bước chân là ${exposedWidthCm}cm.`;
+    `khoảng chia cổ chuẩn là ${displayRiserToRiser}cm. Cắt phôi đá khổ ${displayCutWidth}cm, mặt lộ bước chân là ${displayExposedWidth}cm.`;
 
   return {
     stepCount,
@@ -333,7 +337,7 @@ export function calcBrickOffsetComparison(params: BrickOffsetComparisonParams): 
       `hoặc thu hẹp mặt bậc lại cho vừa cốt gạch!`;
   } else {
     craftsmanAdvice =
-      `✅ CỐT GẠCH KHỚP CHUẨN: Mặt cốt gạch ${rawBrickRunCm}cm ăn khớp hoàn hảo với khoảng chia cổ ${requiredRiserToRiserCm}cm. ` +
+      `✅ CỐT GẠCH KHỚP CHUẨN: Mặt cốt gạch ${rawBrickRunCm}cm khớp với khoảng chia cổ ${requiredRiserToRiserCm}cm trong dung sai cho phép. ` +
       `Chỉ cần đắp hồ dán chuẩn 2.0 - 2.5cm là thi công được ngay!`;
   }
 

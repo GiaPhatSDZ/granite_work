@@ -340,7 +340,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                       Bảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      Dùng khi R lớn không thể quay compa. Thợ đo thước dây chấm điểm nối dưỡng chuẩn 100%.
+                      Dùng khi R lớn không thể quay compa. Thợ đo thước dây, chấm điểm theo bảng tọa độ rồi nối dưỡng.
                     </span>
                   </div>
                   <button

@@ -1,7 +1,7 @@
 /**
  * Bộ tính toán hình học thực chiến cho Phần Tròn & Cong (F03)
  * Phục vụ: Bậc tam cấp cong, Vòm cong mặt tiền, Bàn đảo cong, Cột tròn chia múi
- * Chuẩn hóa 100% thuật ngữ nghề thợ đá: Dây cung, Độ vồng (Bụng cung), Dưỡng 1:1, Phôi bao
+ * Dùng thuật ngữ nghề thợ đá: Dây cung, Độ vồng (Bụng cung), Dưỡng 1:1, Phôi bao
  */
 
 import type { StoneCutPiece } from '../../types/stone';

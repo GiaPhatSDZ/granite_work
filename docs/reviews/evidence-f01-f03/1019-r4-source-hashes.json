@@ -1,0 +1,22 @@
+[
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\App.tsx",
+    "Hash": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\features\\cotMatTien\\session.ts",
+    "Hash": "A20CCBF1DB3CB7769CCFAFFCDF00D5F994E5E90D6B3E09E7E6A2BFE0CFBDE504"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\db\\stoneDb.ts",
+    "Hash": "0DDA18092D64BCDF75EDC818F35692397290F3F491BCAB503360870069A21089"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\TwoStepSectionDiagram.tsx",
+    "Hash": "13FBF7827166F2E2625F1DC8564C9160C1F629FA902FAA3ECC56838EB4C530FA"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\engine\\math\\stepDivision.ts",
+    "Hash": "41C01B71CB7B249631EF61059FD010F8BA7EA44D7428E47C76F808C27CF63374"
+  }
+]

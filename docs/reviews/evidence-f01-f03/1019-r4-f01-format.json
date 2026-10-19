@@ -1,0 +1,20 @@
+{
+  "tables": [
+    "Vị trí cổ bậc\tCổ 1 (Gốc)\tCổ 2\tCổ 3\tCổ 4\tCổ 5\tCổ 6 (Kết)\nVạch thước (cm)\t0\t28.44\t56.88\t85.32\t113.76\t142.2"
+  ],
+  "text": [
+    "28.44",
+    "Từ cốt gạch thô mỗi bậc 28.54cm, sau khi bù cổ 1 (+2.5cm) và trừ cổ cuối (-3cm), khoảng chia cổ chuẩn là 28.44cm. Cắt phôi đá khổ 31.44cm, mặt lộ bước chân là 30.44cm.",
+    "31.44 cm",
+    "Áp dụng 28.44cm",
+    "[2] CỔ n → CỔ n+1: 28.439999999999998 cm",
+    "Khổ phôi đá cắt: 31.44 cm",
+    "Mốc căng dây thợ: Căng dây thẳng từ mặt bóng cổ trên xuống mặt bóng cổ dưới, lấy cữ đúng 28.44 cm. Toàn bộ sai lệch xây thô ở giữa đều bị triệt tiêu!",
+    "Khổ phôi đá xẻ (31.44 cm): Đã cộng đủ 1 cm gối cổ và 2 cm mũi lợi, thợ cưa xẻ theo khổ này mang lên lắp ráp là ăn khớp 100%.",
+    "Tổng hoàn thiện: 142.2 cm",
+    "Vạch thước (cm)\t0\t28.44\t56.88\t85.32\t113.76\t142.2",
+    "* Kéo thẳng đầu thước thép 0cm áp vào mặt bóng Cổ 1, vạch mực lần lượt các mốc trên. Khoảng chia mỗi bậc: 28.44 cm (chuẩn xác 100% không cộng dồn sai số).",
+    "Khổ đá xẻ chuẩn (R):",
+    "31.44 cm"
+  ]
+}
