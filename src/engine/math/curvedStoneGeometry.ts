@@ -1,0 +1,328 @@
+/**
+ * Bộ tính toán hình học thực chiến cho Phần Tròn & Cong (F03)
+ * Phục vụ: Bậc tam cấp cong, Vòm cong mặt tiền, Bàn đảo cong, Cột tròn chia múi
+ * Chuẩn hóa 100% thuật ngữ nghề thợ đá: Dây cung, Độ vồng (Bụng cung), Dưỡng 1:1, Phôi bao
+ */
+
+import type { StoneCutPiece } from '../../types/stone';
+
+export interface ArcMeasureParams {
+  /** Chiều dài dây căng giữa 2 đầu cung (Dây cung C, cm) */
+  chordLengthCm: number;
+  /** Độ vồng ở giữa bụng cung (Camber / Sagitta h, cm) */
+  camberCm: number;
+  /** Bản rộng mặt bậc / trán vòm cong (W, cm, mặc định: 30cm) */
+  stoneWidthCm?: number;
+  /** Độ dày đá (mm, mặc định: 18mm) */
+  stoneThickMm?: number;
+  /** Bù mép xẻ phôi bao ngoài xưởng (cm, mặc định: 2.0cm) */
+  cutMarginCm?: number;
+}
+
+export interface ArcCoordinatePoint {
+  /** Khoảng cách từ đầu mút mốc dây cung (cm) */
+  xCm: number;
+  /** Độ vồng đo vuông góc từ dây cung lên đường cong (cm) */
+  yCm: number;
+  /** Ghi chú điểm (VD: Mút bắt đầu, Điểm chia 10cm, Đỉnh bụng vồng) */
+  note?: string;
+}
+
+export interface ArcMeasureResult {
+  chordLengthCm: number;
+  camberCm: number;
+  stoneWidthCm: number;
+  stoneThickMm: number;
+
+  /** Bán kính cong chuẩn R (cm) */
+  radiusCm: number;
+  /** Bán kính cung ngoài (cm) */
+  outerRadiusCm: number;
+  /** Bán kính cung trong (cm) */
+  innerRadiusCm: number;
+  /** Góc ở tâm (độ) */
+  centralAngleDeg: number;
+  /** Chiều dài cung tròn thực tế L_cung (cm) */
+  arcLengthCm: number;
+  /** Chiều dài cung trong (cm) */
+  innerArcLengthCm: number;
+
+  /** Khổ phôi đá chữ nhật (Phôi bao) tối thiểu để xẻ viên đá cong */
+  blank: {
+    lengthCm: number;
+    widthCm: number;
+    description: string;
+  };
+
+  /** Bảng tọa độ lấy dấu dưỡng cong 1:1 theo mốc 10cm dọc dây cung */
+  templatePoints: ArcCoordinatePoint[];
+
+  /** Hướng dẫn lấy dấu vẽ dưỡng thực tế */
+  craftsmanGuide: {
+    canUseCompass: boolean;
+    compassAdvice: string;
+    templateAdvice: string;
+  };
+
+  /** Danh mục phôi cắt xẻ */
+  cutPieces: StoneCutPiece[];
+}
+
+/**
+ * 1. Tính toán Cung tròn từ Dây cung C và Độ vồng bụng cung h
+ */
+export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureResult {
+  const C = Math.max(10, Number(params.chordLengthCm) || 100);
+  const h = Math.max(0.5, Number(params.camberCm) || 10);
+  const W = Math.max(5, Number(params.stoneWidthCm ?? 30));
+  const thickMm = Math.max(10, Number(params.stoneThickMm ?? 18));
+  const margin = Math.max(0.5, Number(params.cutMarginCm ?? 2.0));
+
+  // Công thức hình học chuẩn: R = C^2 / (8*h) + h / 2
+  const R = Math.round(((C * C) / (8 * h) + h / 2) * 10) / 10;
+
+  // Góc ở tâm theta: sin(theta / 2) = (C / 2) / R
+  const sinHalfTheta = Math.min(1, (C / 2) / R);
+  const halfThetaRad = Math.asin(sinHalfTheta);
+  const thetaRad = 2 * halfThetaRad;
+  const centralAngleDeg = Math.round(((thetaRad * 180) / Math.PI) * 10) / 10;
+
+  // Chiều dài cung tròn L = R * theta
+  const arcLengthCm = Math.round(R * thetaRad * 10) / 10;
+
+  // Bán kính cung trong (giả định R là cung ngoài mặt bậc)
+  const innerRadiusCm = Math.max(5, Math.round((R - W) * 10) / 10);
+  const outerRadiusCm = R;
+  const innerArcLengthCm = Math.round(innerRadiusCm * thetaRad * 10) / 10;
+
+  // Khổ phôi đá chữ nhật (Phôi bao) ôm trọn viên đá cong:
+  // Chiều dài phôi: Dây cung C + 2 x margin
+  // Chiều rộng phôi: Bề rộng bậc W + Độ vồng h + margin
+  const blankLengthCm = Math.round((C + 2 * margin) * 10) / 10;
+  const blankWidthCm = Math.round((W + h + margin) * 10) / 10;
+
+  // Bảng tọa độ lấy dấu dưỡng cong 1:1:
+  // Đặt mốc x từ 0 đến C. Đỉnh bụng vồng tại x = C/2 với y = h.
+  // y(x) = sqrt(R^2 - (x - C/2)^2) - (R - h)
+  const templatePoints: ArcCoordinatePoint[] = [];
+  const stepInterval = 10; // Cứ mỗi 10 cm
+
+  templatePoints.push({
+    xCm: 0,
+    yCm: 0,
+    note: 'Đầu mút mốc dây cung (Gốc 0)',
+  });
+
+  const halfC = C / 2;
+  const rMinusH = R - h;
+
+  for (let x = stepInterval; x < C; x += stepInterval) {
+    const dx = x - halfC;
+    const yVal = Math.sqrt(Math.max(0, R * R - dx * dx)) - rMinusH;
+    const yRounded = Math.round(Math.max(0, yVal) * 10) / 10;
+
+    let note: string | undefined;
+    if (Math.abs(x - halfC) < stepInterval / 2) {
+      note = 'Đỉnh bụng vồng (trung điểm dây cung)';
+    }
+
+    templatePoints.push({
+      xCm: x,
+      yCm: yRounded,
+      note,
+    });
+  }
+
+  // Luôn bổ sung điểm chính giữa C/2 nếu chưa rơi đúng vào bước 10cm
+  const hasExactCenter = templatePoints.some((pt) => Math.abs(pt.xCm - halfC) < 0.05);
+  if (!hasExactCenter) {
+    const centerPoint: ArcCoordinatePoint = {
+      xCm: Math.round(halfC * 10) / 10,
+      yCm: h,
+      note: 'Đỉnh bụng vồng chính giữa (Đo cao nhất)',
+    };
+    templatePoints.push(centerPoint);
+    templatePoints.sort((a, b) => a.xCm - b.xCm);
+  }
+
+  templatePoints.push({
+    xCm: C,
+    yCm: 0,
+    note: 'Đầu mút cuối dây cung',
+  });
+
+  // Hướng dẫn vẽ dưỡng
+  const canUseCompass = R <= 250; // Dưới 2.5m có thể quay compa ở xưởng
+  const compassAdvice = canUseCompass
+    ? `Bán kính R = ${R}cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.`
+    : `Bán kính R = ${R}cm (quá lớn, ${Math.round((R / 100) * 10) / 10}m): Không đủ sân quay compa. Bắt buộc áp dụng Bảng tọa độ đo vồng 1:1 bên dưới để chấm điểm.`;
+
+  const templateAdvice = `Căng sợi dây thẳng dài ${C}cm trên tấm dưỡng (Alu/bìa carton). Đánh dấu các vạch 10cm, đo vuông góc lên một đoạn y tương ứng trong bảng tọa độ. Uốn nẹp nhôm/nhựa qua các đầu đinh chấm điểm và vạch dưỡng 1:1.`;
+
+  const cutPieces: StoneCutPiece[] = [
+    {
+      id: 'curved_stone_blank',
+      partName: `Phôi bao đá cong (Dây ${C}cm, Vồng ${h}cm)`,
+      colorRole: 'primary_light',
+      quantity: 1,
+      blankWidthCm: blankWidthCm,
+      blankLengthCm: blankLengthCm,
+      markingInstructions: [
+        `Khổ phôi bao chữ nhật: ${blankWidthCm}cm × ${blankLengthCm}cm.`,
+        `Đã cộng bù ${margin}cm mép xẻ chống mẻ góc khi lọng theo dưỡng.`,
+        `Bán kính ngoài R = ${R}cm, Bán kính trong R = ${innerRadiusCm}cm.`,
+      ],
+      edgeFinishing: 'Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn',
+    },
+    {
+      id: 'curved_riser_strip',
+      partName: `Chỉ đứng cổ bậc uốn cong (Dài cung L = ${arcLengthCm}cm)`,
+      colorRole: 'core_dark',
+      quantity: 1,
+      blankWidthCm: 15, // Chiều cao cổ bậc tiêu chuẩn 15cm
+      blankLengthCm: Math.round((arcLengthCm + 4) * 10) / 10,
+      markingInstructions: [
+        `Chiều dài phôi cổ bậc: ${Math.round((arcLengthCm + 4) * 10) / 10}cm (chiều dài cung thực tế ${arcLengthCm}cm + 4cm bù mòi hai đầu).`,
+        'Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.',
+      ],
+      edgeFinishing: 'Khía rãnh uốn cong hoặc chia đoạn mòi',
+    },
+  ];
+
+  return {
+    chordLengthCm: C,
+    camberCm: h,
+    stoneWidthCm: W,
+    stoneThickMm: thickMm,
+    radiusCm: R,
+    outerRadiusCm,
+    innerRadiusCm,
+    centralAngleDeg,
+    arcLengthCm,
+    innerArcLengthCm,
+    blank: {
+      lengthCm: blankLengthCm,
+      widthCm: blankWidthCm,
+      description: `Khổ phôi đá bao: Rộng ${blankWidthCm}cm × Dài ${blankLengthCm}cm`,
+    },
+    templatePoints,
+    craftsmanGuide: {
+      canUseCompass,
+      compassAdvice,
+      templateAdvice,
+    },
+    cutPieces,
+  };
+}
+
+export interface CircularColumnParams {
+  /** Đường kính cốt bê tông thô (cm, VD: 35cm) */
+  rawDiameterCm: number;
+  /** Khoảng hở bơm keo / vữa chèn (cm, mặc định: 2.0cm) */
+  clearanceCm?: number;
+  /** Độ dày đá hoa cương (mm, mặc định: 18mm) */
+  stoneThickMm?: number;
+  /** Chiều cao thân cột tròn (cm, VD: 300cm) */
+  heightCm: number;
+  /** Số múi nan đá ghép vòng tròn (thường là 8, 12, 16 múi) */
+  facetCount: number;
+}
+
+export interface CircularColumnResult {
+  finishDiameterCm: number;
+  finishRadiusCm: number;
+  rawDiameterCm: number;
+  facetCount: number;
+  heightCm: number;
+  stoneThickCm: number;
+
+  /** Góc vát nghiêng lưỡi cưa của mỗi cạnh nan đá (độ) = 180 / n */
+  bladeTiltAngleDeg: number;
+
+  /** Bề rộng nan đá ngoại tiếp (phôi thô trước khi bo tròn) */
+  staveOuterWidthCm: number;
+  /** Bề rộng nan đá mặt trong (tiếp giáp cốt lõi) */
+  staveInnerWidthCm: number;
+  /** Bản rộng phôi xẻ chữ nhật an toàn tại xưởng */
+  blankWidthCm: number;
+
+  /** Danh mục phôi cắt xẻ */
+  cutPieces: StoneCutPiece[];
+
+  /** Quy trình hướng dẫn thợ gia công cột tròn */
+  craftsmanSteps: string[];
+}
+
+/**
+ * 2. Chia múi nan đá ốp Cột Tròn (hoặc Cổ Bậc Cong chia múi)
+ */
+export function calcCircularColumnStaves(params: CircularColumnParams): CircularColumnResult {
+  const rawD = Math.max(10, Number(params.rawDiameterCm) || 30);
+  const clearance = Math.max(0.5, Number(params.clearanceCm ?? 2.0));
+  const thickMm = Math.max(10, Number(params.stoneThickMm ?? 18));
+  const stoneThickCm = Math.round((thickMm / 10) * 10) / 10;
+  const heightCm = Math.max(20, Number(params.heightCm) || 300);
+  const n = Math.max(6, Math.round(Number(params.facetCount) || 12));
+
+  // Đường kính hoàn thiện = Cốt thô + 2 x (Hở keo + Dày đá)
+  const finishDiameterCm = Math.round((rawD + 2 * (clearance + stoneThickCm)) * 10) / 10;
+  const finishRadiusCm = finishDiameterCm / 2;
+
+  // Góc nghiêng vát cưa: Mỗi nan đá có 2 cạnh vát góc alpha = 180 / n
+  // Vì tổng góc trong của đa giác n cạnh là (n - 2)*180, mỗi góc ở đỉnh là (n-2)*180/n.
+  // Góc ghép líp giữa 2 nan kề nhau là 180 - (n-2)*180/n = 360 / n.
+  // Lưỡi cưa vát một nửa góc đó: alpha = 180 / n.
+  const bladeTiltAngleDeg = Math.round((180 / n) * 100) / 100;
+
+  // Bề rộng nan đá ngoại tiếp (để sau khi ghép có đủ thịt mài tròn hạ cốt về finishDiameter)
+  // W_out = 2 * R * tan(180 / (2 * n))
+  const halfAngleRad = (Math.PI / n);
+  const staveOuterWidthCm = Math.round(2 * finishRadiusCm * Math.tan(halfAngleRad) * 10) / 10;
+
+  // Bề rộng nan đá mặt trong
+  const innerR = Math.max(1, finishRadiusCm - stoneThickCm);
+  const staveInnerWidthCm = Math.round(2 * innerR * Math.tan(halfAngleRad) * 10) / 10;
+
+  // Bản rộng phôi xẻ chữ nhật an toàn: lấy W_out làm tròn lên 0.5cm
+  const blankWidthCm = Math.round((staveOuterWidthCm + 0.5) * 10) / 10;
+
+  const cutPieces: StoneCutPiece[] = [
+    {
+      id: 'circular_column_stave',
+      partName: `Nan đá ốp cột tròn (${n} múi giáp vòng)`,
+      colorRole: 'primary_light',
+      quantity: n,
+      blankWidthCm: blankWidthCm,
+      blankLengthCm: heightCm,
+      markingInstructions: [
+        `Xẻ ${n} thanh phôi: Bản rộng ${blankWidthCm}cm × Dài ${heightCm}cm.`,
+        `Nghiêng lưỡi cưa máy đúng ${bladeTiltAngleDeg}° vát cả 2 cạnh dài dọc thân thanh đá.`,
+        `Bản rộng mặt ngoài sau khi vát cưa: ${staveOuterWidthCm}cm; mặt trong: ${staveInnerWidthCm}cm.`,
+      ],
+      edgeFinishing: `Vát cưa nghiêng ${bladeTiltAngleDeg}° hai cạnh dài dọc thân`,
+    },
+  ];
+
+  const craftsmanSteps = [
+    `Bước 1 — Kiểm tra cốt bê tông: Dùng dây dọi kiểm tra độ nghiêng của cốt trụ tròn D = ${rawD}cm, đảm bảo khoảng hở keo tối thiểu ${clearance}cm quanh chu vi.`,
+    `Bước 2 — Cắt nan và vát mòi: Xẻ đủ ${n} thanh đá phôi rộng ${blankWidthCm}cm, nghiêng lưỡi cưa ${bladeTiltAngleDeg}° vát đều 2 cạnh bên.`,
+    `Bước 3 — Ghép thử vòng tròn tại xưởng: Dùng đai siết thép hoặc băng keo sợi thủy tinh bó thử ${n} nan quanh một vành dưỡng tròn xem các đường líp có khít 100% không.`,
+    `Bước 4 — Dựng nan vào cột tại công trình: Quét hồ dầu xi măng/keo dán đá, dựng từng nan đá áp vào cốt bê tông, dùng đai siết ống inox siết chặt quanh thân cột cách nhau 50cm.`,
+    `Bước 5 — Mài tròn và đánh bóng hoàn thiện: Sau khi keo chết cứng 24h, tháo đai siết. Dùng máy mài cầm tay lắp đĩa mài thô hạ gờ các đỉnh đa giác, bo tròn đều thân cột theo dưỡng tròn rồi đánh bóng mịn.`,
+  ];
+
+  return {
+    finishDiameterCm,
+    finishRadiusCm,
+    rawDiameterCm: rawD,
+    facetCount: n,
+    heightCm,
+    stoneThickCm,
+    bladeTiltAngleDeg,
+    staveOuterWidthCm,
+    staveInnerWidthCm,
+    blankWidthCm,
+    cutPieces,
+    craftsmanSteps,
+  };
+}

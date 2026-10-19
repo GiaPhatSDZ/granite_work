@@ -72,6 +72,8 @@ import { SlabOptimizerCanvas } from './components/cad/SlabOptimizerCanvas';
 import { SlabCalibratorModal } from './components/cad/SlabCalibratorModal';
 import { HV02InteractiveGuide } from './components/guide/HV02InteractiveGuide';
 import { TwoStepSectionDiagram } from './components/cad/TwoStepSectionDiagram';
+import { ColumnAndFacadeWorkbench } from './components/cad/ColumnAndFacadeWorkbench';
+import { CurvedStoneWorkbench } from './components/cad/CurvedStoneWorkbench';
 import {
   getAuthoritativeCutPiecesForWorkItem,
   loadAuthoritativeProjectWorkItems,
@@ -223,7 +225,8 @@ export function App() {
   const [starRadius, setStarRadius] = useState<number>(40);
   const [starThickness] = useState<number>(20);
 
-  // --- TAB 3: ỐP CỘT (VUÔNG & TRÒN) & MÓC BASS ---
+  // --- TAB 3: CỘT, MẶT TIỀN & ĐÁ CONG (F02 & F03) ---
+  const [tab3Mode, setTab3Mode] = useState<'column_facade' | 'curved_stone' | 'kitchen_angle'>('column_facade');
   const [colType, setColType] = useState<'square' | 'round'>('square');
   const [colWidth, setColWidth] = useState<number>(40);
   const [colDepth, setColDepth] = useState<number>(40);
@@ -1099,7 +1102,7 @@ export function App() {
           { label: '1. Tam Cấp (Thẳng · Tròn · Lơi)', icon: Ruler },
           { label: '2. Cầu Thang & Chiếu Nghỉ', icon: TrendingUp },
           { label: '3. Hoa Văn Sao 3D (5 Mẫu)', icon: Sparkles },
-          { label: '4. Ốp Cột (Vuông & Tròn)', icon: Box },
+          { label: '4. Cột, Mặt Tiền & Đá Cong', icon: Box },
           { label: '5. Xếp Phôi Slab & Xưởng', icon: Scissors },
           { label: '6. Thư Viện Cả Căn Nhà (120 Mẫu)', icon: Home },
         ].map((tab, idx) => {
@@ -2935,34 +2938,85 @@ export function App() {
         )}
 
         {/* ================================================================= */}
-        {/* TAB 3: ỐP CỘT VUÔNG & MÓC BASS (BỎ HOÀN TOÀN CỘT TRÒN)             */}
+        {/* TAB 3: CỘT, MẶT TIỀN & ĐÁ CONG (F02 & F03)                        */}
         {/* ================================================================= */}
         {activeTab === 3 && (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
               <button
-                onClick={() => setColType('square')}
+                onClick={() => setTab3Mode('column_facade')}
                 className={`py-2 text-xs font-bold rounded-lg transition ${
-                  colType === 'square'
+                  tab3Mode === 'column_facade'
                     ? 'bg-amber-500 text-slate-950 shadow'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
                 }`}
               >
-                1. Cột Vuông / Chữ Nhật (Mòi 45°)
+                1. Cột & Mặt Tiền (F02)
               </button>
               <button
-                onClick={() => setColType('round')}
+                onClick={() => setTab3Mode('curved_stone')}
                 className={`py-2 text-xs font-bold rounded-lg transition ${
-                  colType === 'round'
+                  tab3Mode === 'curved_stone'
                     ? 'bg-amber-500 text-slate-950 shadow'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
                 }`}
               >
-                2. Cột Tròn (Múi Đứng Ghép Khối)
+                2. Phần Tròn & Cong (F03)
+              </button>
+              <button
+                onClick={() => setTab3Mode('kitchen_angle')}
+                className={`py-2 text-xs font-bold rounded-lg transition ${
+                  tab3Mode === 'kitchen_angle'
+                    ? 'bg-amber-500 text-slate-950 shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                3. Góc Bếp L & Bass Inox
               </button>
             </div>
 
-            <StepByStepCanvas2D
+            {tab3Mode === 'column_facade' && (
+              <ColumnAndFacadeWorkbench
+                onAddCutPieces={(pieces, categoryName) =>
+                  handleSaveWorkItem(categoryName, 'cot_mat_tien', {}, pieces)
+                }
+              />
+            )}
+
+            {tab3Mode === 'curved_stone' && (
+              <CurvedStoneWorkbench
+                onAddCutPieces={(pieces, categoryName) =>
+                  handleSaveWorkItem(categoryName, 'cot_mat_tien', {}, pieces)
+                }
+              />
+            )}
+
+            {tab3Mode === 'kitchen_angle' && (
+              <>
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                  <button
+                    onClick={() => setColType('square')}
+                    className={`py-2 text-xs font-bold rounded-lg transition ${
+                      colType === 'square'
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    1. Cột Vuông / Chữ Nhật (Mòi 45°)
+                  </button>
+                  <button
+                    onClick={() => setColType('round')}
+                    className={`py-2 text-xs font-bold rounded-lg transition ${
+                      colType === 'round'
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    2. Cột Tròn (Múi Đứng Ghép Khối)
+                  </button>
+                </div>
+
+                <StepByStepCanvas2D
               mode={colType === 'round' ? 'round_column' : 'square_column'}
               params={
                 colType === 'round'
@@ -3226,6 +3280,8 @@ export function App() {
                 'Góc bếp chữ L luôn để dư 1-2cm chiều dài cánh áp tường để thợ mài tỉa tại hiện trường khớp khít từng gợn sóng tường gạch trát.',
               ]}
             />
+              </>
+            )}
           </div>
         )}
 
