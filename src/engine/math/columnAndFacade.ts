@@ -71,11 +71,27 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
   const rawDepthCm = Number(params.rawDepthCm);
   const clearanceCm = Number(params.clearanceCm ?? 2.0);
   const stoneThickMm = Number(params.stoneThickMm ?? 18);
-  if (isNaN(rawWidthCm) || isNaN(rawDepthCm) || rawWidthCm <= 0 || rawDepthCm <= 0 || stoneThickMm <= 0 || clearanceCm < 0) {
+  const rawHeight = Number(params.heightCm);
+
+  if (
+    !Number.isFinite(rawWidthCm) ||
+    !Number.isFinite(rawDepthCm) ||
+    rawWidthCm <= 0 ||
+    rawDepthCm <= 0 ||
+    !Number.isFinite(stoneThickMm) ||
+    stoneThickMm <= 0 ||
+    !Number.isFinite(clearanceCm) ||
+    clearanceCm < 0
+  ) {
     throw new Error('Kích thước cốt cột hoặc độ dày đá không hợp lệ (phải là số dương)');
   }
+
+  if (!Number.isFinite(rawHeight) || rawHeight <= 0) {
+    throw new Error('Chiều cao cột không hợp lệ (phải lớn hơn 0)');
+  }
+
   const stoneThickCm = stoneThickMm / 10;
-  const heightCm = Math.max(20, Number(params.heightCm) || 300);
+  const heightCm = rawHeight;
   const cornerJoint = params.cornerJoint || 'miter_45';
   const miterPullbackCm = Math.round(((params.miterPullbackMm ?? 1.0) / 10) * 100) / 100;
 

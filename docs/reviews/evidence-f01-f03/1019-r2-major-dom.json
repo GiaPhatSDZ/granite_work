@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    "100",
+    "80",
+    "10",
+    "18",
+    "2"
+  ],
+  "paths": [
+    "M 141.25 150 A 76.484375 76.484375 0 1 1 278.75 150"
+  ],
+  "rows": [
+    "-5.625 cm\t24.4 cm\tĐiểm biên vồng xa nhất bên trái (nhô qua mốc dây)",
+    "0 cm\t0 cm\tĐầu mút mốc dây cung (Gốc 0)",
+    "10 cm\t63 cm\t—",
+    "20 cm\t71.2 cm\t—",
+    "30 cm\t76.3 cm\t—",
+    "40 cm\t79.1 cm\t—",
+    "50 cm\t80 cm\tĐỉnh bụng vồng (trung điểm dây cung)",
+    "60 cm\t79.1 cm\t—",
+    "70 cm\t76.3 cm\t—",
+    "80 cm\t71.2 cm\t—",
+    "90 cm\t63 cm\t—",
+    "100 cm\t0 cm\tĐầu mút cuối dây cung",
+    "105.625 cm\t24.4 cm\tĐiểm biên vồng xa nhất bên phải (nhô qua mốc dây)"
+  ]
+}

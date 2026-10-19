@@ -71,8 +71,18 @@ export async function addWorkItem(item: Omit<WorkItemRecord, 'id' | 'createdAt' 
 
 export async function updateWorkItem(
   id: number,
-  changes: Partial<Omit<WorkItemRecord, 'id' | 'createdAt'>>
+  changes: Partial<Omit<WorkItemRecord, 'id' | 'createdAt'>>,
+  expectedProjectId?: number
 ): Promise<number> {
+  const existing = await db.workItems.get(id);
+  if (!existing) {
+    throw new Error(`Không tìm thấy hạng mục công việc #${id}`);
+  }
+  if (expectedProjectId !== undefined && existing.projectId !== expectedProjectId) {
+    throw new Error(
+      `Lỗi quyền sở hữu: Hạng mục #${id} thuộc công trình #${existing.projectId}, không thể cập nhật từ công trình #${expectedProjectId}`
+    );
+  }
   const now = Date.now();
   await db.workItems.update(id, {
     ...changes,

@@ -529,6 +529,49 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
             </span>
           </div>
         </div>
+        {/* Bảng mốc kéo thước vạch mực chia bậc (Cách A - F01) */}
+        {calculationMode === 'from_brick' && fromBrickResult.tapeMarksFromRiser1Cm && fromBrickResult.tapeMarksFromRiser1Cm.length > 0 && (
+          <div className="bg-slate-950 p-3 rounded-lg border border-amber-500/30 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                <Ruler className="w-4 h-4 text-amber-400" />
+                Bảng mốc kéo thước thép vạch mực thực tế (Mốc 0 từ Cổ 1)
+              </span>
+              <span className="text-[11px] font-mono text-emerald-400">
+                Tổng hoàn thiện: {fromBrickResult.totalFinishLengthCm} cm
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-center text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400 text-[11px]">
+                    <th className="py-1 px-2 text-left">Vị trí cổ bậc</th>
+                    {fromBrickResult.tapeMarksFromRiser1Cm.map((_, idx) => (
+                      <th key={idx} className="py-1 px-2 font-mono">
+                        {idx === 0 ? 'Cổ 1 (Gốc)' : idx === fromBrickResult.stepCount ? `Cổ ${idx + 1} (Kết)` : `Cổ ${idx + 1}`}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="font-mono text-amber-300 font-bold">
+                    <td className="py-1.5 px-2 text-left text-slate-300 font-sans font-semibold text-[11px]">
+                      Vạch thước (cm)
+                    </td>
+                    {fromBrickResult.tapeMarksFromRiser1Cm.map((mark, idx) => (
+                      <td key={idx} className="py-1.5 px-2 bg-slate-900/60 rounded">
+                        {Math.round(mark * 100) / 100}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[10px] text-slate-400 italic">
+              * Kéo thẳng đầu thước thép 0cm áp vào mặt bóng Cổ 1, vạch mực lần lượt các mốc trên. Khoảng chia mỗi bậc: {fromBrickResult.riserToRiserCm} cm (chuẩn xác 100% không cộng dồn sai số).
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

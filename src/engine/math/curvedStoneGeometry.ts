@@ -308,15 +308,31 @@ export interface CircularColumnResult {
  * 2. Chia múi nan đá ốp Cột Tròn (hoặc Cổ Bậc Cong chia múi)
  */
 export function calcCircularColumnStaves(params: CircularColumnParams): CircularColumnResult {
-  const rawD = Math.max(10, Number(params.rawDiameterCm) || 30);
-  const clearance = Math.max(0.5, Number(params.clearanceCm ?? 2.0));
-  const thickMm = Math.max(10, Number(params.stoneThickMm ?? 18));
-  const stoneThickCm = Math.round((thickMm / 10) * 10) / 10;
-  const heightCm = Math.max(20, Number(params.heightCm) || 300);
-  const n = Math.max(6, Math.round(Number(params.facetCount) || 12));
+  const rawD = Number(params.rawDiameterCm);
+  const clearance = Number(params.clearanceCm ?? 2.0);
+  const thickMm = Number(params.stoneThickMm ?? 18);
+  const stoneThickCm = thickMm / 10;
+  const heightCm = Number(params.heightCm);
+  const n = Math.round(Number(params.facetCount) || 12);
+
+  if (!Number.isFinite(rawD) || rawD <= 0) {
+    throw new Error('Đường kính cốt thô không hợp lệ (phải là số dương > 0)');
+  }
+  if (!Number.isFinite(clearance) || clearance < 0) {
+    throw new Error('Độ hở keo không hợp lệ (phải >= 0)');
+  }
+  if (!Number.isFinite(thickMm) || thickMm <= 0) {
+    throw new Error('Độ dày đá không hợp lệ (phải > 0)');
+  }
+  if (!Number.isFinite(heightCm) || heightCm <= 0) {
+    throw new Error('Chiều cao cột không hợp lệ (phải > 0)');
+  }
+  if (!Number.isFinite(n) || n < 3) {
+    throw new Error('Số múi chia không hợp lệ (phải >= 3)');
+  }
 
   // Đường kính hoàn thiện = Cốt thô + 2 x (Hở keo + Dày đá)
-  const finishDiameterCm = Math.round((rawD + 2 * (clearance + stoneThickCm)) * 10) / 10;
+  const finishDiameterCm = rawD + 2 * (clearance + stoneThickCm);
   const finishRadiusCm = finishDiameterCm / 2;
 
   // Góc nghiêng vát cưa: Mỗi nan đá có 2 cạnh vát góc alpha = 180 / n

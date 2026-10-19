@@ -147,8 +147,9 @@ export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
   const clampedMortarThick = round2(Math.max(0.5, Math.min(1.0, mortarThickCm)));
   const mortarOffset = params.mortarOffsetCm ?? round2(stoneThick + clampedMortarThick);
 
-  const stepRunCm = round1(rawRunCm / stepCount); // VD: 56 / 2 = 28.0 cm
-  const cutWidthCm = round1(stepRunCm + nosingCm + overlapCm); // 28 + 2 + 0.5 = 30.5 cm
+  // Giữ số đo chính xác unrounded xuyên suốt quy trình tính toán (F01-01-R2)
+  const stepRunCm = rawRunCm / stepCount;
+  const cutWidthCm = stepRunCm + nosingCm + overlapCm;
 
   // Mốc kéo thước từ dây căng Cổ 3 (Mốc 0) vs từ Gạch thô Cổ 3 (+mortarOffset)
   const stringMarksCm: number[] = [];
@@ -156,10 +157,10 @@ export function calcTamCapSteps(params: TamCapStepsParams): TamCapStepsResult {
   const diagonal45MarksCm: number[] = [];
 
   for (let i = 0; i <= stepCount; i++) {
-    const sMark = round1(i * stepRunCm);
+    const sMark = i === stepCount ? rawRunCm : i * stepRunCm;
     stringMarksCm.push(sMark);
-    brickMarksCm.push(round1(mortarOffset + sMark));
-    diagonal45MarksCm.push(round1(sMark * Math.SQRT2));
+    brickMarksCm.push(mortarOffset + sMark);
+    diagonal45MarksCm.push(sMark * Math.SQRT2);
   }
 
   // Bảng cao độ thi công từ Mốc Cốt 0.00 (Mặt sân / nền hoàn thiện)

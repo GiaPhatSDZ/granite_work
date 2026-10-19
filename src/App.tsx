@@ -100,14 +100,55 @@ export function App() {
   // Modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
   const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
   const [activeHV02WorkItemId, setActiveHV02WorkItemId] = useState<number | undefined>(undefined);
-  // Theo dõi ID hạng mục hồ sơ đang mở sửa (chu trình X02-R1)
-  const [activeEditingWorkItemId, setActiveEditingWorkItemId] = useState<number | null>(null);
+  // Theo dõi phiên sửa hồ sơ có định danh chặt chẽ { projectId, workItemId, category, moduleType } (X02-R2-01)
+  const [activeEditSession, setActiveEditSession] = useState<{
+    projectId: number;
+    workItemId: number;
+    category: WorkItemCategory;
+    moduleType?: string;
+    measurements?: any;
+  } | null>(null);
+  const activeEditingWorkItemId =
+    activeEditSession && activeEditSession.projectId === selectedProjectId
+      ? activeEditSession.workItemId
+      : null;
+  const setActiveEditingWorkItemId = (id: number | null) => {
+    if (id === null) {
+      setActiveEditSession(null);
+    } else if (selectedProjectId !== null) {
+      setActiveEditSession((prev) =>
+        prev && prev.workItemId === id && prev.projectId === selectedProjectId
+          ? prev
+          : {
+              projectId: selectedProjectId,
+              workItemId: id,
+              category: (currentWorkItems.find((i) => i.id === id)?.category || 'cot_mat_tien') as WorkItemCategory,
+            }
+      );
+    }
+  };
+
+  const [f02Measurements, setF02Measurements] = useState<any>(null);
+  const [f03Measurements, setF03Measurements] = useState<any>(null);
+  const [f02WorkbenchKey, setF02WorkbenchKey] = useState<string>('default-col');
+  const [f03WorkbenchKey, setF03WorkbenchKey] = useState<string>('default-curved');
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
   const [restoredContextItem, setRestoredContextItem] = useState<WorkItemRecord | null>(null);
   const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSelectProject = (newProjectId: number | null) => {
+    if (newProjectId !== selectedProjectId) {
+      setActiveEditSession(null);
+      setF02Measurements(null);
+      setF03Measurements(null);
+      setF02WorkbenchKey(`col-proj-${newProjectId}-${Date.now()}`);
+      setF03WorkbenchKey(`curved-proj-${newProjectId}-${Date.now()}`);
+      setSelectedProjectId(newProjectId);
+    }
+  };
 
   // Load danh sách dự án
   const loadProjects = async () => {
@@ -136,7 +177,7 @@ export function App() {
     setNewProjectAddress('');
     setShowNewProjectModal(false);
     await loadProjects();
-    setSelectedProjectId(newId);
+    handleSelectProject(newId);
   };
 
   // ================= 2. STATE CHO 5 PHÂN HỆ NGHỀ ĐÁ =================
@@ -230,8 +271,6 @@ export function App() {
 
   // --- TAB 3: CỘT, MẶT TIỀN & ĐÁ CONG (F02 & F03) ---
   const [tab3Mode, setTab3Mode] = useState<'column_facade' | 'curved_stone' | 'kitchen_angle'>('column_facade');
-  const [f02Measurements, setF02Measurements] = useState<any>(null);
-  const [f03Measurements, setF03Measurements] = useState<any>(null);
   const [colType, setColType] = useState<'square' | 'round'>('square');
   const [colWidth, setColWidth] = useState<number>(40);
   const [colDepth, setColDepth] = useState<number>(40);
@@ -680,19 +719,42 @@ export function App() {
       alert(`Không thể lưu do dữ liệu đo không hợp lệ:\n- ${validation.errors.join('\n- ')}`);
       return;
     }
-    if (!cutList || cutList.length === 0) {
-      alert('Danh sách phôi cắt đang trống hoặc bị lỗi.');
-      return;
-    }
-    if (activeEditingWorkItemId) {
-      await updateWorkItem(activeEditingWorkItemId, {
-        name: `${categoryName} (Cập nhật ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
-        category,
-        inputMeasurements,
-        generatedCutList: cutList,
-      });
+    const isMatchingSession =
+      activeEditSession !== null &&
+      activeEditSession.projectId === selectedProjectId &&
+      activeEditSession.workItemId === activeEditingWorkItemId &&
+      activeEditSession.category === category &&
+      (!inputMeasurements?.moduleType ||
+        !activeEditSession.moduleType ||
+        activeEditSession.moduleType === inputMeasurements.moduleType);
+
+    if (isMatchingSession && activeEditingWorkItemId) {
+      await updateWorkItem(
+        activeEditingWorkItemId,
+        {
+          name: `${categoryName} (Cập nhật ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
+          category,
+          inputMeasurements,
+          generatedCutList: cutList,
+        },
+        selectedProjectId
+      );
       const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
       setCurrentWorkItems(items);
+      setActiveEditSession({
+        projectId: selectedProjectId,
+        workItemId: activeEditingWorkItemId,
+        category,
+        moduleType: inputMeasurements?.moduleType,
+        measurements: inputMeasurements,
+      });
+      if (category === 'cot_mat_tien') {
+        if (inputMeasurements?.tab3Mode === 'curved_stone' || inputMeasurements?.moduleType?.startsWith('curved_stone')) {
+          setF03Measurements(inputMeasurements);
+        } else if (inputMeasurements?.tab3Mode === 'column_facade' || inputMeasurements?.moduleType?.startsWith('column_facade')) {
+          setF02Measurements(inputMeasurements);
+        }
+      }
       alert(`Đã cập nhật hạng mục "${categoryName}" (ID: #${activeEditingWorkItemId}) vào hồ sơ công trình thành công!`);
     } else {
       const newId = await addWorkItem({
@@ -704,13 +766,36 @@ export function App() {
       });
       const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
       setCurrentWorkItems(items);
-      setActiveEditingWorkItemId(newId);
+      setActiveEditSession({
+        projectId: selectedProjectId,
+        workItemId: newId,
+        category,
+        moduleType: inputMeasurements?.moduleType,
+        measurements: inputMeasurements,
+      });
+      if (category === 'cot_mat_tien') {
+        if (inputMeasurements?.tab3Mode === 'curved_stone' || inputMeasurements?.moduleType?.startsWith('curved_stone')) {
+          setF03Measurements(inputMeasurements);
+        } else if (inputMeasurements?.tab3Mode === 'column_facade' || inputMeasurements?.moduleType?.startsWith('column_facade')) {
+          setF02Measurements(inputMeasurements);
+        }
+      }
       alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
     }
   };
 
   const handleRestoreWorkItem = (item: WorkItemRecord) => {
-    setActiveEditingWorkItemId(item.id ?? null);
+    if (item.id && item.projectId) {
+      setActiveEditSession({
+        projectId: item.projectId,
+        workItemId: item.id,
+        category: item.category,
+        moduleType: item.inputMeasurements?.moduleType,
+        measurements: item.inputMeasurements,
+      });
+    } else {
+      setActiveEditSession(null);
+    }
     const inp = item.inputMeasurements;
     if (!inp) return;
     switch (item.category) {
@@ -826,9 +911,11 @@ export function App() {
         if (inp.tab3Mode === 'curved_stone' || inp.moduleType?.startsWith('curved_stone')) {
           setTab3Mode('curved_stone');
           setF03Measurements(inp);
+          setF03WorkbenchKey(`curved-item-${item.id}`);
         } else if (inp.tab3Mode === 'column_facade' || inp.moduleType?.startsWith('column_facade')) {
           setTab3Mode('column_facade');
           setF02Measurements(inp);
+          setF02WorkbenchKey(`col-item-${item.id}`);
         } else {
           setTab3Mode('kitchen_angle');
           if (inp.colType) setColType(inp.colType);
@@ -918,7 +1005,7 @@ export function App() {
         const content = ev.target?.result as string;
         const newId = await importProjectData(content);
         await loadProjects();
-        setSelectedProjectId(newId);
+        handleSelectProject(newId);
         alert('Nhập hồ sơ công trình JSON thành công!');
       } catch (err: any) {
         alert(`Lỗi nhập file: ${err.message}`);
@@ -1037,7 +1124,7 @@ export function App() {
         <div className="flex items-center gap-1.5">
           <select
             value={selectedProjectId || ''}
-            onChange={(e) => setSelectedProjectId(Number(e.target.value))}
+            onChange={(e) => handleSelectProject(Number(e.target.value))}
             className="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-amber-200 font-semibold focus:outline-none focus:border-amber-500 max-w-[140px] sm:max-w-[180px] truncate"
           >
             {projects.map((p) => (
@@ -1276,7 +1363,7 @@ export function App() {
                 if (p.overlapCm !== undefined) setTcOverlap(p.overlapCm);
                 if (p.stepCount !== undefined) setTcStepCount(p.stepCount);
                 const steps = p.stepCount ?? tcStepCount;
-                setTcRawRun(Math.round(p.riserToRiserCm * steps * 10) / 10);
+                setTcRawRun(p.riserToRiserCm * steps);
               }}
             />
 
@@ -1704,8 +1791,8 @@ export function App() {
                     const p = typeof payload === 'number' ? { riserToRiserCm: payload, nosingCm: tfNosing, overlapCm: tfOverlap } : payload;
                     if (p.nosingCm !== undefined) setTfNosing(p.nosingCm);
                     if (p.overlapCm !== undefined) setTfOverlap(p.overlapCm);
-                    setV1RawLen(Math.round((p.riserToRiserCm * v1Steps + v1Gap) * 10) / 10);
-                    setV2RawLen(Math.round((p.riserToRiserCm * v2Steps + v2Gap) * 10) / 10);
+                    setV1RawLen(p.riserToRiserCm * v1Steps + v1Gap);
+                    setV2RawLen(p.riserToRiserCm * v2Steps + v2Gap);
                   }}
                 />
 
@@ -3023,9 +3110,11 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveEditingWorkItemId(null);
+                    setActiveEditSession(null);
                     setF02Measurements(null);
                     setF03Measurements(null);
+                    setF02WorkbenchKey(`col-new-${Date.now()}`);
+                    setF03WorkbenchKey(`curved-new-${Date.now()}`);
                   }}
                   className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded text-[11px] font-semibold border border-slate-700 transition"
                 >
@@ -3036,7 +3125,7 @@ export function App() {
 
             {tab3Mode === 'column_facade' && (
               <ColumnAndFacadeWorkbench
-                key={activeEditingWorkItemId ? `edit-${activeEditingWorkItemId}` : f02Measurements ? JSON.stringify(f02Measurements) : 'default-col'}
+                key={f02WorkbenchKey}
                 initialValues={f02Measurements}
                 onAddCutPieces={(pieces, categoryName, measurements) =>
                   handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)
@@ -3046,7 +3135,7 @@ export function App() {
 
             {tab3Mode === 'curved_stone' && (
               <CurvedStoneWorkbench
-                key={activeEditingWorkItemId ? `edit-${activeEditingWorkItemId}` : f03Measurements ? JSON.stringify(f03Measurements) : 'default-curved'}
+                key={f03WorkbenchKey}
                 initialValues={f03Measurements}
                 onAddCutPieces={(pieces, categoryName, measurements) =>
                   handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)

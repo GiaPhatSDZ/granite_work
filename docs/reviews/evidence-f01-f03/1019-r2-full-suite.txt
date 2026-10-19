@@ -1,0 +1,272 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+ ✓ docs/reviews/hv02-control-round2.test.tsx > Control HV02 reinspection round 2 > renders an invalid measurement without crashing: {"initialR":0,"initialRInner":12} 115ms
+ ✓ docs/reviews/hv02-control-round2.test.tsx > Control HV02 reinspection round 2 > renders an invalid measurement without crashing: {"initialR":30,"initialRInner":28} 32ms
+ ✓ docs/reviews/hv02-control-round2.test.tsx > Control HV02 reinspection round 2 > prints valid R=60/r=50 geometry at one mm per SVG unit 13ms
+ ✓ docs/reviews/hv02-control-round2.test.tsx > Control HV02 reinspection round 2 > legacy star_8 stock is wide enough for its own specified waist at R=30.3 4ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > context catalogue and safe state > retains 120 searchable entries across eight groups 14ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > context catalogue and safe state > keeps samples distinct from blank measurements and handles unknown/unsupported IDs 5ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > context catalogue and safe state > invalidates confirmation on every edit and exports only confirmed pieces 4ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > partitions CN02 precisely and applies reversible suggestions only explicitly 5ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > uses measured mitered outer faces for CO02 2ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > uses measured mitered outer faces for CO03 1ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > uses a rectangular trim stock blank and actual chamfer section 1ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > does not invent strip seams for an absent border or fabricate thicker stock 2ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > literal fabrication fixtures > removes grid joints from tile area and partitions a flush door frame 11ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > computes independent stair counts and honest gated geometry 2ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > keeps independent L flights and validates landing fit 2ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > draws independent U returns as nonoverlapping U bands and a separate platform 1ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > adapts layer envelopes while preserving independent dimensions and IDs 2ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > avoids the L corner overlap and preserves measured cutouts and marking instructions 3ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid measured length NaN 1ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid measured length Infinity 1ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid measured length -1 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid measured length null 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid or computationally unsafe counts 0 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid or computationally unsafe counts -1 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid or computationally unsafe counts 2.5 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid or computationally unsafe counts Infinity 0ms
+ ✓ src/features/contextLibrary/__tests__/domain.test.ts > adaptive drawings and fixed details > rejects invalid or computationally unsafe counts 100000 0ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I01 — Confirm / Draft state downgrade & restoration > saves as confirmed when conditions met, and cleanly downgrades on draft save ("Đo lại") 32ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I02 — Multi-item in same project, multi-project isolation, and strict ID routing > creates multiple distinct HV02 star items without overwriting each other 11ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I02 — Multi-item in same project, multi-project isolation, and strict ID routing > rejects cross-project overwrite when project IDs do not match 4ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I02 — Multi-item in same project, multi-project isolation, and strict ID routing > returns null when explicit workItemId does not exist (never substitutes other item) 2ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I02 — Multi-item in same project, multi-project isolation, and strict ID routing > I02-R1 UI: toggles header between "Hạng mục mới" and "Hạng mục #ID" with "+ Tạo mới" button 117ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I02 — Multi-item in same project, multi-project isolation, and strict ID routing > I02-R1 Workflow: creates item #1 (R=30), starts new item, creates item #2 (R=45), and ensures item #1 is never overwritten 7ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I03 — Persistence layer independent geometry and cut list generation > ignores client-tampered fake cut pieces when ron > 0 or unconfirmed 2ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I03 — Persistence layer independent geometry and cut list generation > generates authoritative cut pieces directly from math engine when confirmed and ron = 0 2ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I04 — Speed scaling and Cartesian orientation > scales stroke animation duration inversely with playbackSpeed 1ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I04 — Speed scaling and Cartesian orientation > verifies that peak A is oriented along Y positive and maps upwards in SVG 2ms
+ ✓ docs/reviews/hv02-integration-control.test.ts > HV02 Integration Lifecycle & Control Audit Tests (I01 - I05) > I05 — Print template height layout fits within 210mm A4 boundary > produces valid HTML with compact layout and regenerates physical workshop jigs 17ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > khớp chính xác các thông số đối chứng chuẩn tại R = 30 cm, r = 12 cm 12ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > từ chối khi bán kính eo r vượt quá giới hạn tạo sao lõm (r >= R * cos(22.5°)) 1ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > bảo toàn bán kính thợ nhập R < 10 cm, không tự động clamp về 10, chỉ thêm cảnh báo 2ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > Phương pháp A (Thước+Ke) và Phương pháp B (Compa+Góc) cho cùng một tọa độ điểm E 2ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > phân tách hoàn toàn dưỡng alu/bìa khỏi danh sách phôi đá và tính phần đá bỏ 6ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > 16 viên phủ kín 360° quanh tâm O không chồng lấn và tổng diện tích bằng 8 * R * r * sin(22.5°) 8ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > chặn canExportConfirmedCutSheet khi ron jointGapMm > 0 hoặc chưa xác nhận; mở khóa khi ron = 0 và đã xác nhận 2ms
+ ✓ src/engine/math/__tests__/hv02SpecAudit.test.ts > Bài HV02 Spec Audit: Sao 8 cánh ghép phẳng (16 tam giác Sáng/Tối) > mỗi viên đá có thông số chi tiết cho từng cạnh (edges), không suy đoán mập mờ 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > S and T jigs are opposite hands relative to the same O-to-A datum 24ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > zero-allowance blank contains every vertex at r = 12.1 cm 6ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > assembled polygon area matches the stated unrounded geometry 2ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > unconfirmed nominal HV02 input does not authorize a confirmed workshop order 3ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > rejects negative joint instead of returning exportable geometry 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > rejects NaN joint instead of returning exportable geometry 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > rejects negative thickness instead of returning exportable geometry 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > rejects infinite rotation instead of returning exportable geometry 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > rejects negative kerf instead of returning exportable geometry 1ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > invalid radius does not generate a replacement 30 cm template 3ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > the legacy star_8 waist agrees with its template radius 4ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > confirmation signature describes the returned confirmed draft 5ms
+ ✓ docs/reviews/hv02-control.regression.test.ts > Control HV02 acceptance — independent regressions > missing independent borders remain missing during evaluation 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: invalid measurements must leave editable UI > keeps curved-workbench inputs available for {"chordC":0} 89ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: invalid measurements must leave editable UI > keeps curved-workbench inputs available for {"chordC":40,"camberH":20,"stoneWidthW":30} 7ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: invalid measurements must leave editable UI > keeps curved-workbench inputs available for {"subTab":"column","rawDiameter":100,"facetCount":8,"colStoneThickMm":18} 8ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: invalid measurements must leave editable UI > keeps square-column inputs available when the width is cleared to zero 24ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: dimensions must close in both marks and actual cut widths > keeps 28.44cm between the 142.2cm / 5 marks and derives the same cut width 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: dimensions must close in both marks and actual cut widths > does not lose material coverage when dividing decimal-length lintel and soffit 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: dimensions must close in both marks and actual cut widths > respects an explicitly available 80cm slab or rejects that layout 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: a correct major-arc angle must also yield a complete template > includes both overhanging extrema for C=100/h=80, or explicitly blocks the template 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: a correct major-arc angle must also yield a complete template > does not emit a fabrication blank for invalid parameters {"stoneWidthCm":0} 5ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: a correct major-arc angle must also yield a complete template > does not emit a fabrication blank for invalid parameters {"stoneWidthCm":-10} 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: a correct major-arc angle must also yield a complete template > does not emit a fabrication blank for invalid parameters {"stoneThickMm":0} 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: a correct major-arc angle must also yield a complete template > does not emit a fabrication blank for invalid parameters {"cutMarginCm":-20} 2ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: independently verify SHA-256 and snapshot identity > matches node:crypto SHA-256 for Unicode material Trắng Ý 3ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: independently verify SHA-256 and snapshot identity > matches node:crypto SHA-256 for Unicode material Đá sáng 🪨 1ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: independently verify SHA-256 and snapshot identity > distinguishes different material pairs even if their names contain separators 2ms
+ ✓ docs/reviews/f01-f03-control-recheck.test.tsx > Control R1: independently verify SHA-256 and snapshot identity > does not accept an arbitrary signature format merely because the digest suffix matches 1ms
+ ✓ docs/reviews/hv02-legacy-cutlist-compatibility.test.ts > Control: compatibility of non-HV02 saved star items > keeps the legacy star_4 cutting route separate from HV02-only confirmation checks 9ms
+ ✓ docs/reviews/hv02-legacy-cutlist-compatibility.test.ts > Control: compatibility of non-HV02 saved star items > G01: ensures empty, draft-only, or downgraded projects yield 0 pieces for nesting without dummy fallback 6ms
+ ✓ docs/reviews/hv02-legacy-cutlist-compatibility.test.ts > Control: compatibility of non-HV02 saved star items > G02: verifies a mixed portfolio (HV02 confirmed, HV02 draft, legacy star_4, non-flower) without contamination 17ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps S01 reference convention include_nosing_and_overlap 6ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps S01 reference convention exposed_nosing_only 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 8 staves 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 12 staves 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 16 staves 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > matches the minor-arc radius and length for C=200/h=20 2ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > ends the tape marks exactly at the finished measured end, without accumulating rounded step widths 2ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > makes the first-riser row agree with the advertised 7.5cm move for five 1.5cm gaps 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not silently turn an 8cm core, zero clearance and 8mm stone into larger values 8ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > provides two cap blanks long enough for the deeper side of a rectangular base 4ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > never emits a lintel blank longer than the stated available slab length 2ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > also splits the 260cm soffit when available slab length is 220cm 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not claim door-centered symmetry around the facade midpoint when side columns differ 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > keeps an exact semicircle exact instead of rounding its radius before calculating the angle 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > rejects a zero chord rather than replacing it with a 100cm example 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > uses the major arc for h>C/2 or explicitly blocks that unsupported case 5ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not fabricate an annular tread whose requested width exceeds its outer radius 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not promise a continuous ground circular wall when the inner polygon already protrudes beyond the target circle 10ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not add an unmeasured 15cm riser to a generic curved-stone calculation 3ms
+ ✓ docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > clears persisted authoritative pieces when a snapshot no longer matches 17ms
+ ✓ docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > removes old cuts when a pre-fingerprint confirmation is downgraded 5ms
+ ✓ docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > does not treat an unsupported schema as confirmed even if its old numeric fingerprint matches 24ms
+ ✓ docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > excludes downgraded pieces from combined cut sheet and nesting, but yields 16 pieces when valid 12ms
+ ✓ docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > sanitizes work items on project load without needing to open each item individually 4ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > preserves a confirmation when the saved inputs are unchanged 20ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades an old confirmation after a valid radius changes without reconfirmation 6ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades an old confirmation after the selected material changes 3ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > rejects confirmed status for an invalid actual thickness on load 3ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades confirmation after rotation angle changes without reconfirmation 5ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades confirmation after joint gap changes to > 0 without reconfirmation 4ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > downgrades confirmation when signature is tampered or corrupt 12ms
+ ✓ docs/reviews/hv02-integration-recheck.test.ts > Control integration recheck: confirmation validity on load > validates confirmation and downgrades on latest-item load path when inputs altered 6ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > defines exactly 12 core templates for craftsmen 8ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > maps every craftsman template to a valid, supported backend contextTemplate 3ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > provides non-empty dimension pills and guidance for each template 8ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > creates and evaluates a valid draft from a core template (CN02 Chiếu nghỉ) 5ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > creates drafts with correct defaults for all 12 templates via createCraftsmanDraft 16ms
+ ✓ src/features/craftsmanWizard/__tests__/wizardCore.test.ts > Craftsman Wizard - Core Templates Integrity > exports all necessary wizard components from index.ts 2ms
+ ✓ src/features/contextLibrary/__tests__/storage.test.ts > Context Library - Storage & Persistence Integrity > confirms CN02 to produce 5 cut pieces, and editing border clears confirmation and cut list 46ms
+ ✓ src/features/contextLibrary/__tests__/storage.test.ts > Context Library - Storage & Persistence Integrity > reopening a draft preserves exact numbers (17.25cm remains 17.25cm) 17ms
+ ✓ src/features/contextLibrary/__tests__/storage.test.ts > Context Library - Storage & Persistence Integrity > unsupported TC15 stays saved as draft but yields zero cut pieces 3ms
+ ✓ src/features/contextLibrary/__tests__/storage.test.ts > Context Library - Storage & Persistence Integrity > safely handles tampered schema or unknown template without crashing 1ms
+ ✓ src/features/contextLibrary/__tests__/storage.test.ts > Context Library - Storage & Persistence Integrity > separates slabs for different material labels even at the same colorRole and thickness 4ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-01: Mốc cuối kéo thước khép đúng 100% chiều dài hoàn thiện 8ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-02: Mọi phôi đà và đáy đà mặt tiền đều <= maxSlabLength 2ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-03: Nắp đậy chân cột chữ nhật có đủ 2 phương W và D 2ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-04: Cung lớn tính đúng góc >180° và nửa vòng tròn tính chính xác 180° 2ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-05: Từ chối cưa xẻ khi độ dày đá không đủ thịt mài tròn cột đa giác 3ms
+ ✓ harness/verify_invariants.test.ts > Harness² Invariant Verification (INV) > INV-06: Chữ ký số xác nhận chứa mã băm mật mã chuẩn SHA-256 (64 hex characters) 29ms
+ ✓ harness/verify_invariants.test.ts > Harness² Domain Verification (DOM) > DOM-01: Từ chối C=0 thay vì tự ý fallback về C=100cm 1ms
+ ✓ harness/verify_invariants.test.ts > Harness² Domain Verification (DOM) > DOM-02: Cổ bậc 1 đẩy thêm 7.5cm + 2.5cm cốt đầu = 10.0cm 2ms
+ ✓ harness/verify_invariants.test.ts > Harness² Domain Verification (DOM) > DOM-03: Không tự ý sinh phôi cổ bậc cong 15cm khi hasRiser !== true 1ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 1: Tam cấp chặn dữ liệu vô lý khi stepCount = 0 hoặc rawRun <= 0 6ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 2: Chiếu nghỉ 90x90, viền 60cm vượt quá giới hạn khung nhân 2ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 3: intersectTwoCircles và bậc lượn chặn bất đẳng thức tam giác khi AD + BD < AB 2ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 4: Tọa độ chính xác giao điểm đường chéo chiếu nghỉ 120x90, viền 12cm 2ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 5: Bao hình chính xác tam cấp tròn sweep 180° đạt 133.0cm thay vì 97cm 2ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 6: optimizeSlabLayout tách riêng biệt nhóm màu đá, không xếp chung slab 3ms
+ ✓ src/engine/math/__tests__/astraAudit.test.ts > BẢN VÁ CẤP ĐỘ XƯỞNG - KIỂM THỬ 7 CA KIỂM ĐỊNH ASTRA (17/10/2026) > Ca 7: Cầu thang khóa cốt chiếu nghỉ báo lỗi an toàn khi |h1 - h2| > 2.5cm và tách cổ bậc 2 vế 3ms
+ ✓ src/engine/math/__tests__/hv02PrintTiling.test.ts > C05 — A4 1:1 Print Tiling Engine for HV02 > cho R = 8 cm: Vừa vặn trên 1 trang cho mỗi tay (tổng 2 trang) 18ms
+ ✓ src/engine/math/__tests__/hv02PrintTiling.test.ts > C05 — A4 1:1 Print Tiling Engine for HV02 > cho R = 30 cm: Tự động chia 2 trang mỗi tay (tổng 4 trang) có dấu nối và vùng chồng 7ms
+ ✓ src/engine/math/__tests__/hv02PrintTiling.test.ts > C05 — A4 1:1 Print Tiling Engine for HV02 > cho R = 60 cm: Tự động chia 3 trang mỗi tay (tổng 6 trang) phủ trọn vẹn 600 mm 7ms
+ ✓ src/engine/math/__tests__/hv02PrintTiling.test.ts > C05 — A4 1:1 Print Tiling Engine for HV02 > từ chối sinh trang in khi dữ liệu hình học không hợp lệ 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 1. calcLandingProportionOptions > Chặn dữ liệu kích thước nơi ráp vô lý (<= 0, NaN, Infinity) 8ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 1. calcLandingProportionOptions > Giữ nguyên số lẻ chính xác do thợ nhập (17.25cm), không làm tròn sớm 2ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 1. calcLandingProportionOptions > Tạo đủ 3 phương án gợi ý theo cạnh ngắn 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 1. calcLandingProportionOptions > Báo lỗi khi viền vượt quá một nửa cạnh ngắn làm nhân <= 0 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 2. analyzeFlightStepGeometry > Chặn dữ liệu âm, bằng 0, không nguyên hoặc NaN 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 2. analyzeFlightStepGeometry > Tính chính xác chiều cao cổ bậc h, mặt bậc d và chỉ số Blondel 2h+d 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 2. analyzeFlightStepGeometry > Đánh giá đúng khi chỉ số Blondel nằm ngoài khoảng 60-66cm 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 3. calcAvailablePatternZone > Chặn dữ liệu khoảng lùi hoặc kích thước nhân không hợp lệ 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 3. calcAvailablePatternZone > Hỗ trợ đầy đủ các mẫu cánh sao 3, 4, 5, 6, 8 cánh với tỷ lệ eo tương ứng 3ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 3. calcAvailablePatternZone > Hỗ trợ tỷ lệ eo tùy chỉnh customWaistRatioPct 1ms
+ ✓ src/engine/math/__tests__/goldenProportions.test.ts > KIỂM THỬ TỶ LỆ VÀNG & HÌNH HỌC THỰC CHIẾN (goldenProportions.ts) > 3. calcAvailablePatternZone > Cảnh báo khi đường kính hoa văn < 12cm 1ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > searches across all 8 groups and returns valid templates for every group 12ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > performs complete CN02 lifecycle: ratio apply, undo, confirm, serialize and restore 50ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > verifies CO03 has exactly three exposed faces (no rear face piece) 3ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > verifies CC02/CC03 layer modifications without changing shaft dimensions 2ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > verifies BE02 L-worktop area and cutout collision checks 3ms
+ ✓ src/features/contextLibrary/__tests__/e2eIntegration.test.ts > Context Library - E2E Lifecycle & Project Integration > isolates projects so items from one project never contaminate another 2ms
+ ✓ src/engine/math/__tests__/curvedStoneGeometry.test.ts > F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Cong > Đo Cung Tròn (calcArcFromChordAndCamber) > tính chính xác bán kính R, chiều dài cung và khổ phôi bao từ Dây cung C và Độ vồng h 8ms
+ ✓ src/engine/math/__tests__/curvedStoneGeometry.test.ts > F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Cong > Đo Cung Tròn (calcArcFromChordAndCamber) > tự động sinh bảng tọa độ lấy dấu dưỡng cong 1:1 theo mốc 10cm dọc dây cung 2ms
+ ✓ src/engine/math/__tests__/curvedStoneGeometry.test.ts > F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Cong > Đo Cung Tròn (calcArcFromChordAndCamber) > nhận biết bán kính lớn không thể quay compa và đưa ra chỉ dẫn chấm điểm tọa độ 1ms
+ ✓ src/engine/math/__tests__/curvedStoneGeometry.test.ts > F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Cong > Chia múi ốp Cột Tròn (calcCircularColumnStaves) > tính góc vát lưỡi cưa và bề rộng phôi nan đá cho cột tròn 12 múi 2ms
+ ✓ src/engine/math/__tests__/curvedStoneGeometry.test.ts > F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Cong > Chia múi ốp Cột Tròn (calcCircularColumnStaves) > tính chuẩn cho cột tròn 8 múi và 16 múi 1ms
+ ✓ src/engine/math/__tests__/stepDivision.test.ts > S01 & F01: Bài toán chia bậc thực chiến và đối chiếu cốt xây gạch > tính chính xác bài toán Control: mặt bậc 32cm, lợi 2cm, gối cổ 1cm cho cả Mốc 1 và Mốc 2 7ms
+ ✓ src/engine/math/__tests__/stepDivision.test.ts > S01 & F01: Bài toán chia bậc thực chiến và đối chiếu cốt xây gạch > F01 - Chế độ A: Tính từ cốt xây gạch hiện trạng ra hoàn thiện và phôi đá 3ms
+ ✓ src/engine/math/__tests__/stepDivision.test.ts > S01 & F01: Bài toán chia bậc thực chiến và đối chiếu cốt xây gạch > F01 - Chế độ B: Ấn định mặt bậc 32cm, đối chiếu cốt gạch 28.5cm phát hiện hụt cốt và tính khoảng đẩy 4ms
+ ✓ src/engine/math/__tests__/stepDivision.test.ts > S01 & F01: Bài toán chia bậc thực chiến và đối chiếu cốt xây gạch > F01 - Chế độ B: Cốt gạch dư (gạch 31cm, hoàn thiện 28cm) cảnh báo đục gạch 1ms
+ ✓ src/engine/math/__tests__/columnAndFacade.test.ts > F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giật cấp và Mặt tiền đá > Cột vuông và Chân cột giật cấp (calcSquareColumnAndBase) > tính chính xác kích thước hoàn thiện và phôi líp mòi 45 độ có trừ lùi mũi chống mẻ 9ms
+ ✓ src/engine/math/__tests__/columnAndFacade.test.ts > F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giật cấp và Mặt tiền đá > Cột vuông và Chân cột giật cấp (calcSquareColumnAndBase) > tính chuẩn kích thước ghép chồng mí (bắt cạnh lộ mạch): mặt tiền phủ bì, mặt hông lọt lòng 1ms
+ ✓ src/engine/math/__tests__/columnAndFacade.test.ts > F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giật cấp và Mặt tiền đá > Cột vuông và Chân cột giật cấp (calcSquareColumnAndBase) > bóc tách đầy đủ chân cột giật 2 cấp và nắp đậy mặt trên 2ms
+ ✓ src/engine/math/__tests__/columnAndFacade.test.ts > F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giật cấp và Mặt tiền đá > Mặt tiền đá hoa cương (calcFacadeLayout) > chia 1 tấm đà ngang nguyên khối khi tổng chiều ngang nằm gọn trong khổ slab 2ms
+ ✓ src/engine/math/__tests__/columnAndFacade.test.ts > F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giật cấp và Mặt tiền đá > Mặt tiền đá hoa cương (calcFacadeLayout) > chia 3 tấm đà ngang đối xứng qua tim cửa khi mặt tiền lớn (260cm cửa + 40cm + 40cm = 340cm) 1ms
+ × docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > keeps the same decimal cut width and closing mark through the actual Tam-cap engine 27ms
+   → expected 31.4 to be close to 31.439999999999998, received difference is 0.03999999999999915, but expected 5e-11
+ × docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > keeps the circular-column dimensions 8cm / zero clearance / 8mm, or explicitly rejects them 11ms
+   → expected 10 to be 8 // Object.is equality
+ × docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > does not turn a cleared column height into a 300cm stone order 6ms
+   → expected [ { …(8) }, …(1) ] to have a length of +0 but got 2
+ × docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: legacy confirmation must not preserve an ambiguous snapshot > downgrades a colliding legacy material signature rather than treating the changed pair as confirmed 9ms
+   → expected true to be false // Object.is equality
+ ✓ docs/reviews/hv02-storage-control.test.ts > Control HV02 persistence contracts > does not persist an authoritative cut list for an unsupported positive joint 14ms
+ ✓ docs/reviews/hv02-storage-control.test.ts > Control HV02 persistence contracts > does not substitute another item when an explicitly requested ID cannot be loaded 2ms
+ ✓ docs/reviews/staircase-step-division-s01.test.ts > Control S01: Bài toán mặt bậc ấn định 32 cm, lợi 2 cm, gối cổ 1 cm > Mốc 1: 32 cm gồm cả Lợi (2cm) và Gối cổ (1cm) -> Khoảng chia = 29 cm, Lộ = 31 cm, Cắt = 32 cm 7ms
+ ✓ docs/reviews/staircase-step-division-s01.test.ts > Control S01: Bài toán mặt bậc ấn định 32 cm, lợi 2 cm, gối cổ 1 cm > Mốc 2: 32 cm đo từ Mặt bóng cổ ra tới đầu Lợi -> Khoảng chia = 30 cm, Khổ cắt = 33 cm, Lộ = 32 cm 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > keeps the same decimal cut width and closing mark through the actual Tam-cap engine
+AssertionError: expected 31.4 to be close to 31.439999999999998, received difference is 0.03999999999999915, but expected 5e-11
+ ❯ docs/reviews/f01-f03-control-round3.test.ts:29:31
+     27|       lengthL3Cm: 200, miterCorners: 0,
+     28|     });
+     29|     expect(pieces.cutWidthCm).toBeCloseTo(division.cutWidthCm, 10);
+       |                               ^
+     30|     expect(pieces.stringMarksCm.at(-1)).toBeCloseTo(division.totalFini…
+     31|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > keeps the circular-column dimensions 8cm / zero clearance / 8mm, or explicitly rejects them
+AssertionError: expected 10 to be 8 // Object.is equality
+
+- Expected
++ Received
+
+- 8
++ 10
+
+ ❯ docs/reviews/f01-f03-control-round3.test.ts:38:34
+     36|     }));
+     37|     if (!result || result.canFabricate === false) return;
+     38|     expect(result.rawDiameterCm).toBe(8);
+       |                                  ^
+     39|     expect(result.stoneThickCm).toBeCloseTo(0.8, 10);
+     40|     expect(result.finishDiameterCm).toBeCloseTo(9.6, 10);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: follow the measurements all the way to fabrication > does not turn a cleared column height into a 300cm stone order
+AssertionError: expected [ { …(8) }, …(1) ] to have a length of +0 but got 2
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ docs/reviews/f01-f03-control-round3.test.ts:48:30
+     46|     }));
+     47|     if (!result) return;
+     48|     expect(result.cutPieces).toHaveLength(0);
+       |                              ^
+     49|   });
+     50| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  docs/reviews/f01-f03-control-round3.test.ts > Control 159bd08: legacy confirmation must not preserve an ambiguous snapshot > downgrades a colliding legacy material signature rather than treating the changed pair as confirmed
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/f01-f03-control-round3.test.ts:64:45
+     62|       confirmationSignature: `HV02-CONFIRMED-R30-r12-SHA256:${digest}`…
+     63|     };
+     64|     expect(verifyHV02Confirmation(changed)).toBe(false);
+       |                                             ^
+     65|   });
+     66| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed | 22 passed (23)
+      Tests  4 failed | 176 passed (180)
+   Start at  14:25:28
+   Duration  9.66s (import 70%, tests 17%, transform 8%, worker 5%)
+
+    Isolate  23 workers spawned · ~829ms startup each (spawn + environment, per file)
+             at least ~5.53s faster with isolate: false — reuses workers across files instead of one per file
+

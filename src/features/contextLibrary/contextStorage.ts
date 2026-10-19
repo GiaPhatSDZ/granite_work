@@ -401,14 +401,19 @@ export function verifyHV02Confirmation(data: HV02WorkItemData): boolean {
   // Đối chiếu snapshot/fingerprint dữ liệu với chữ ký SHA-256 hoặc legacy fingerprint
   const rawFingerprint = createHV02ConfirmationFingerprint(data);
   const expectedSig = generateHV02ConfirmationSignature(data);
-  const legacyRaw = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-ROT${Number(data.rotationDeg || 0)}-GAP${Number(data.jointGapMm || 0)}-THK${Number(data.stoneThicknessMm)}-MAT:${String(data.lightMaterial || '').trim()}::${String(data.darkMaterial || '').trim()}`;
-  const legacySha = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-SHA256:${computeSha256Hex(legacyRaw)}`;
+  const light = String(data.lightMaterial || '').trim();
+  const dark = String(data.darkMaterial || '').trim();
 
-  const isValidSig =
-    data.confirmationSignature === expectedSig ||
-    data.confirmationSignature === legacySha ||
-    data.confirmationSignature === rawFingerprint ||
-    data.confirmationSignature === legacyRaw;
+  // Legacy signatures are only acceptable if materials do not contain the ambiguous delimiter "::" (H01-R2)
+  const hasAmbiguousSeparator = light.includes('::') || dark.includes('::');
+
+  let isValidSig = (data.confirmationSignature === expectedSig) || (data.confirmationSignature === rawFingerprint);
+
+  if (!isValidSig && !hasAmbiguousSeparator) {
+    const legacyRaw = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-ROT${Number(data.rotationDeg || 0)}-GAP${Number(data.jointGapMm || 0)}-THK${Number(data.stoneThicknessMm)}-MAT:${light}::${dark}`;
+    const legacySha = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-SHA256:${computeSha256Hex(legacyRaw)}`;
+    isValidSig = (data.confirmationSignature === legacySha) || (data.confirmationSignature === legacyRaw);
+  }
 
   if (!isValidSig) {
     return false;
