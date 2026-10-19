@@ -227,6 +227,8 @@ export function App() {
 
   // --- TAB 3: CỘT, MẶT TIỀN & ĐÁ CONG (F02 & F03) ---
   const [tab3Mode, setTab3Mode] = useState<'column_facade' | 'curved_stone' | 'kitchen_angle'>('column_facade');
+  const [f02Measurements, setF02Measurements] = useState<any>(null);
+  const [f03Measurements, setF03Measurements] = useState<any>(null);
   const [colType, setColType] = useState<'square' | 'round'>('square');
   const [colWidth, setColWidth] = useState<number>(40);
   const [colDepth, setColDepth] = useState<number>(40);
@@ -804,16 +806,25 @@ export function App() {
         break;
       case 'cot_mat_tien':
         setActiveTab(3);
-        if (inp.colType) setColType(inp.colType);
-        if (inp.colWidth !== undefined) setColWidth(inp.colWidth);
-        if (inp.colDepth !== undefined) setColDepth(inp.colDepth);
-        if (inp.colHeight !== undefined) setColHeight(inp.colHeight);
-        if (inp.colJointGap !== undefined) setColJointGap(inp.colJointGap);
-        if (inp.colIsSintered !== undefined) setColIsSintered(inp.colIsSintered);
-        if (inp.colRoundDiameter !== undefined) setColRoundDiameter(inp.colRoundDiameter);
-        if (inp.colRoundSegments !== undefined) setColRoundSegments(inp.colRoundSegments);
-        if (inp.colRoundJointGap !== undefined) setColRoundJointGap(inp.colRoundJointGap);
-        if (inp.colRoundThick !== undefined) setColRoundThick(inp.colRoundThick);
+        if (inp.tab3Mode === 'curved_stone' || inp.moduleType?.startsWith('curved_stone')) {
+          setTab3Mode('curved_stone');
+          setF03Measurements(inp);
+        } else if (inp.tab3Mode === 'column_facade' || inp.moduleType?.startsWith('column_facade')) {
+          setTab3Mode('column_facade');
+          setF02Measurements(inp);
+        } else {
+          setTab3Mode('kitchen_angle');
+          if (inp.colType) setColType(inp.colType);
+          if (inp.colWidth !== undefined) setColWidth(inp.colWidth);
+          if (inp.colDepth !== undefined) setColDepth(inp.colDepth);
+          if (inp.colHeight !== undefined) setColHeight(inp.colHeight);
+          if (inp.colJointGap !== undefined) setColJointGap(inp.colJointGap);
+          if (inp.colIsSintered !== undefined) setColIsSintered(inp.colIsSintered);
+          if (inp.colRoundDiameter !== undefined) setColRoundDiameter(inp.colRoundDiameter);
+          if (inp.colRoundSegments !== undefined) setColRoundSegments(inp.colRoundSegments);
+          if (inp.colRoundJointGap !== undefined) setColRoundJointGap(inp.colRoundJointGap);
+          if (inp.colRoundThick !== undefined) setColRoundThick(inp.colRoundThick);
+        }
         break;
       case 'bep_lavabo':
         if (inp.tab === 'kitchen_angle') {
@@ -1233,14 +1244,19 @@ export function App() {
               canvasRefOut={activeCanvasRef}
             />
 
-            {/* Bài toán ấn định mặt bậc hoàn thiện (S01) */}
+            {/* Bài toán ấn định mặt bậc hoàn thiện (S01, F01-02) */}
             <TwoStepSectionDiagram
               title="Tam Cấp: Ấn định mặt bậc hoàn thiện → Tính khoảng chia mặt bóng cổ n đến n+1"
               initialFixedTreadCm={32}
               initialNosingCm={tcNosing}
               initialOverlapCm={tcOverlap}
-              onApplyRiserToRiser={(r) => {
-                setTcRawRun(Math.round(r * tcStepCount * 10) / 10);
+              onApplyRiserToRiser={(payload) => {
+                const p = typeof payload === 'number' ? { riserToRiserCm: payload, nosingCm: tcNosing, overlapCm: tcOverlap, stepCount: tcStepCount } : payload;
+                if (p.nosingCm !== undefined) setTcNosing(p.nosingCm);
+                if (p.overlapCm !== undefined) setTcOverlap(p.overlapCm);
+                if (p.stepCount !== undefined) setTcStepCount(p.stepCount);
+                const steps = p.stepCount ?? tcStepCount;
+                setTcRawRun(Math.round(p.riserToRiserCm * steps * 10) / 10);
               }}
             />
 
@@ -1658,15 +1674,18 @@ export function App() {
                   canvasRefOut={activeCanvasRef}
                 />
 
-                {/* Bài toán ấn định mặt bậc hoàn thiện (S01) */}
+                {/* Bài toán ấn định mặt bậc hoàn thiện (S01, F01-02) */}
                 <TwoStepSectionDiagram
                   title="Cầu Thang: Ấn định mặt bậc hoàn thiện → Tính khoảng chia mặt bóng cổ n đến n+1"
                   initialFixedTreadCm={32}
                   initialNosingCm={tfNosing}
                   initialOverlapCm={tfOverlap}
-                  onApplyRiserToRiser={(r) => {
-                    setV1RawLen(Math.round((r * v1Steps + v1Gap) * 10) / 10);
-                    setV2RawLen(Math.round((r * v2Steps + v2Gap) * 10) / 10);
+                  onApplyRiserToRiser={(payload) => {
+                    const p = typeof payload === 'number' ? { riserToRiserCm: payload, nosingCm: tfNosing, overlapCm: tfOverlap } : payload;
+                    if (p.nosingCm !== undefined) setTfNosing(p.nosingCm);
+                    if (p.overlapCm !== undefined) setTfOverlap(p.overlapCm);
+                    setV1RawLen(Math.round((p.riserToRiserCm * v1Steps + v1Gap) * 10) / 10);
+                    setV2RawLen(Math.round((p.riserToRiserCm * v2Steps + v2Gap) * 10) / 10);
                   }}
                 />
 
@@ -2977,16 +2996,18 @@ export function App() {
 
             {tab3Mode === 'column_facade' && (
               <ColumnAndFacadeWorkbench
-                onAddCutPieces={(pieces, categoryName) =>
-                  handleSaveWorkItem(categoryName, 'cot_mat_tien', {}, pieces)
+                initialValues={f02Measurements}
+                onAddCutPieces={(pieces, categoryName, measurements) =>
+                  handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)
                 }
               />
             )}
 
             {tab3Mode === 'curved_stone' && (
               <CurvedStoneWorkbench
-                onAddCutPieces={(pieces, categoryName) =>
-                  handleSaveWorkItem(categoryName, 'cot_mat_tien', {}, pieces)
+                initialValues={f03Measurements}
+                onAddCutPieces={(pieces, categoryName, measurements) =>
+                  handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)
                 }
               />
             )}

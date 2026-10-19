@@ -67,11 +67,14 @@ export interface SquareColumnResult {
 }
 
 export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColumnResult {
-  const rawWidthCm = Math.max(10, Number(params.rawWidthCm) || 30);
-  const rawDepthCm = Math.max(10, Number(params.rawDepthCm) || 30);
-  const clearanceCm = Math.max(0.5, Number(params.clearanceCm ?? 2.0));
-  const stoneThickMm = Math.max(10, Number(params.stoneThickMm ?? 18));
-  const stoneThickCm = Math.round((stoneThickMm / 10) * 10) / 10;
+  const rawWidthCm = Number(params.rawWidthCm);
+  const rawDepthCm = Number(params.rawDepthCm);
+  const clearanceCm = Number(params.clearanceCm ?? 2.0);
+  const stoneThickMm = Number(params.stoneThickMm ?? 18);
+  if (isNaN(rawWidthCm) || isNaN(rawDepthCm) || rawWidthCm <= 0 || rawDepthCm <= 0 || stoneThickMm <= 0 || clearanceCm < 0) {
+    throw new Error('Kích thước cốt cột hoặc độ dày đá không hợp lệ (phải là số dương)');
+  }
+  const stoneThickCm = stoneThickMm / 10;
   const heightCm = Math.max(20, Number(params.heightCm) || 300);
   const cornerJoint = params.cornerJoint || 'miter_45';
   const miterPullbackCm = Math.round(((params.miterPullbackMm ?? 1.0) / 10) * 100) / 100;
@@ -195,14 +198,27 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
     const capD = tierCount === 2 ? t2D : t1D;
     if (params.hasBaseCap !== false) {
       cutPieces.push({
-        id: 'base_cap_frame',
-        partName: 'Nắp đậy chân cột (4 thanh giáp vòng quanh thân cột)',
+        id: 'base_cap_front_back',
+        partName: 'Nắp đậy chân cột: Mặt trước & sau (2 thanh)',
         colorRole: 'core_dark',
-        quantity: 4,
-        blankWidthCm: Math.round((tierCount === 2 ? t2Flare : t1Flare) * 10) / 10 + 2,
+        quantity: 2,
+        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + 2) * 10) / 10,
         blankLengthCm: capW + 2,
         markingInstructions: [
-          `Cắt 4 thanh nắp đậy mặt trên đế cột, mòi xéo 45° ở 4 góc để ôm sát chân thân cột.`,
+          `Cắt 2 thanh nắp đậy mặt trước/sau: Dài ${capW + 2}cm (phủ bì ${capW}cm + 2cm bù mòi 45°).`,
+          `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
+        ],
+        edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
+      });
+      cutPieces.push({
+        id: 'base_cap_sides',
+        partName: 'Nắp đậy chân cột: Hai bên hông (2 thanh)',
+        colorRole: 'core_dark',
+        quantity: 2,
+        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + 2) * 10) / 10,
+        blankLengthCm: capD + 2,
+        markingInstructions: [
+          `Cắt 2 thanh nắp đậy hai bên hông: Dài ${capD + 2}cm (phủ bì ${capD}cm + 2cm bù mòi 45°).`,
           `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
         ],
         edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
@@ -300,22 +316,24 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
   // Tổng chiều cao mặt tiền = Chiều cao cột + Chiều cao đà ngang
   const totalHeightCm = Math.round((colH + lintelH) * 10) / 10;
 
-  // Tính chia mạch đà ngang đối xứng qua tim cửa:
+  // Kiểm tra tính đối xứng qua tim cửa
+  const isSymmetrical = Math.abs(leftColW - rightColW) < 0.1;
+
+  // Tính chia mạch đà ngang:
   let lintelPieceCount = 1;
   let centerPieceWidthCm: number | undefined;
   let sidePieceWidthCm: number | undefined;
   let layoutDescription = '';
+  let equalPieceLen = totalWidthCm;
 
   if (totalWidthCm <= maxSlabLen) {
     lintelPieceCount = 1;
     layoutDescription = `1 tấm đà nguyên dài ${totalWidthCm}cm không nối mạch (nằm trong khổ đá ${maxSlabLen}cm).`;
-  } else if (totalWidthCm <= maxSlabLen * 2) {
-    // 2 phương án: chia 2 tấm đều nhau đối xứng qua tim, hoặc 1 tấm tâm + 2 tấm biên
-    // Thợ cả ưu tiên: 1 tấm tâm ôm tim cửa + 2 tấm biên cân xứng 2 đầu cột
+  } else if (isSymmetrical && totalWidthCm <= maxSlabLen * 2) {
     const idealCenterW = Math.min(maxSlabLen, Math.round(clearSpan * 0.7));
     const sideW = Math.round(((totalWidthCm - idealCenterW) / 2) * 10) / 10;
 
-    if (sideW >= 40 && idealCenterW <= maxSlabLen) {
+    if (sideW >= 40 && idealCenterW <= maxSlabLen && sideW <= maxSlabLen) {
       lintelPieceCount = 3;
       centerPieceWidthCm = idealCenterW;
       sidePieceWidthCm = sideW;
@@ -326,13 +344,11 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       layoutDescription = `2 tấm đều nhau nối mạch chính xác tại tim cửa: Mỗi tấm dài ${halfW}cm.`;
     }
   } else {
-    // Chiều rộng rất lớn (> 4m): Bắt buộc chia 3 tấm
-    const centerW = Math.min(maxSlabLen, 200);
-    const sideW = Math.round(((totalWidthCm - centerW) / 2) * 10) / 10;
-    lintelPieceCount = 3;
-    centerPieceWidthCm = centerW;
-    sidePieceWidthCm = sideW;
-    layoutDescription = `3 tấm chia đối xứng qua tim cửa: Tấm giữa ${centerW}cm + 2 tấm biên cân bằng ${sideW}cm.`;
+    // Chiều rộng lớn hoặc không đối xứng: chia thành K tấm sao cho mỗi tấm <= maxSlabLen
+    const K = Math.max(2, Math.ceil(totalWidthCm / maxSlabLen));
+    lintelPieceCount = K;
+    equalPieceLen = Math.round((totalWidthCm / K) * 10) / 10;
+    layoutDescription = `${K} tấm chia đều (mỗi tấm dài ${equalPieceLen}cm) nằm gọn trong khổ đá ${maxSlabLen}cm.`;
   }
 
   const cutPieces: StoneCutPiece[] = [
@@ -368,8 +384,11 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       markingInstructions: [`Bản rộng hồi ${colReturn}cm × Cao ${colH}cm. Khớp líp mòi 45° với mặt trước.`],
       edgeFinishing: 'Líp mòi 45° mép trước tiếp giáp mặt tiền',
     },
-    // 3. Đáy đà (Lòng đà / Trần cửa)
-    {
+  ];
+
+  // 3. Đáy đà (Lòng đà / Trần cửa) - Đảm bảo không vượt quá maxSlabLen
+  if (clearSpan <= maxSlabLen) {
+    cutPieces.push({
       id: 'facade_soffit',
       partName: 'Đáy đà ngang (Trần lòng cửa)',
       colorRole: 'core_dark',
@@ -381,8 +400,24 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
         'Bắt bát đỡ inox âm trần đà ngang chịu lực chống rơi.',
       ],
       edgeFinishing: 'Mài bóng cạnh mép ngoài lộ mặt tiền',
-    },
-  ];
+    });
+  } else {
+    const soffitCount = Math.ceil(clearSpan / maxSlabLen);
+    const soffitPieceLen = Math.round((clearSpan / soffitCount) * 10) / 10;
+    cutPieces.push({
+      id: 'facade_soffit',
+      partName: `Đáy đà ngang (${soffitCount} tấm nối)`,
+      colorRole: 'core_dark',
+      quantity: soffitCount,
+      blankWidthCm: soffitDepth,
+      blankLengthCm: soffitPieceLen,
+      markingInstructions: [
+        `Chia ${soffitCount} tấm đáy đà (mỗi tấm dài ${soffitPieceLen}cm, vừa khổ ${maxSlabLen}cm) × Sâu ${soffitDepth}cm.`,
+        'Bắt bát đỡ inox âm trần đà ngang chịu lực chống rơi.',
+      ],
+      edgeFinishing: 'Mài bóng cạnh mép ngoài lộ mặt tiền',
+    });
+  }
 
   // 4. Các tấm đà ngang theo phân bổ mạch đối xứng
   if (lintelPieceCount === 1) {
@@ -408,15 +443,14 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       markingInstructions: [`Mỗi tấm đà: Dài ${halfW}cm × Cao ${lintelH}cm. Nối chỉ ron siêu nhỏ tại tim cửa.`],
       edgeFinishing: 'Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối tim',
     });
-  } else {
-    // 3 tấm
+  } else if (lintelPieceCount === 3 && centerPieceWidthCm && sidePieceWidthCm) {
     cutPieces.push({
       id: 'facade_lintel_center',
       partName: 'Đà ngang: Tấm giữa ôm tim cửa',
       colorRole: 'core_dark',
       quantity: 1,
       blankWidthCm: lintelH,
-      blankLengthCm: centerPieceWidthCm!,
+      blankLengthCm: centerPieceWidthCm,
       markingInstructions: [`Tấm giữa lấy tim: Dài ${centerPieceWidthCm}cm × Cao ${lintelH}cm.`],
       edgeFinishing: 'Líp mòi 45° mép trên/dưới, mài phẳng 2 cạnh đứng nối mạch',
     });
@@ -426,9 +460,20 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       colorRole: 'core_dark',
       quantity: 2,
       blankWidthCm: lintelH,
-      blankLengthCm: sidePieceWidthCm!,
+      blankLengthCm: sidePieceWidthCm,
       markingInstructions: [`Hai tấm biên cân đối: Dài ${sidePieceWidthCm}cm × Cao ${lintelH}cm.`],
       edgeFinishing: 'Líp mòi 45° mép ngoài và mép trên/dưới',
+    });
+  } else {
+    cutPieces.push({
+      id: 'facade_lintel_sections',
+      partName: `Đà ngang mặt tiền (${lintelPieceCount} tấm)`,
+      colorRole: 'core_dark',
+      quantity: lintelPieceCount,
+      blankWidthCm: lintelH,
+      blankLengthCm: equalPieceLen,
+      markingInstructions: [`Đà chia ${lintelPieceCount} tấm: Mỗi tấm dài ${equalPieceLen}cm × Cao ${lintelH}cm.`],
+      edgeFinishing: 'Líp mòi 45° mép trên/dưới, mài phẳng các cạnh ghép',
     });
   }
 
@@ -448,7 +493,7 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
     lintelHeightCm: lintelH,
     lintelJointLayout: {
       pieceCount: lintelPieceCount,
-      isSymmetrical: true,
+      isSymmetrical,
       centerPieceWidthCm,
       sidePieceWidthCm,
       layoutDescription,

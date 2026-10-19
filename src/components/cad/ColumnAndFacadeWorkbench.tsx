@@ -8,39 +8,69 @@ import {
 import type { StoneCutPiece } from '../../types/stone';
 
 interface Props {
-  onAddCutPieces?: (pieces: StoneCutPiece[], categoryName: string) => void;
+  initialValues?: any;
+  onAddCutPieces?: (pieces: StoneCutPiece[], categoryName: string, measurements?: any) => void;
 }
 
-export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ onAddCutPieces }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'column' | 'facade'>('column');
+export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAddCutPieces }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'column' | 'facade'>(
+    initialValues?.subTab === 'facade' ? 'facade' : 'column'
+  );
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
 
   // --- STATE CỘT VUÔNG & CHÂN CỘT ---
-  const [rawWidth, setRawWidth] = useState<number>(30);
-  const [rawDepth, setRawDepth] = useState<number>(30);
-  const [clearance, setClearance] = useState<number>(2.0);
-  const [stoneThickMm, setStoneThickMm] = useState<number>(18);
-  const [height, setHeight] = useState<number>(300);
-  const [cornerJoint, setCornerJoint] = useState<CornerJointType>('miter_45');
-  const [miterPullbackMm, setMiterPullbackMm] = useState<number>(1.0);
+  const [rawWidth, setRawWidth] = useState<number>(initialValues?.rawWidth ?? 30);
+  const [rawDepth, setRawDepth] = useState<number>(initialValues?.rawDepth ?? 30);
+  const [clearance, setClearance] = useState<number>(initialValues?.clearance ?? 2.0);
+  const [stoneThickMm, setStoneThickMm] = useState<number>(initialValues?.stoneThickMm ?? 18);
+  const [height, setHeight] = useState<number>(initialValues?.height ?? 300);
+  const [cornerJoint, setCornerJoint] = useState<CornerJointType>(initialValues?.cornerJoint ?? 'miter_45');
+  const [miterPullbackMm, setMiterPullbackMm] = useState<number>(initialValues?.miterPullbackMm ?? 1.0);
 
-  const [hasBase, setHasBase] = useState<boolean>(true);
-  const [baseTierCount, setBaseTierCount] = useState<1 | 2>(2);
-  const [t1Height, setT1Height] = useState<number>(15);
-  const [t1Flare, setT1Flare] = useState<number>(5.0);
-  const [t2Height, setT2Height] = useState<number>(10);
-  const [t2Flare, setT2Flare] = useState<number>(2.5);
-  const [hasBaseCap, setHasBaseCap] = useState<boolean>(true);
+  const [hasBase, setHasBase] = useState<boolean>(initialValues?.hasBase ?? true);
+  const [baseTierCount, setBaseTierCount] = useState<1 | 2>(initialValues?.baseTierCount ?? 2);
+  const [t1Height, setT1Height] = useState<number>(initialValues?.t1Height ?? 15);
+  const [t1Flare, setT1Flare] = useState<number>(initialValues?.t1Flare ?? 5.0);
+  const [t2Height, setT2Height] = useState<number>(initialValues?.t2Height ?? 10);
+  const [t2Flare, setT2Flare] = useState<number>(initialValues?.t2Flare ?? 2.5);
+  const [hasBaseCap, setHasBaseCap] = useState<boolean>(initialValues?.hasBaseCap ?? true);
 
   // --- STATE MẶT TIỀN ---
-  const [clearSpan, setClearSpan] = useState<number>(260);
-  const [leftColW, setLeftColW] = useState<number>(40);
-  const [rightColW, setRightColW] = useState<number>(40);
-  const [colH, setColH] = useState<number>(320);
-  const [lintelH, setLintelH] = useState<number>(60);
-  const [soffitD, setSoffitD] = useState<number>(25);
-  const [colReturnD, setColReturnD] = useState<number>(20);
-  const [maxSlab, setMaxSlab] = useState<number>(220);
+  const [clearSpan, setClearSpan] = useState<number>(initialValues?.clearSpan ?? 260);
+  const [leftColW, setLeftColW] = useState<number>(initialValues?.leftColW ?? 40);
+  const [rightColW, setRightColW] = useState<number>(initialValues?.rightColW ?? 40);
+  const [colH, setColH] = useState<number>(initialValues?.colH ?? 320);
+  const [lintelH, setLintelH] = useState<number>(initialValues?.lintelH ?? 60);
+  const [soffitD, setSoffitD] = useState<number>(initialValues?.soffitD ?? 25);
+  const [colReturnD, setColReturnD] = useState<number>(initialValues?.colReturnD ?? 20);
+  const [maxSlab, setMaxSlab] = useState<number>(initialValues?.maxSlab ?? 220);
+
+  React.useEffect(() => {
+    if (!initialValues) return;
+    if (initialValues.subTab) setActiveSubTab(initialValues.subTab);
+    if (initialValues.rawWidth !== undefined) setRawWidth(initialValues.rawWidth);
+    if (initialValues.rawDepth !== undefined) setRawDepth(initialValues.rawDepth);
+    if (initialValues.clearance !== undefined) setClearance(initialValues.clearance);
+    if (initialValues.stoneThickMm !== undefined) setStoneThickMm(initialValues.stoneThickMm);
+    if (initialValues.height !== undefined) setHeight(initialValues.height);
+    if (initialValues.cornerJoint !== undefined) setCornerJoint(initialValues.cornerJoint);
+    if (initialValues.miterPullbackMm !== undefined) setMiterPullbackMm(initialValues.miterPullbackMm);
+    if (initialValues.hasBase !== undefined) setHasBase(initialValues.hasBase);
+    if (initialValues.baseTierCount !== undefined) setBaseTierCount(initialValues.baseTierCount);
+    if (initialValues.t1Height !== undefined) setT1Height(initialValues.t1Height);
+    if (initialValues.t1Flare !== undefined) setT1Flare(initialValues.t1Flare);
+    if (initialValues.t2Height !== undefined) setT2Height(initialValues.t2Height);
+    if (initialValues.t2Flare !== undefined) setT2Flare(initialValues.t2Flare);
+    if (initialValues.hasBaseCap !== undefined) setHasBaseCap(initialValues.hasBaseCap);
+    if (initialValues.clearSpan !== undefined) setClearSpan(initialValues.clearSpan);
+    if (initialValues.leftColW !== undefined) setLeftColW(initialValues.leftColW);
+    if (initialValues.rightColW !== undefined) setRightColW(initialValues.rightColW);
+    if (initialValues.colH !== undefined) setColH(initialValues.colH);
+    if (initialValues.lintelH !== undefined) setLintelH(initialValues.lintelH);
+    if (initialValues.soffitD !== undefined) setSoffitD(initialValues.soffitD);
+    if (initialValues.colReturnD !== undefined) setColReturnD(initialValues.colReturnD);
+    if (initialValues.maxSlab !== undefined) setMaxSlab(initialValues.maxSlab);
+  }, [initialValues]);
 
   // --- TÍNH TOÁN KẾT QUẢ ---
   const columnResult = useMemo(() => {
@@ -103,7 +133,42 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ onAddCutPieces }) =>
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
     if (onAddCutPieces) {
-      onAddCutPieces(pieces, categoryName);
+      const measurements =
+        activeSubTab === 'column'
+          ? {
+              moduleType: 'column_facade_column',
+              tab3Mode: 'column_facade',
+              subTab: 'column',
+              rawWidth,
+              rawDepth,
+              clearance,
+              stoneThickMm,
+              height,
+              cornerJoint,
+              miterPullbackMm,
+              hasBase,
+              baseTierCount,
+              t1Height,
+              t1Flare,
+              t2Height,
+              t2Flare,
+              hasBaseCap,
+            }
+          : {
+              moduleType: 'column_facade_facade',
+              tab3Mode: 'column_facade',
+              subTab: 'facade',
+              clearSpan,
+              leftColW,
+              rightColW,
+              colH,
+              lintelH,
+              soffitD,
+              colReturnD,
+              maxSlab,
+              stoneThickMm,
+            };
+      onAddCutPieces(pieces, categoryName, measurements);
       setAddedNotice(`Đã chuyển ${pieces.length} hạng mục phôi vào danh sách cắt xẻ!`);
       setTimeout(() => setAddedNotice(null), 3500);
     }

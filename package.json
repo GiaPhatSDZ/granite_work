@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "test:harness": "vitest run harness/verify_invariants.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -17,6 +17,10 @@ export interface ArcMeasureParams {
   stoneThickMm?: number;
   /** Bù mép xẻ phôi bao ngoài xưởng (cm, mặc định: 2.0cm) */
   cutMarginCm?: number;
+  /** Tùy chọn sinh phôi chỉ đứng cổ bậc uốn cong */
+  hasRiser?: boolean;
+  /** Chiều cao cổ bậc (cm) */
+  riserHeightCm?: number;
 }
 
 export interface ArcCoordinatePoint {
@@ -72,33 +76,41 @@ export interface ArcMeasureResult {
  * 1. Tính toán Cung tròn từ Dây cung C và Độ vồng bụng cung h
  */
 export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureResult {
-  const C = Math.max(10, Number(params.chordLengthCm) || 100);
-  const h = Math.max(0.5, Number(params.camberCm) || 10);
-  const W = Math.max(5, Number(params.stoneWidthCm ?? 30));
-  const thickMm = Math.max(10, Number(params.stoneThickMm ?? 18));
-  const margin = Math.max(0.5, Number(params.cutMarginCm ?? 2.0));
+  const C = Number(params.chordLengthCm);
+  const h = Number(params.camberCm);
+  const W = Number(params.stoneWidthCm ?? 30);
+  const thickMm = Number(params.stoneThickMm ?? 18);
+  const margin = Number(params.cutMarginCm ?? 2.0);
 
-  // Công thức hình học chuẩn: R = C^2 / (8*h) + h / 2
-  const R = Math.round(((C * C) / (8 * h) + h / 2) * 10) / 10;
+  if (isNaN(C) || isNaN(h) || C <= 0 || h <= 0) {
+    throw new Error('Kích thước dây cung hoặc độ vồng không hợp lệ (phải là số dương)');
+  }
 
-  // Góc ở tâm theta: sin(theta / 2) = (C / 2) / R
-  const sinHalfTheta = Math.min(1, (C / 2) / R);
-  const halfThetaRad = Math.asin(sinHalfTheta);
-  const thetaRad = 2 * halfThetaRad;
-  const centralAngleDeg = Math.round(((thetaRad * 180) / Math.PI) * 10) / 10;
+  // Công thức hình học chuẩn không làm tròn sớm: R = C^2 / (8*h) + h / 2
+  const R = (C * C) / (8 * h) + h / 2;
+
+  // Kiểm tra điều kiện hình học vành cung: bản rộng W phải nhỏ hơn bán kính cong R
+  if (W >= R) {
+    throw new Error(`Bản rộng đá không hợp lệ: bản rộng đá ${W}cm vượt quá bán kính cong R = ${Math.round(R * 10) / 10}cm`);
+  }
+
+  // Góc ở tâm theta = 4 * atan(2h / C)
+  // Công thức này đúng cho cả cung nhỏ (h < C/2), nửa vòng (h = C/2), và cung lớn (h > C/2)
+  const thetaRad = 4 * Math.atan((2 * h) / C);
+  const centralAngleDeg = Math.round(((thetaRad * 180) / Math.PI) * 1000) / 1000;
 
   // Chiều dài cung tròn L = R * theta
   const arcLengthCm = Math.round(R * thetaRad * 10) / 10;
 
-  // Bán kính cung trong (giả định R là cung ngoài mặt bậc)
-  const innerRadiusCm = Math.max(5, Math.round((R - W) * 10) / 10);
-  const outerRadiusCm = R;
-  const innerArcLengthCm = Math.round(innerRadiusCm * thetaRad * 10) / 10;
+  // Bán kính cung trong:
+  const innerRadiusCm = Math.round((R - W) * 10) / 10;
+  const outerRadiusCm = Math.round(R * 10) / 10;
+  const innerArcLengthCm = Math.round((R - W) * thetaRad * 10) / 10;
 
   // Khổ phôi đá chữ nhật (Phôi bao) ôm trọn viên đá cong:
-  // Chiều dài phôi: Dây cung C + 2 x margin
-  // Chiều rộng phôi: Bề rộng bậc W + Độ vồng h + margin
-  const blankLengthCm = Math.round((C + 2 * margin) * 10) / 10;
+  // Nếu cung lớn (h > R): bề ngang cực đại là 2R thay vì C
+  const arcSpanX = h > R ? 2 * R : C;
+  const blankLengthCm = Math.round((arcSpanX + 2 * margin) * 10) / 10;
   const blankWidthCm = Math.round((W + h + margin) * 10) / 10;
 
   // Bảng tọa độ lấy dấu dưỡng cong 1:1:
@@ -154,8 +166,8 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
   // Hướng dẫn vẽ dưỡng
   const canUseCompass = R <= 250; // Dưới 2.5m có thể quay compa ở xưởng
   const compassAdvice = canUseCompass
-    ? `Bán kính R = ${R}cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.`
-    : `Bán kính R = ${R}cm (quá lớn, ${Math.round((R / 100) * 10) / 10}m): Không đủ sân quay compa. Bắt buộc áp dụng Bảng tọa độ đo vồng 1:1 bên dưới để chấm điểm.`;
+    ? `Bán kính R = ${Math.round(R * 10) / 10}cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.`
+    : `Bán kính R = ${Math.round(R * 10) / 10}cm (quá lớn, ${Math.round((R / 100) * 10) / 10}m): Không đủ sân quay compa. Bắt buộc áp dụng Bảng tọa độ đo vồng 1:1 bên dưới để chấm điểm.`;
 
   const templateAdvice = `Căng sợi dây thẳng dài ${C}cm trên tấm dưỡng (Alu/bìa carton). Đánh dấu các vạch 10cm, đo vuông góc lên một đoạn y tương ứng trong bảng tọa độ. Uốn nẹp nhôm/nhựa qua các đầu đinh chấm điểm và vạch dưỡng 1:1.`;
 
@@ -170,24 +182,27 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
       markingInstructions: [
         `Khổ phôi bao chữ nhật: ${blankWidthCm}cm × ${blankLengthCm}cm.`,
         `Đã cộng bù ${margin}cm mép xẻ chống mẻ góc khi lọng theo dưỡng.`,
-        `Bán kính ngoài R = ${R}cm, Bán kính trong R = ${innerRadiusCm}cm.`,
+        `Bán kính ngoài R = ${outerRadiusCm}cm, Bán kính trong R = ${innerRadiusCm}cm.`,
       ],
       edgeFinishing: 'Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn',
     },
-    {
+  ];
+
+  if (params.hasRiser && params.riserHeightCm && params.riserHeightCm > 0) {
+    cutPieces.push({
       id: 'curved_riser_strip',
       partName: `Chỉ đứng cổ bậc uốn cong (Dài cung L = ${arcLengthCm}cm)`,
       colorRole: 'core_dark',
       quantity: 1,
-      blankWidthCm: 15, // Chiều cao cổ bậc tiêu chuẩn 15cm
+      blankWidthCm: params.riserHeightCm,
       blankLengthCm: Math.round((arcLengthCm + 4) * 10) / 10,
       markingInstructions: [
         `Chiều dài phôi cổ bậc: ${Math.round((arcLengthCm + 4) * 10) / 10}cm (chiều dài cung thực tế ${arcLengthCm}cm + 4cm bù mòi hai đầu).`,
         'Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.',
       ],
       edgeFinishing: 'Khía rãnh uốn cong hoặc chia đoạn mòi',
-    },
-  ];
+    });
+  }
 
   return {
     chordLengthCm: C,
@@ -246,6 +261,14 @@ export interface CircularColumnResult {
   /** Bản rộng phôi xẻ chữ nhật an toàn tại xưởng */
   blankWidthCm: number;
 
+  /** Bán kính đỉnh đa giác trong */
+  innerVertexRadiusCm: number;
+  /** Độ dày thịt đá tối thiểu tại mối nối sau khi mài tròn */
+  remainingThickAtJointCm: number;
+  /** Khả thi gia công */
+  canFabricate: boolean;
+  isValid: boolean;
+
   /** Danh mục phôi cắt xẻ */
   cutPieces: StoneCutPiece[];
 
@@ -277,6 +300,18 @@ export function calcCircularColumnStaves(params: CircularColumnParams): Circular
   // Bề rộng nan đá ngoại tiếp (để sau khi ghép có đủ thịt mài tròn hạ cốt về finishDiameter)
   // W_out = 2 * R * tan(180 / (2 * n))
   const halfAngleRad = (Math.PI / n);
+
+  // Kiểm tra đủ thịt đá sau khi mài tròn:
+  // Đỉnh trong của đa giác nan đá cách tâm R_inner_vertex = (finishRadiusCm - stoneThickCm) / cos(pi / n).
+  // Nếu R_inner_vertex >= finishRadiusCm thì mài tròn bán kính finishRadiusCm sẽ mài xuyên thủng mối ghép!
+  const innerVertexRadiusCm = (finishRadiusCm - stoneThickCm) / Math.cos(halfAngleRad);
+  const remainingThickAtJointCm = Math.round((finishRadiusCm - innerVertexRadiusCm) * 100) / 100;
+  if (remainingThickAtJointCm <= 0) {
+    throw new Error(
+      `Độ dày đá ${stoneThickCm}cm không đủ thịt mài tròn cho cột ${n} múi (mép trong vượt bán kính hoàn thiện ${Math.abs(remainingThickAtJointCm)}cm, sẽ bị mài thủng mối ghép). Cần tăng số múi nan hoặc tăng bề dày đá.`
+    );
+  }
+
   const staveOuterWidthCm = Math.round(2 * finishRadiusCm * Math.tan(halfAngleRad) * 10) / 10;
 
   // Bề rộng nan đá mặt trong
@@ -322,6 +357,10 @@ export function calcCircularColumnStaves(params: CircularColumnParams): Circular
     staveOuterWidthCm,
     staveInnerWidthCm,
     blankWidthCm,
+    innerVertexRadiusCm: Math.round(innerVertexRadiusCm * 100) / 100,
+    remainingThickAtJointCm,
+    canFabricate: true,
+    isValid: true,
     cutPieces,
     craftsmanSteps,
   };

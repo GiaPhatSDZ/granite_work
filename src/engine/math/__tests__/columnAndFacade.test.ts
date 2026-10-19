@@ -79,11 +79,12 @@ describe('F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giậ
       expect(res.baseConfig?.tier2?.heightCm).toBe(10);
       expect(res.baseConfig?.capWidthCm).toBe(42.6);
 
-      // Phôi: 2 thân cột + 2 cấp 1 (mặt + hông) + 2 cấp 2 (mặt + hông) + 1 nắp đậy = 7 danh mục phôi
-      expect(res.cutPieces.length).toBe(7);
-      const capPiece = res.cutPieces.find((p) => p.id === 'base_cap_frame');
-      expect(capPiece).toBeDefined();
-      expect(capPiece?.quantity).toBe(4);
+      // Phôi: 2 thân cột + 2 cấp 1 (mặt + hông) + 2 cấp 2 (mặt + hông) + 2 nắp đậy (trước/sau + hông) = 8 danh mục phôi
+      expect(res.cutPieces.length).toBe(8);
+      const capPieces = res.cutPieces.filter((p) => p.id.startsWith('base_cap'));
+      expect(capPieces.length).toBe(2);
+      expect(capPieces[0].quantity).toBe(2);
+      expect(capPieces[1].quantity).toBe(2);
     });
   });
 

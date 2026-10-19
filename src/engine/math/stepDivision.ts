@@ -174,7 +174,7 @@ export function calcRawBrickStepDivision(params: RawBrickStepParams): RawBrickSt
   // Tổng chiều dài hoàn thiện giữa mặt bóng cổ 1 và mặt bóng cổ cuối
   const totalFinishLengthCm = Math.max(
     0,
-    Math.round((totalBrickLengthCm + firstRiserOffsetCm - lastRiserOffsetCm) * 10) / 10
+    totalBrickLengthCm + firstRiserOffsetCm - lastRiserOffsetCm
   );
 
   // Khoảng chia chuẩn giữa 2 mặt bóng cổ liên tiếp:
@@ -184,7 +184,13 @@ export function calcRawBrickStepDivision(params: RawBrickStepParams): RawBrickSt
 
   const tapeMarksFromRiser1Cm: number[] = [];
   for (let i = 0; i <= stepCount; i++) {
-    tapeMarksFromRiser1Cm.push(Math.round(i * riserToRiserCm * 10) / 10);
+    if (i === 0) {
+      tapeMarksFromRiser1Cm.push(0);
+    } else if (i === stepCount) {
+      tapeMarksFromRiser1Cm.push(totalFinishLengthCm);
+    } else {
+      tapeMarksFromRiser1Cm.push(Math.round(((i * totalFinishLengthCm) / stepCount) * 100) / 100);
+    }
   }
 
   const craftsmanNote =
@@ -294,7 +300,7 @@ export function calcBrickOffsetComparison(params: BrickOffsetComparisonParams): 
   for (let i = 1; i <= stepCount; i++) {
     // Khoảng cách mặt bóng cổ so với cốt gạch bậc i
     // Bậc cuối (gần dầm sàn) giữ chuẩn, bậc 1 vươn xa nhất
-    const stepPushCm = Math.round((firstRiserOffsetCm + (stepCount - i) * perStepDeltaCm) * 10) / 10;
+    const stepPushCm = Math.round((firstRiserOffsetCm + (stepCount - i + 1) * perStepDeltaCm) * 10) / 10;
     let action: 'bồi_hồ' | 'đục_gạch' | 'chuẩn_vừa' = 'chuẩn_vừa';
     let actionDescription = 'Độ dày hồ dán chuẩn bình thường.';
 

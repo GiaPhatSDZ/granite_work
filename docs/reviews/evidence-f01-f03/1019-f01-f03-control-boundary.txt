@@ -1,0 +1,230 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run docs/reviews/f01-f03-control-boundary.test.ts --reporter=verbose
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps S01 reference convention include_nosing_and_overlap 4ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps S01 reference convention exposed_nosing_only 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 8 staves 1ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 12 staves 0ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > keeps the polygon saw angle for 16 staves 0ms
+ ✓ docs/reviews/f01-f03-control-boundary.test.ts > Control F01-F03: reference examples > matches the minor-arc radius and length for C=200/h=20 1ms
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > ends the tape marks exactly at the finished measured end, without accumulating rounded step widths 7ms
+   → expected 142 to be close to 142.2, received difference is 0.19999999999998863, but expected 5e-9
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > makes the first-riser row agree with the advertised 7.5cm move for five 1.5cm gaps 2ms
+   → expected 8.5 to be close to 10, received difference is 1.5, but expected 5e-9
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not silently turn an 8cm core, zero clearance and 8mm stone into larger values 4ms
+   → expected 13 to be close to 9.6, received difference is 3.4000000000000004, but expected 5e-9
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > provides two cap blanks long enough for the deeper side of a rectangular base 2ms
+   → expected 0 to be greater than or equal to 2
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > never emits a lintel blank longer than the stated available slab length 2ms
+   → expected 340 to be less than or equal to 220
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > also splits the 260cm soffit when available slab length is 220cm 1ms
+   → expected 260 to be less than or equal to 220
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not claim door-centered symmetry around the facade midpoint when side columns differ 1ms
+   → expected 180 to be close to 150, received difference is 30, but expected 5e-9
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > keeps an exact semicircle exact instead of rounding its radius before calculating the angle 1ms
+   → expected 174.9 to be close to 180, received difference is 5.099999999999994, but expected 0.05
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > rejects a zero chord rather than replacing it with a 100cm example 11ms
+   → expected [ …(2) ] to have a length of +0 but got 2
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > uses the major arc for h>C/2 or explicitly blocks that unsupported case 1ms
+   → expected 128.1 to be close to 231.978467167666, received difference is 103.878467167666, but expected 0.5
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not fabricate an annular tread whose requested width exceeds its outer radius 1ms
+   → expected 5 to be close to -10, received difference is 15, but expected 5e-9
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not promise a continuous ground circular wall when the inner polygon already protrudes beyond the target circle 1ms
+   → expected -2.4843944152044912 to be greater than 0
+ × docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not add an unmeasured 15cm riser to a generic curved-stone calculation 8ms
+   → expected { id: 'curved_riser_strip', …(7) } to be undefined
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > ends the tape marks exactly at the finished measured end, without accumulating rounded step widths
+AssertionError: expected 142 to be close to 142.2, received difference is 0.19999999999998863, but expected 5e-9
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:56:44
+     54|     const r = calcRawBrickStepDivision({ stepCount: 5, totalBrickLengt…
+     55|     expect(r.totalFinishLengthCm).toBeCloseTo(142.2, 8);
+     56|     expect(r.tapeMarksFromRiser1Cm.at(-1)).toBeCloseTo(r.totalFinishLe…
+       |                                            ^
+     57|   });
+     58|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F01: close the measured endpoints and keep the declared first-riser move > makes the first-riser row agree with the advertised 7.5cm move for five 1.5cm gaps
+AssertionError: expected 8.5 to be close to 10, received difference is 1.5, but expected 5e-9
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:62:54
+     60|     const r = calcBrickOffsetComparison({ fixedTreadCm: 32, rawBrickRu…
+     61|     expect(r.totalPushOutCm).toBe(7.5);
+     62|     expect(r.stepDetails[0].mortarOffsetFromBrickCm).toBeCloseTo(2.5 +…
+       |                                                      ^
+     63|   });
+     64| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not silently turn an 8cm core, zero clearance and 8mm stone into larger values
+AssertionError: expected 13 to be close to 9.6, received difference is 3.4000000000000004, but expected 5e-9
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:70:30
+     68|     const r = calculateOrReject(() => calcSquareColumnAndBase({ rawWid…
+     69|     if (blocked(r)) return;
+     70|     expect(r!.finishWidthCm).toBeCloseTo(8 + 2 * 0.8, 8);
+       |                              ^
+     71|   });
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > provides two cap blanks long enough for the deeper side of a rectangular base
+AssertionError: expected 0 to be greater than or equal to 2
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:78:29
+     76|     const caps = r.cutPieces.filter(p => p.id.startsWith('base_cap'));
+     77|     const longEnoughCount = caps.reduce((sum, p) => sum + (p.blankLeng…
+     78|     expect(longEnoughCount).toBeGreaterThanOrEqual(2);
+       |                             ^
+     79|   });
+     80|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > never emits a lintel blank longer than the stated available slab length
+AssertionError: expected 340 to be less than or equal to 220
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:85:59
+     83|     const lintel = r.cutPieces.filter(p => p.id.startsWith('facade_lin…
+     84|     expect(lintel.length).toBeGreaterThan(0);
+     85|     expect(Math.max(...lintel.map(p => p.blankLengthCm))).toBeLessThan…
+       |                                                           ^
+     86|   });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > also splits the 260cm soffit when available slab length is 220cm
+AssertionError: expected 260 to be less than or equal to 220
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:92:59
+     90|     const soffit = r.cutPieces.filter(p => p.id.startsWith('facade_sof…
+     91|     expect(soffit.length).toBeGreaterThan(0);
+     92|     expect(Math.max(...soffit.map(p => p.blankLengthCm))).toBeLessThan…
+       |                                                           ^
+     93|   });
+     94|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F02: real dimensions and stock coverage > does not claim door-centered symmetry around the facade midpoint when side columns differ
+AssertionError: expected 180 to be close to 150, received difference is 30, but expected 5e-9
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:100:33
+     98|     if (!r.lintelJointLayout.isSymmetrical) return;
+     99|     const centerOfMiddlePiece = r.lintelJointLayout.sidePieceWidthCm! …
+    100|     expect(centerOfMiddlePiece).toBeCloseTo(left + opening / 2, 8);
+       |                                 ^
+    101|   });
+    102| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > keeps an exact semicircle exact instead of rounding its radius before calculating the angle
+AssertionError: expected 174.9 to be close to 180, received difference is 5.099999999999994, but expected 0.05
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:107:31
+    105|   it('keeps an exact semicircle exact instead of rounding its radius b…
+    106|     const r = calcArcFromChordAndCamber({ chordLengthCm: 100.1, camber…
+    107|     expect(r.centralAngleDeg).toBeCloseTo(180, 1);
+       |                               ^
+    108|     expect(r.arcLengthCm).toBeCloseTo(Math.PI * 50.05, 0);
+    109|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > rejects a zero chord rather than replacing it with a 100cm example
+AssertionError: expected [ …(2) ] to have a length of +0 but got 2
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:114:26
+    112|     const r = calculateOrReject(() => calcArcFromChordAndCamber({ chor…
+    113|     if (blocked(r)) return;
+    114|     expect(r!.cutPieces).toHaveLength(0);
+       |                          ^
+    115|   });
+    116|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > uses the major arc for h>C/2 or explicitly blocks that unsupported case
+AssertionError: expected 128.1 to be close to 231.978467167666, received difference is 103.878467167666, but expected 0.5
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:121:32
+    119|     if (blocked(r)) return;
+    120|     const expectedAngle = 4 * Math.atan(2 * 80 / 100) * 180 / Math.PI;
+    121|     expect(r!.centralAngleDeg).toBeCloseTo(expectedAngle, 0);
+       |                                ^
+    122|   });
+    123|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not fabricate an annular tread whose requested width exceeds its outer radius
+AssertionError: expected 5 to be close to -10, received difference is 15, but expected 5e-9
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:127:30
+    125|     const r = calculateOrReject(() => calcArcFromChordAndCamber({ chor…
+    126|     if (blocked(r)) return;
+    127|     expect(r!.innerRadiusCm).toBeCloseTo(r!.radiusCm - r!.stoneWidthCm…
+       |                              ^
+    128|     expect(r!.innerRadiusCm).toBeGreaterThan(0);
+    129|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not promise a continuous ground circular wall when the inner polygon already protrudes beyond the target circle
+AssertionError: expected -2.4843944152044912 to be greater than 0
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:135:51
+    133|     if (blocked(r)) return;
+    134|     const innerVertexRadius = (r!.finishRadiusCm - r!.stoneThickCm) / …
+    135|     expect(r!.finishRadiusCm - innerVertexRadius).toBeGreaterThan(0);
+       |                                                   ^
+    136|   });
+    137|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  docs/reviews/f01-f03-control-boundary.test.ts > Control F03: unsupported geometry must not become a cutting instruction > does not add an unmeasured 15cm riser to a generic curved-stone calculation
+AssertionError: expected { id: 'curved_riser_strip', …(7) } to be undefined
+
+- Expected:
+undefined
+
++ Received:
+{
+  "blankLengthCm": 209.3,
+  "blankWidthCm": 15,
+  "colorRole": "core_dark",
+  "edgeFinishing": "Khía rãnh uốn cong hoặc chia đoạn mòi",
+  "id": "curved_riser_strip",
+  "markingInstructions": [
+    "Chiều dài phôi cổ bậc: 209.3cm (chiều dài cung thực tế 205.3cm + 4cm bù mòi hai đầu).",
+    "Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.",
+  ],
+  "partName": "Chỉ đứng cổ bậc uốn cong (Dài cung L = 205.3cm)",
+  "quantity": 1,
+}
+
+ ❯ docs/reviews/f01-f03-control-boundary.test.ts:140:66
+    138|   it('does not add an unmeasured 15cm riser to a generic curved-stone …
+    139|     const r = calcArcFromChordAndCamber({ chordLengthCm: 200, camberCm…
+    140|     expect(r.cutPieces.find(p => p.id === 'curved_riser_strip')).toBeU…
+       |                                                                  ^
+    141|   });
+    142| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 6 passed (19)
+   Start at  11:31:28
+   Duration  614ms (transform 40%, tests 31%, import 22%, worker 6%)
+

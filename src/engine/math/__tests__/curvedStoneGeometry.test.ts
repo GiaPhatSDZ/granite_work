@@ -12,6 +12,8 @@ describe('F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Co
         stoneWidthCm: 30,
         stoneThickMm: 18,
         cutMarginCm: 2.0,
+        hasRiser: true,
+        riserHeightCm: 15,
       });
 
       expect(res.radiusCm).toBe(260);

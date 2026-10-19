@@ -7,27 +7,45 @@ import {
 import type { StoneCutPiece } from '../../types/stone';
 
 interface Props {
-  onAddCutPieces?: (pieces: StoneCutPiece[], categoryName: string) => void;
+  initialValues?: any;
+  onAddCutPieces?: (pieces: StoneCutPiece[], categoryName: string, measurements?: any) => void;
 }
 
-export const CurvedStoneWorkbench: React.FC<Props> = ({ onAddCutPieces }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'arc' | 'column'>('arc');
+export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutPieces }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'arc' | 'column'>(
+    initialValues?.subTab === 'column' ? 'column' : 'arc'
+  );
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
 
   // --- STATE ĐO CUNG TRÒN ---
-  const [chordC, setChordC] = useState<number>(200);
-  const [camberH, setCamberH] = useState<number>(20);
-  const [stoneWidthW, setStoneWidthW] = useState<number>(30);
-  const [stoneThickMm, setStoneThickMm] = useState<number>(18);
-  const [cutMargin, setCutMargin] = useState<number>(2.0);
+  const [chordC, setChordC] = useState<number>(initialValues?.chordC ?? 200);
+  const [camberH, setCamberH] = useState<number>(initialValues?.camberH ?? 20);
+  const [stoneWidthW, setStoneWidthW] = useState<number>(initialValues?.stoneWidthW ?? 30);
+  const [stoneThickMm, setStoneThickMm] = useState<number>(initialValues?.stoneThickMm ?? 18);
+  const [cutMargin, setCutMargin] = useState<number>(initialValues?.cutMargin ?? 2.0);
 
   // --- STATE CỘT TRÒN CHIA MÚI ---
-  const [rawDiameter, setRawDiameter] = useState<number>(36);
-  const [colClearance, setColClearance] = useState<number>(2.0);
-  const [colStoneThickMm, setColStoneThickMm] = useState<number>(20);
-  const [colHeight, setColHeight] = useState<number>(300);
-  const [facetCount, setFacetCount] = useState<number>(12);
+  const [rawDiameter, setRawDiameter] = useState<number>(initialValues?.rawDiameter ?? 36);
+  const [colClearance, setColClearance] = useState<number>(initialValues?.colClearance ?? 2.0);
+  const [colStoneThickMm, setColStoneThickMm] = useState<number>(initialValues?.colStoneThickMm ?? 20);
+  const [colHeight, setColHeight] = useState<number>(initialValues?.colHeight ?? 300);
+  const [facetCount, setFacetCount] = useState<number>(initialValues?.facetCount ?? 12);
+
+  React.useEffect(() => {
+    if (!initialValues) return;
+    if (initialValues.subTab) setActiveSubTab(initialValues.subTab);
+    if (initialValues.chordC !== undefined) setChordC(initialValues.chordC);
+    if (initialValues.camberH !== undefined) setCamberH(initialValues.camberH);
+    if (initialValues.stoneWidthW !== undefined) setStoneWidthW(initialValues.stoneWidthW);
+    if (initialValues.stoneThickMm !== undefined) setStoneThickMm(initialValues.stoneThickMm);
+    if (initialValues.cutMargin !== undefined) setCutMargin(initialValues.cutMargin);
+    if (initialValues.rawDiameter !== undefined) setRawDiameter(initialValues.rawDiameter);
+    if (initialValues.colClearance !== undefined) setColClearance(initialValues.colClearance);
+    if (initialValues.colStoneThickMm !== undefined) setColStoneThickMm(initialValues.colStoneThickMm);
+    if (initialValues.colHeight !== undefined) setColHeight(initialValues.colHeight);
+    if (initialValues.facetCount !== undefined) setFacetCount(initialValues.facetCount);
+  }, [initialValues]);
 
   // --- TÍNH TOÁN KẾT QUẢ ---
   const arcResult = useMemo(() => {
@@ -52,7 +70,29 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ onAddCutPieces }) => {
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
     if (onAddCutPieces) {
-      onAddCutPieces(pieces, categoryName);
+      const measurements =
+        activeSubTab === 'arc'
+          ? {
+              moduleType: 'curved_stone_arc',
+              tab3Mode: 'curved_stone',
+              subTab: 'arc',
+              chordC,
+              camberH,
+              stoneWidthW,
+              stoneThickMm,
+              cutMargin,
+            }
+          : {
+              moduleType: 'curved_stone_column',
+              tab3Mode: 'curved_stone',
+              subTab: 'column',
+              rawDiameter,
+              colClearance,
+              colStoneThickMm,
+              colHeight,
+              facetCount,
+            };
+      onAddCutPieces(pieces, categoryName, measurements);
       setAddedNotice(`Đã chuyển ${pieces.length} hạng mục phôi vào danh sách cắt xẻ!`);
       setTimeout(() => setAddedNotice(null), 3500);
     }

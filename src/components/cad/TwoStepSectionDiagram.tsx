@@ -7,12 +7,27 @@ import {
   type StepConvention,
 } from '../../engine/math/stepDivision';
 
+export interface ApplyStepDivisionPayload {
+  riserToRiserCm: number;
+  nosingCm: number;
+  overlapCm: number;
+  stepCount: number;
+  cutWidthCm: number;
+  exposedWidthCm: number;
+  fixedTreadCm: number;
+  convention: StepConvention;
+  calculationMode: 'fixed_tread' | 'from_brick';
+  rawBrickRunCm?: number;
+  firstRiserOffsetCm?: number;
+  lastRiserOffsetCm?: number;
+}
+
 interface Props {
   initialFixedTreadCm?: number;
   initialNosingCm?: number;
   initialOverlapCm?: number;
   initialConvention?: StepConvention;
-  onApplyRiserToRiser?: (riserToRiserCm: number) => void;
+  onApplyRiserToRiser?: (payload: ApplyStepDivisionPayload) => void;
   title?: string;
 }
 
@@ -343,7 +358,22 @@ export const TwoStepSectionDiagram: React.FC<Props> = ({
           {onApplyRiserToRiser && (
             <button
               type="button"
-              onClick={() => onApplyRiserToRiser(activeRiserToRiser)}
+              onClick={() =>
+                onApplyRiserToRiser({
+                  riserToRiserCm: activeRiserToRiser,
+                  nosingCm,
+                  overlapCm,
+                  stepCount,
+                  cutWidthCm: activeCutWidth,
+                  exposedWidthCm: activeExposedWidth,
+                  fixedTreadCm,
+                  convention,
+                  calculationMode,
+                  rawBrickRunCm,
+                  firstRiserOffsetCm,
+                  lastRiserOffsetCm,
+                })
+              }
               className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition self-center whitespace-nowrap shadow flex items-center gap-1"
             >
               <span>Áp dụng {activeRiserToRiser}cm</span>
