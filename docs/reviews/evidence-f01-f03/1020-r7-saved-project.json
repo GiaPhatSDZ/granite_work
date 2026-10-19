@@ -1,0 +1,70 @@
+{
+  "project": {
+    "name": "CONTROL G02 88d12f6 (Khôi phục)",
+    "measuringDate": "2026-10-20",
+    "address": "QA local",
+    "notes": "Not for cutting",
+    "defaultParams": {
+      "stoneMaterial": "granite_18mm",
+      "stoneThicknessMm": 18,
+      "mortarOffsetCm": 3,
+      "nosingCm": 2,
+      "overlapTamCapCm": 0.5,
+      "overlapCauThangCm": 2,
+      "bladeKerfMm": 2
+    },
+    "createdAt": 1792446070913,
+    "updatedAt": 1792446070913,
+    "id": 1
+  },
+  "items": [
+    {
+      "name": "Đá cong Dây 210cm - Vồng 30cm (Cập nhật 04:42)",
+      "category": "cot_mat_tien",
+      "inputMeasurements": {
+        "moduleType": "curved_stone_arc",
+        "tab3Mode": "curved_stone",
+        "subTab": "arc",
+        "chordC": 220,
+        "camberH": 40,
+        "stoneWidthW": 30,
+        "stoneThickMm": 18,
+        "cutMargin": 2
+      },
+      "generatedCutList": [
+        {
+          "id": "curved_stone_blank",
+          "partName": "Phôi bao đá cong (Dây 210cm, Vồng 30cm)",
+          "colorRole": "primary_light",
+          "quantity": 1,
+          "blankWidthCm": 62,
+          "blankLengthCm": 214,
+          "markingInstructions": [
+            "Khổ phôi bao chữ nhật: 62cm × 214cm.",
+            "Đã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.",
+            "Bán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm."
+          ],
+          "edgeFinishing": "Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn"
+        }
+      ],
+      "projectId": 1,
+      "createdAt": 1792446070913,
+      "updatedAt": 1792446170795,
+      "id": 1
+    },
+    {
+      "name": "QA F03 chuan 210-30",
+      "category": "cot_mat_tien",
+      "inputMeasurements": {
+        "subTab": "arc",
+        "chordC": 210,
+        "camberH": 30
+      },
+      "generatedCutList": [],
+      "projectId": 1,
+      "createdAt": 1792446070913,
+      "updatedAt": 1792446070913,
+      "id": 2
+    }
+  ]
+}

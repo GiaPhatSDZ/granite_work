@@ -1,0 +1,177 @@
+﻿
+> thoda-cad-pro@0.0.0 lint
+> oxlint
+
+
+  ! eslint(no-unused-vars): Identifier 'calcFixedTreadStepDivision' is imported but never used.
+   ,-[harness/verify_invariants.ts:6:63]
+ 5 |  */
+ 6 | import { calcRawBrickStepDivision, calcBrickOffsetComparison, calcFixedTreadStepDivision } from '../src/engine/math/stepDivision';
+   :                                                               ^^^^^^^^^^^^^|^^^^^^^^^^^^
+   :                                                                            `-- 'calcFixedTreadStepDivision' is imported here
+ 7 | import { calcSquareColumnAndBase, calcFacadeLayout } from '../src/engine/math/columnAndFacade';
+   `----
+  help: Consider removing this import.
+
+  ! eslint(no-unused-vars): Identifier 'verifyHV02Confirmation' is imported but never used.
+    ,-[harness/verify_invariants.ts:9:45]
+  8 | import { calcArcFromChordAndCamber, calcCircularColumnStaves } from '../src/engine/math/curvedStoneGeometry';
+  9 | import { generateHV02ConfirmationSignature, verifyHV02Confirmation } from '../src/features/contextLibrary/contextStorage';
+    :                                             ^^^^^^^^^^^|^^^^^^^^^^
+    :                                                        `-- 'verifyHV02Confirmation' is imported here
+ 10 | 
+    `----
+  help: Consider removing this import.
+
+  ! eslint(no-unused-vars): Identifier 'calcFixedTreadStepDivision' is imported but never used.
+    ,-[harness/verify_invariants.test.ts:10:3]
+  9 |   calcBrickOffsetComparison,
+ 10 |   calcFixedTreadStepDivision,
+    :   ^^^^^^^^^^^^^|^^^^^^^^^^^^
+    :                `-- 'calcFixedTreadStepDivision' is imported here
+ 11 | } from '../src/engine/math/stepDivision';
+    `----
+  help: Consider removing this import.
+
+  ! react(immutability): Cannot access variable while it is being initialized
+    ,-[src/features/craftsmanWizard/CraftsmanWizard.tsx:51:5]
+ 50 |     setDraft(createCraftsmanDraft(selectedTemplate.id));
+ 51 |     setEdgeAttributes({});
+    :     ^^^^^^^^|^^^^^^^^
+    :             `-- `setEdgeAttributes` is read during its own initialization
+ 52 |   }, [projectId, selectedTemplate.id]);
+    `----
+  help: `setEdgeAttributes` is read while its declaration is still being initialized. Move the access after initialization. For a recursive callback, use a named function expression or restructure the callback so it does not capture itself during initialization
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/immutability
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/features/craftsmanWizard/CraftsmanWizard.tsx:49:5]
+ 47 |   // ─Éß╗òi c├┤ng tr├¼nh th├¼ reset activeWorkItemId v├á draft ─æß╗â tr├ính mang sß╗æ ─æo c├┤ng tr├¼nh c┼⌐ sang c├┤ng tr├¼nh mß╗¢i (C11)
+ 48 |   React.useEffect(() => {
+    :   ^^^^^^^|^^^^^^^
+    :          `-- This is the containing effect
+ 49 |     setActiveWorkItemId(undefined);
+    :     ^^^^^^^^^|^^^^^^^^^
+    :              `-- Avoid calling setState() directly within an effect
+ 50 |     setDraft(createCraftsmanDraft(selectedTemplate.id));
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/features/craftsmanWizard/QuickEditPopover.tsx:34:7]
+ 30 | 
+ 31 |   useEffect(() => {
+    :   ^^^^|^^^^
+    :       `-- This is the containing effect
+ 32 |     if (pill) {
+ 33 |       const initVal = currentValue ?? pill.defaultSample;
+ 34 |       setValStr(String(initVal));
+    :       ^^^^|^^^^
+    :           `-- Avoid calling setState() directly within an effect
+ 35 |       setSelectedAttr(currentEdgeAttr);
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react(immutability): Cannot access variable while it is being initialized
+    ,-[src/components/cad/SlabCalibratorModal.tsx:41:7]
+ 40 |       sourceImgRef.current = img;
+ 41 |       redrawRawCanvas(img, []);
+    :       ^^^^^^^|^^^^^^^
+    :              `-- `redrawRawCanvas` is read during its own initialization
+ 42 |     };
+    `----
+  help: `redrawRawCanvas` is read while its declaration is still being initialized. Move the access after initialization. For a recursive callback, use a named function expression or restructure the callback so it does not capture itself during initialization
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/immutability
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/components/cad/SlabCalibratorModal.tsx:30:7]
+ 27 | 
+ 28 |   useEffect(() => {
+    :   ^^^^|^^^^
+    :       `-- This is the containing effect
+ 29 |     if (!isOpen) {
+ 30 |       setPoints([]);
+    :       ^^^^|^^^^
+    :           `-- Avoid calling setState() directly within an effect
+ 31 |       setRectifiedDataUrl(null);
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react-hooks(exhaustive-deps): React Hook useEffect has missing dependencies: 'buildStairGeometry', 'W', 'renderScene', 'L', and 'updateCamera'
+     ,-[src/components/cad/Landing3DViewer.tsx:437:6]
+ 402 |     // L╞░ß╗¢i mß║╖t bß║▒ng tham chiß║┐u
+ 403 |     const gridDim = Math.max(L, W, 100) * 2;
+     :                              ^  ^
+ 404 |     const grid = new THREE.GridHelper(gridDim, 20, 0x1e293b, 0x0f172a);
+ 405 |     grid.position.y = -0.5;
+ 406 |     scene.add(grid);
+ 407 | 
+ 408 |     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+ 409 |     renderer.setSize(width, height);
+ 410 |     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+ 411 |     rendererRef.current = renderer;
+ 412 | 
+ 413 |     containerRef.current.appendChild(renderer.domElement);
+ 414 | 
+ 415 |     updateCamera();
+     :     ^^^^^^^^^^^^
+ 416 |     buildStairGeometry();
+     :     ^^^^^^^^^^^^^^^^^^
+ 417 | 
+ 418 |     const handleResize = () => {
+ 419 |       if (!containerRef.current || !rendererRef.current || !cameraRef.current) return;
+ 420 |       const w = containerRef.current.clientWidth;
+ 421 |       const h = containerRef.current.clientHeight || 360;
+ 422 |       cameraRef.current.aspect = w / h;
+ 423 |       cameraRef.current.updateProjectionMatrix();
+ 424 |       rendererRef.current.setSize(w, h);
+ 425 |       renderScene();
+     :       ^^^^^^^^^^^
+ 426 |     };
+ 427 | 
+ 428 |     window.addEventListener('resize', handleResize);
+ 429 | 
+ 430 |     return () => {
+ 431 |       window.removeEventListener('resize', handleResize);
+ 432 |       if (rendererRef.current && rendererRef.current.domElement) {
+ 433 |         rendererRef.current.domElement.remove();
+ 434 |         rendererRef.current.dispose();
+ 435 |       }
+ 436 |     };
+ 437 |   }, []); // Run once on mount
+     :      ^^
+ 438 | 
+     `----
+  help: Either include it or remove the dependency array.
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+     ,-[src/App.tsx:173:5]
+ 171 | 
+ 172 |   useEffect(() => {
+     :   ^^^^|^^^^
+     :       `-- This is the containing effect
+ 173 |     loadProjects();
+     :     ^^^^^^|^^^^^
+     :           `-- Avoid calling setState() directly within an effect
+ 174 |   }, []);
+     `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react-hooks(exhaustive-deps): React Hook useEffect has a missing dependency: 'loadProjects'
+     ,-[src/App.tsx:174:6]
+ 172 |   useEffect(() => {
+ 173 |     loadProjects();
+     :     ^^^^^^|^^^^^
+     :           `-- useEffect uses `loadProjects` here
+ 174 |   }, []);
+     :      ^^
+ 175 | 
+     `----
+  help: Either include it or remove the dependency array.
+
+Found 11 warnings and 0 errors.
+Finished in 1.9s on 83 files with 116 rules using 4 threads.

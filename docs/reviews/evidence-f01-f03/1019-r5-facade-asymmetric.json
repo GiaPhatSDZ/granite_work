@@ -1,0 +1,65 @@
+{
+  "drawings": [
+    {
+      "lines": [
+        {
+          "stroke": "#ef4444",
+          "x1": "191.66666666666666",
+          "x2": "191.66666666666666",
+          "y1": "10",
+          "y2": "250"
+        }
+      ],
+      "rects": [
+        {
+          "fill": "#0f172a",
+          "height": "180",
+          "width": "245.55555555555554",
+          "x": "68.88888888888889",
+          "y": "70"
+        },
+        {
+          "fill": "#f59e0b",
+          "height": "180",
+          "width": "18.88888888888889",
+          "x": "50",
+          "y": "70"
+        },
+        {
+          "fill": "#f59e0b",
+          "height": "180",
+          "width": "75.55555555555556",
+          "x": "314.44444444444446",
+          "y": "70"
+        },
+        {
+          "fill": "#0284c7",
+          "height": "50",
+          "width": "170",
+          "x": "50",
+          "y": "20"
+        },
+        {
+          "fill": "#38bdf8",
+          "height": "50",
+          "width": "170",
+          "x": "220",
+          "y": "20"
+        }
+      ],
+      "text": "LỌT LÒNG CỬA (260cm)CỘT TRÁI (20cm)CỘT PHẢI (80cm)TIM CỬATRÁN ĐÀ NGANG (360 × 60cm)",
+      "viewBox": "0 0 440 260"
+    }
+  ],
+  "inputs": [
+    "260",
+    "20",
+    "80",
+    "320",
+    "60",
+    "25",
+    "20",
+    "220"
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL 41b0714 RESTORE QA (Khôi phục)\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\n1. Cột Vuông & Chân Cột Giật Cấp\n2. Mặt Tiền Đá Hoa Cương & Trán Cửa\nKích Thước Cửa, Cột Biên & Trán Cửa (Đà Ngang)\nTổng Mặt Tiền: 360 × 380 cm\nLọt lòng cửa (cm)\nCột biên trái (cm)\nCột biên phải (cm)\nChiều cao cột (cm)\nCao trán đà (cm)\nSâu đáy đà (cm)\nSâu hồi cột hông (cm)\nKhổ slab tối đa (cm)\nPhương Án Chia Mạch Trán Đà Ngang:\n\n2 tấm chia đều (mỗi tấm dài 180cm) nằm gọn trong khổ đá 220cm.\n\nSƠ ĐỒ LẮP GHÉP & CHIA MẠCH ĐỐI XỨNG MẶT TIỀN\nLỌT LÒNG CỬA (260cm)\nCỘT TRÁI (20cm)\nCỘT PHẢI (80cm)\nTIM CỬA\nTRÁN ĐÀ NGANG (360 × 60cm)\nBóc Tách Phôi Cắt Mặt Tiền (5 hạng mục)\nThêm vào Danh Sách Cắt Phôi\nTên Hạng Mục\tSL\tKhổ Cắt (Rộng × Dài)\tQuy Cách Cạnh\nCột biên trái mặt tiền\t1\t20 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nCột biên phải mặt tiền\t1\t80 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nỐp hồi cột biên (Mặt hông 2 bên)\t2\t20 × 320 cm\tLíp mòi 45° mép trước tiếp giáp mặt tiền\nĐáy đà ngang (2 tấm nối)\t2\t25 × 130 cm\tMài bóng cạnh mép ngoài lộ mặt tiền\nĐà ngang mặt tiền (2 tấm đối xứng)\t2\t60 × 180 cm\tLíp mòi 45° mép trên và mép dưới, mài phẳng mép nối\nQuy Trình Lắp Dựng Mặt Tiền Chuẩn Kỹ Thuật (Chịu Gió & Rung Chấn)\nBước 1 — Bắn cốt laser & Thả dọi mặt phẳng: Rà phẳng cốt dầm đà và 2 cột biên, định vị cốt đáy đà ngang và tim cửa chính.\nBước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, bắt buộc dùng bát inox dày 3mm kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông.\nBước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo bọt/keo Epoxy chèn khóa chân cột.\nBước 4 — Treo đáy đà (Lòng đà): Bắt giá đỡ đà ngang tạm thời, nâng tấm đáy đà vào ngàm bát inox, chêm nêm keo cứng cáp.\nBước 5 — Dựng trán đà ngang từ tim ra 2 bên: Canh tấm giữa đúng tim cửa, khóa ngàm bát đỉnh đà rồi ghép 2 tấm biên khít ron 1mm."
+}

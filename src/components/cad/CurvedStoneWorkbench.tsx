@@ -53,26 +53,32 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   const [colHeight, setColHeight] = useState<number>(initialValues?.colHeight ?? 300);
   const [facetCount, setFacetCount] = useState<number>(initialValues?.facetCount ?? 12);
 
-  // arcAmbiguous = bản lưu mơ hồ CHƯA được người thợ nhập lại và xác nhận.
-  // Sau khi xác nhận (confirmedArc có giá trị), không còn mơ hồ nữa.
-  const arcAmbiguous =
-    activeSubTab === 'arc' &&
-    Boolean(storedModuleType?.startsWith('curved_stone_arc')) &&
-    !hasArcMeasurements &&
-    !confirmedArc;
+  // Khi thay đổi C hoặc h: hạ xác nhận của bộ số cũ (G02-R2-01)
+  const handleChordChange = (val: number | null) => {
+    setChordC(val);
+    if (confirmedArc !== null && (val === null || val !== confirmedArc.chordC)) {
+      setConfirmedArc(null);
+    }
+  };
+
+  const handleCamberChange = (val: number | null) => {
+    setCamberH(val);
+    if (confirmedArc !== null && (val === null || val !== confirmedArc.camberH)) {
+      setConfirmedArc(null);
+    }
+  };
 
   // --- TÍNH TOÁN KẾT QUẢ ---
-  // Chỉ tính khi có số đo thực tế (không dùng mặc định 200/20 làm số đo cắt).
+  // Luôn tính theo bộ số đang hiển thị trong ô nhập (không dùng confirmedArc cũ thay thế).
+  // Khi ambiguous và chưa xác nhận, ô C/h bắt đầu trống nên không có đầu ra gia công.
   const arcCalc = useMemo(() => {
-    const useChord = confirmedArc?.chordC ?? chordC;
-    const useCamber = confirmedArc?.camberH ?? camberH;
-    if (useChord == null || useCamber == null) {
+    if (chordC == null || camberH == null) {
       return { success: false as const, result: null, error: null };
     }
     try {
       const res = calcArcFromChordAndCamber({
-        chordLengthCm: useChord,
-        camberCm: useCamber,
+        chordLengthCm: chordC,
+        camberCm: camberH,
         stoneWidthCm: stoneWidthW,
         stoneThickMm,
         cutMarginCm: cutMargin,
@@ -81,7 +87,25 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
     } catch (err: any) {
       return { success: false as const, result: null, error: err.message || 'Lỗi tính toán cung tròn' };
     }
-  }, [chordC, camberH, confirmedArc, stoneWidthW, stoneThickMm, cutMargin]);
+  }, [chordC, camberH, stoneWidthW, stoneThickMm, cutMargin]);
+
+  // Khớp xác nhận: số đo hiện tại phải khớp chính xác snapshot đã xác nhận
+  const arcMatchesConfirmed =
+    chordC != null &&
+    camberH != null &&
+    confirmedArc != null &&
+    confirmedArc.chordC === chordC &&
+    confirmedArc.camberH === camberH;
+
+  // Đầu ra arc bị khóa khi:
+  // - Không ở tab arc, HOẶC
+  // - Ô C hoặc h chưa nhập / null, HOẶC
+  // - Là bản khôi phục mơ hồ nhưng chưa được xác nhận khớp với số đo hiện tại (G02-R2-01)
+  const arcOutputsLocked =
+    activeSubTab !== 'arc' ||
+    chordC == null ||
+    camberH == null ||
+    (arcRestoreAmbiguous && !arcMatchesConfirmed);
 
   const columnCalc = useMemo(() => {
     try {
@@ -102,20 +126,24 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   const columnResult = columnCalc.result;
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
-    // Chặn lưu phôi khi hồ sơ cung tròn còn mơ hồ (chưa xác nhận số đo).
-    if (activeSubTab === 'arc' && arcAmbiguous) return;
+    // Chặn lưu phôi khi đầu ra đang bị khóa hoặc kết quả tính chưa hợp lệ (G02-R2-01)
+    if (activeSubTab === 'arc') {
+      if (arcOutputsLocked || !arcResult || !arcCalc.success) return;
+      if (arcRestoreAmbiguous && !arcMatchesConfirmed) return;
+    }
     if (onAddCutPieces) {
+      // Đảm bảo measurements và pieces xuất phát từ CÙNG MỘT SNAPSHOT arcResult duy nhất
       const measurements =
-        activeSubTab === 'arc'
+        activeSubTab === 'arc' && arcResult
           ? {
               moduleType: 'curved_stone_arc',
               tab3Mode: 'curved_stone',
               subTab: 'arc',
-              chordC,
-              camberH,
-              stoneWidthW,
-              stoneThickMm,
-              cutMargin,
+              chordC: arcResult.chordLengthCm,
+              camberH: arcResult.camberCm,
+              stoneWidthW: arcResult.stoneWidthCm,
+              stoneThickMm: arcResult.stoneThickMm,
+              cutMargin: arcResult.cutMarginCm,
             }
           : {
               moduleType: 'curved_stone_column',
@@ -141,8 +169,9 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   };
 
   const handleCopyCoordinateTable = () => {
-    // Chặn sao chép khi hồ sơ còn mơ hồ (chưa xác nhận số đo) — chặn trong handler, không chỉ CSS.
-    if (arcAmbiguous || !arcResult) return;
+    // Chặn sao chép khi snapshot chưa hiệu lực (mơ hồ/chưa xác nhận/không khớp) — chặn trong handler, không chỉ CSS.
+    if (arcOutputsLocked || !arcResult || !arcCalc.success) return;
+    if (arcRestoreAmbiguous && !arcMatchesConfirmed) return;
     const text = arcResult.templatePoints
       .map((p) => `Vạch ${p.xCm}cm -> Vồng lên ${p.yCm}cm ${p.note ? `(${p.note})` : ''}`)
       .join('\n');
@@ -200,7 +229,11 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                 Đo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình
               </span>
               <span className="text-[11px] text-emerald-400 font-mono font-bold">
-                {arcResult ? `Bán Kính R = ${arcResult.radiusCm} cm (${Math.round((arcResult.radiusCm / 100) * 100) / 100} m)` : 'Đang chờ số đo hợp lệ'}
+                {arcResult && !arcOutputsLocked
+                  ? `Bán Kính R = ${arcResult.radiusCm} cm (${Math.round((arcResult.radiusCm / 100) * 100) / 100} m)`
+                  : arcRestoreAmbiguous && chordC != null && camberH != null && !arcMatchesConfirmed
+                  ? 'Đang chờ xác nhận số đo'
+                  : 'Đang chờ số đo hợp lệ'}
               </span>
             </div>
 
@@ -210,7 +243,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                 <input
                   type="number"
                   value={chordC ?? ''}
-                  onChange={(e) => setChordC(e.target.value === '' ? null : Number(e.target.value))}
+                  onChange={(e) => handleChordChange(e.target.value === '' ? null : Number(e.target.value))}
                   placeholder="Chưa đo"
                   className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
                 />
@@ -221,7 +254,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   type="number"
                   step="0.5"
                   value={camberH ?? ''}
-                  onChange={(e) => setCamberH(e.target.value === '' ? null : Number(e.target.value))}
+                  onChange={(e) => handleCamberChange(e.target.value === '' ? null : Number(e.target.value))}
                   placeholder="Chưa đo"
                   className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
                 />
@@ -263,7 +296,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
               </div>
             )}
 
-            {arcAmbiguous && (
+            {arcRestoreAmbiguous && !arcMatchesConfirmed && (
               <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 flex flex-col gap-2 text-xs text-rose-200">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -293,7 +326,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                 )}
               </div>
             )}
-            {arcResult && !arcAmbiguous && (
+            {arcResult && !arcOutputsLocked && (
               <>
                 {/* Bảng tóm tắt kết quả hình học */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
@@ -337,7 +370,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
             )}
           </div>
 
-          {arcResult && !arcAmbiguous && (
+          {arcResult && !arcOutputsLocked && (
             <>
               {/* SVG Sơ Đồ Cung Tròn, Dây Cung & Phôi Bao */}
               <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
@@ -425,7 +458,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   <button
                     type="button"
                     onClick={handleCopyCoordinateTable}
-                    disabled={arcAmbiguous || !arcResult}
+                    disabled={arcOutputsLocked || !arcResult}
                     className="bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-200 border border-slate-700 px-2.5 py-1 rounded text-xs flex items-center gap-1.5 transition font-medium"
                   >
                     <Copy className="w-3.5 h-3.5 text-amber-400" />
@@ -470,7 +503,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   </span>
                   <button
                     type="button"
-                    disabled={arcAmbiguous || !arcResult}
+                    disabled={arcOutputsLocked || !arcResult}
                     onClick={() =>
                       handleApplyPieces(
                         arcResult.cutPieces,
@@ -478,7 +511,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                       )
                     }
                     className={`bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow ${
-                      arcAmbiguous || !arcResult
+                      arcOutputsLocked || !arcResult
                         ? 'opacity-50 cursor-not-allowed'
                         : 'hover:bg-amber-400'
                     }`}

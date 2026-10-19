@@ -37,6 +37,7 @@ export interface ArcMeasureResult {
   camberCm: number;
   stoneWidthCm: number;
   stoneThickMm: number;
+  cutMarginCm: number;
 
   /** Bán kính cong chuẩn R (cm) */
   radiusCm: number;
@@ -237,6 +238,7 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
     camberCm: h,
     stoneWidthCm: W,
     stoneThickMm: thickMm,
+    cutMarginCm: margin,
     radiusCm: R,
     outerRadiusCm,
     innerRadiusCm,

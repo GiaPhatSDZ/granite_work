@@ -1,0 +1,36 @@
+{
+  "project": {
+    "name": "CONTROL 41b0714 RESTORE QA",
+    "address": "QA local - no real construction",
+    "measuringDate": "2026-10-19",
+    "notes": "Independent review: native F03 vs technician's exact tc-only fixture. Not for cutting.",
+    "defaultParams": {
+      "stoneMaterial": "granite_18mm", "stoneThicknessMm": 18,
+      "mortarOffsetCm": 3, "nosingCm": 2, "overlapTamCapCm": 0.5,
+      "overlapCauThangCm": 2, "bladeKerfMm": 2
+    }
+  },
+  "items": [
+    {
+      "name": "CONTROL native F03 chord 210 camber 30",
+      "category": "cot_mat_tien",
+      "inputMeasurements": { "subTab": "arc", "chordC": 210, "camberH": 30 },
+      "generatedCutList": []
+    },
+    {
+      "name": "CONTROL exact tc-only fixture 210-30 NOT FOR CUTTING",
+      "category": "cot_mat_tien",
+      "inputMeasurements": { "tcSubMode": "circular", "tcRoundRun": 210, "tcArchBellyH": 30 },
+      "generatedCutList": []
+    },
+    {
+      "name": "CONTROL genuine tam cap tron radius 105 run 28",
+      "category": "tam_cap_tron",
+      "inputMeasurements": {
+        "tcSubMode": "circular", "tcRoundMethod": "compa_center",
+        "tcRadiusRaw": 105, "tcRoundRun": 28, "tcRoundSegments": 12, "tcArchBellyH": 30
+      },
+      "generatedCutList": []
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+﻿
+> thoda-cad-pro@0.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/thoda-cad-pro[39m
+
+ [32mΓ£ô[39m docs/reviews/f01-f03-control-41b0714.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 143[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-integration-control.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 202[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/f01-f03-control-recheck.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[32m 172[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-control-round2.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 107[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-integration-recheck.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/f01-f03-control-boundary.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-legacy-cutlist-compatibility.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32mΓ£ô[39m src/features/contextLibrary/__tests__/domain.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/g02-control-290d29c.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-confirmation-invalidation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/g02-r2-lifecycle.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 2338[2mms[22m[39m
+   [32mΓ£ô[39m Control G02-R2-01: Lifecycle regression for ambiguous F03 restore & re-edit [2m(2)[22m
+     [33m[2mΓ£ô[22m[39m enforces single snapshot lifecycle: restore ambiguous -> 210/30 confirm -> edit 220/40 locked -> confirm 220/40 -> save -> reopen[33m 2263[2mms[22m[39m
+ [32mΓ£ô[39m harness/verify_invariants.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/hv02SpecAudit.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-control.regression.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32mΓ£ô[39m src/db/__tests__/stoneDb.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32mΓ£ô[39m src/features/contextLibrary/__tests__/e2eIntegration.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/hv02-storage-control.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32mΓ£ô[39m src/features/craftsmanWizard/__tests__/wizardCore.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/hv02PrintTiling.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32mΓ£ô[39m src/features/contextLibrary/__tests__/storage.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/astraAudit.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/columnAndFacade.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/goldenProportions.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/f01-f03-control-round3.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/curvedStoneGeometry.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32mΓ£ô[39m src/features/contextLibrary/__tests__/hv02Signature.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/f01-f03-workflow-recheck.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32mΓ£ô[39m src/features/cotMatTien/__tests__/session.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m src/engine/math/__tests__/stepDivision.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32mΓ£ô[39m docs/reviews/staircase-step-division-s01.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m30 passed[39m[22m[90m (30)[39m
+[2m      Tests [22m [1m[32m210 passed[39m[22m[90m (210)[39m
+[2m   Start at [22m 06:48:26
+[2m   Duration [22m 14.42s[2m (import 49%, environment 24%, tests 20%, transform 4%, worker 3%)[22m
+
+[2m    Isolate [22m [33m30 workers spawned[39m[2m ┬╖ ~908ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~8.18s faster with [22m[33misolate: false[39m[2m ΓÇö reuses workers across files instead of one per file[22m
+

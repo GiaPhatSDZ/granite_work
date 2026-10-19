@@ -1,0 +1,44 @@
+Independent run: npx vitest run docs/reviews/f01-f03-control-41b0714.test.tsx --reporter=verbose
+ ✓ docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: canonical digest and obsolete confirmations > matches an independently computed UTF-8 SHA-256 and accepts it 11ms
+ ✓ docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: canonical digest and obsolete confirmations > rejects obsolete raw/hash confirmation HV02-CONFIRMED-R30-r12-ROT0-GAP0-THK18-MAT:Trắng Ý::Đen Tây Ninh 1ms
+ ✓ docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: canonical digest and obsolete confirmations > rejects obsolete raw/hash confirmation HV02-CONFIRMED-R30-r12-SHA256:32927f4b8b623207024a5e1ac15a016526539d09cdd7f44d4a23bd64c1a96be8 1ms
+ ✓ docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: actual restored workbench values > renders a supported F03 snapshot as 210/30 with its real inputs 50ms
+ × docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: actual restored workbench values > does not silently offer default 200/20 cuts for the claimed tc-only 210/30 fixture 57ms
+   → expected { displayed: [ '200', '20' ], …(2) } to match object { preservedOrBlocked: true }
+(2 matching properties omitted from actual)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/f01-f03-control-41b0714.test.tsx > Control 41b0714: actual restored workbench values > does not silently offer default 200/20 cuts for the claimed tc-only 210/30 fixture
+AssertionError: expected { displayed: [ '200', '20' ], …(2) } to match object { preservedOrBlocked: true }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "preservedOrBlocked": true,
++   "preservedOrBlocked": false,
+  }
+
+ ❯ docs/reviews/f01-f03-control-41b0714.test.tsx:75:8
+     73|     expect({ displayed: result.values.slice(0, 2), canExport: result.c…
+     74|       preservedOrBlocked: displaysClaimedDimensions || !result.canExpo…
+     75|       .toMatchObject({ preservedOrBlocked: true });
+       |        ^
+     76|   });
+     77| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  17:56:08
+   Duration  4.51s (import 63%, transform 27%, worker 6%, tests 5%)
+
+npm notice
+npm notice New minor version of npm available! 11.9.0 -> 11.21.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.1
+npm notice To update run: npm install -g npm@11.21.1
+npm notice

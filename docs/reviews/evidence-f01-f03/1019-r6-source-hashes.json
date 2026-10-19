@@ -1,0 +1,18 @@
+[
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\App.tsx",
+    "Hash": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\CurvedStoneWorkbench.tsx",
+    "Hash": "F02BC72B4424577978805519E9ABE3E36FE96DF8F129F43408213234A541E735"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\SlabOptimizerCanvas.tsx",
+    "Hash": "832C84A86A17AE93E62D8817069F62FC01FFF7F8BC87BF3C237B5AAE2F089A1F"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\features\\contextLibrary\\contextStorage.ts",
+    "Hash": "E0FCB407026CD6B7BC108CFC2558D292D53AA616AC77BDE921F69D142D71A3FD"
+  }
+]

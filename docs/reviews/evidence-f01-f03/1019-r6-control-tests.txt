@@ -1,0 +1,50 @@
+Command: CONTROL_REVIEW_RENDER=1 npx vitest run docs/reviews/g02-control-290d29c.test.tsx --reporter=verbose
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+ × docs/reviews/g02-control-290d29c.test.tsx > Control G02: do not present invented measurements on an ambiguous restore > does not fill C/h with the new-item defaults 200/20 116ms
+   → expected [ '200', '20' ] to not deeply equal [ '200', '20' ]
+ × docs/reviews/g02-control-290d29c.test.tsx > Control G02: do not present invented measurements on an ambiguous restore > blocks the manual coordinate-copy route as well as the database cut button 72ms
+   → expected true to be false // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/g02-control-290d29c.test.tsx > Control G02: do not present invented measurements on an ambiguous restore > does not fill C/h with the new-item defaults 200/20
+AssertionError: expected [ '200', '20' ] to not deeply equal [ '200', '20' ]
+
+Compared values have no visual difference.
+
+ ❯ docs/reviews/g02-control-290d29c.test.tsx:25:27
+     23|     const inputs = [...markup.matchAll(/<input\b[^>]*>/g)];
+     24|     const displayed = inputs.slice(0, 2).map(([tag]) => /\bvalue="([^"…
+     25|     expect(displayed).not.toEqual(['200', '20']);
+       |                           ^
+     26|   });
+     27|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  docs/reviews/g02-control-290d29c.test.tsx > Control G02: do not present invented measurements on an ambiguous restore > blocks the manual coordinate-copy route as well as the database cut button
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/g02-control-290d29c.test.tsx:36:25
+     34|       .find(([, , content]) => content.includes('Sao Chép Bảng'));
+     35|     const copyEnabled = Boolean(copyButton && !/\bdisabled(?:\s|=|$)/.…
+     36|     expect(copyEnabled).toBe(false);
+       |                         ^
+     37|   });
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  18:26:56
+   Duration  1.27s (import 50%, tests 27%, transform 20%, worker 2%)

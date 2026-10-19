@@ -1,0 +1,28 @@
+
+> thoda-cad-pro@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 1971 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                  0.13 kB
+dist/manifest.webmanifest           0.38 kB
+dist/index.html                     0.58 kB │ gzip:   0.34 kB
+dist/assets/index-DFmx7epi.css     57.91 kB │ gzip:   9.97 kB
+dist/assets/index-DjifgQeV.js   1,444.81 kB │ gzip: 385.26 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.45s
+
+PWA v2.0.0
+mode      generateSW
+precache  8 entries (1482.43 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-9c191d2f.js

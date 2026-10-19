@@ -1,0 +1,16 @@
+{
+  "inputs": [
+    "200",
+    "20",
+    "30",
+    "18",
+    "2"
+  ],
+  "saveButtons": [
+    {
+      "disabled": false,
+      "label": "Thêm vào Danh Sách Cắt Phôi"
+    }
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL 41b0714 RESTORE QA (Khôi phục)\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\nĐang sửa hồ sơ hạng mục:\n#2\n(CONTROL exact tc-only fixture 210-30 NOT FOR CUTTING)\n+ Tạo mới (Bỏ liên kết sửa)\n1. Đo 2 Số Ra Cung Tròn & Dưỡng 1:1\n2. Chia Múi Ốp Cột Tròn & Góc Vát Cưa\nĐo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình\nBán Kính R = 260 cm (2.6 m)\nDây cung C (cm)\nĐộ vồng bụng h (cm)\nBản rộng mặt W (cm)\nDày đá (mm)\nBù mép xẻ (cm)\nBán Kính Ngoài / Trong\n260 / 230 cm\nDài Cung L (Cắt cổ bậc)\n205.3 cm\nGóc Ở Tâm θ\n45.24°\nKhổ Phôi Bao Chữ Nhật\n52 × 204 cm\nChỉ dẫn lấy dưỡng: Bán kính R = 260cm (quá lớn, 2.6m): Không đủ sân quay compa. Bắt buộc áp dụng Bảng tọa độ đo vồng 1:1 bên dưới để chấm điểm.\nSƠ ĐỒ DÂY CUNG, ĐỘ VỒNG & KHỔ PHÔI BAO CẮT LỌNG\nPhôi bao: 52 × 204 cm\nDÂY CUNG C = 200 cm\nh = 20cm (45.24°)\nBảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)\nDùng khi R lớn không thể quay compa. Thợ đo thước dây, chấm điểm theo bảng tọa độ rồi nối dưỡng.\nSao Chép Bảng\nVạch trên Dây Cung x (cm)\tĐo Vồng Lên y (cm)\tGhi Chú Vị Trí\n0 cm\t0 cm\tĐầu mút mốc dây cung (Gốc 0)\n10 cm\t3.9 cm\t—\n20 cm\t7.4 cm\t—\n30 cm\t10.4 cm\t—\n40 cm\t13 cm\t—\n50 cm\t15.1 cm\t—\n60 cm\t16.9 cm\t—\n70 cm\t18.3 cm\t—\n80 cm\t19.2 cm\t—\n90 cm\t19.8 cm\t—\n100 cm\t20 cm\tĐỉnh bụng vồng (trung điểm dây cung)\n110 cm\t19.8 cm\t—\n120 cm\t19.2 cm\t—\n130 cm\t18.3 cm\t—\n140 cm\t16.9 cm\t—\n150 cm\t15.1 cm\t—\n160 cm\t13 cm\t—\n170 cm\t10.4 cm\t—\n180 cm\t7.4 cm\t—\n190 cm\t3.9 cm\t—\n200 cm\t0 cm\tĐầu mút cuối dây cung\nPhôi Cắt Xẻ Chi Tiết (1 hạng mục)\nThêm vào Danh Sách Cắt Phôi\nPhôi bao đá cong (Dây 200cm, Vồng 20cm)\n52 × 204 cm\nKhổ phôi bao chữ nhật: 52cm × 204cm.\nĐã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.\nBán kính ngoài R = 260cm, Bán kính trong R = 230cm."
+}

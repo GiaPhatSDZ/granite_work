@@ -1,0 +1,22 @@
+[
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\App.tsx",
+    "Hash": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\features\\contextLibrary\\contextStorage.ts",
+    "Hash": "E0FCB407026CD6B7BC108CFC2558D292D53AA616AC77BDE921F69D142D71A3FD"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\features\\cotMatTien\\session.ts",
+    "Hash": "409DD138F683FDFD00A72990CD256A4C5AE96D441322891428890C6E9F58838A"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\CurvedStoneWorkbench.tsx",
+    "Hash": "812D09F4BFB6D4057424D72703EC93541D3567D624A395E84F5B5C167BDE1864"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\ColumnAndFacadeWorkbench.tsx",
+    "Hash": "08645353EF6BB7753E29519676D9116AEBAA7495C1F86EB7FD58963E2BEE5E5E"
+  }
+]
