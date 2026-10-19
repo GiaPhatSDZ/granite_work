@@ -71,6 +71,7 @@ import { StepByStepCanvas2D } from './components/cad/StepByStepCanvas2D';
 import { SlabOptimizerCanvas } from './components/cad/SlabOptimizerCanvas';
 import { SlabCalibratorModal } from './components/cad/SlabCalibratorModal';
 import { HV02InteractiveGuide } from './components/guide/HV02InteractiveGuide';
+import { TwoStepSectionDiagram } from './components/cad/TwoStepSectionDiagram';
 import {
   getAuthoritativeCutPiecesForWorkItem,
   loadAuthoritativeProjectWorkItems,
@@ -1229,6 +1230,17 @@ export function App() {
               canvasRefOut={activeCanvasRef}
             />
 
+            {/* Bài toán ấn định mặt bậc hoàn thiện (S01) */}
+            <TwoStepSectionDiagram
+              title="Tam Cấp: Ấn định mặt bậc hoàn thiện → Tính khoảng chia mặt bóng cổ n đến n+1"
+              initialFixedTreadCm={32}
+              initialNosingCm={tcNosing}
+              initialOverlapCm={tcOverlap}
+              onApplyRiserToRiser={(r) => {
+                setTcRawRun(Math.round(r * tcStepCount * 10) / 10);
+              }}
+            />
+
             {/* Bảng Thông Số Nhập Liệu */}
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -1643,6 +1655,18 @@ export function App() {
                   canvasRefOut={activeCanvasRef}
                 />
 
+                {/* Bài toán ấn định mặt bậc hoàn thiện (S01) */}
+                <TwoStepSectionDiagram
+                  title="Cầu Thang: Ấn định mặt bậc hoàn thiện → Tính khoảng chia mặt bóng cổ n đến n+1"
+                  initialFixedTreadCm={32}
+                  initialNosingCm={tfNosing}
+                  initialOverlapCm={tfOverlap}
+                  onApplyRiserToRiser={(r) => {
+                    setV1RawLen(Math.round((r * v1Steps + v1Gap) * 10) / 10);
+                    setV2RawLen(Math.round((r * v2Steps + v2Gap) * 10) / 10);
+                  }}
+                />
+
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
@@ -1712,7 +1736,7 @@ export function App() {
                         2. Vế 1: Kéo Thước Từ Cạnh Bê Tông Chiếu Nghỉ Xuống Nền ({v1Steps} bậc)
                       </span>
                       <span className="font-mono text-amber-300 font-bold">
-                        Thông thủy d₁ = {twoFlightResult.v1StepRunCm} cm → Cắt đá W₁ = {twoFlightResult.v1CutWidthCm} cm
+                        Khoảng chia cổ d₁ = {twoFlightResult.v1StepRunCm} cm → Khổ phôi đá cắt W₁ = {twoFlightResult.v1CutWidthCm} cm
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1772,7 +1796,7 @@ export function App() {
                         3. Vế 2: Kéo Thước Từ Cạnh Bê Tông Sàn Lầu 1 (SP) Xuống Chiếu Nghỉ ({v2Steps} bậc)
                       </span>
                       <span className="font-mono text-amber-300 font-bold">
-                        Thông thủy d₂ = {twoFlightResult.v2StepRunCm} cm → Cắt đá W₂ = {twoFlightResult.v2CutWidthCm} cm
+                        Khoảng chia cổ d₂ = {twoFlightResult.v2StepRunCm} cm → Khổ phôi đá cắt W₂ = {twoFlightResult.v2CutWidthCm} cm
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -2416,7 +2440,7 @@ export function App() {
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-slate-400">
-                          <span>Phần rộng nhất thông thủy (Dây cung W₁):</span>
+                          <span>Phần rộng nhất lọt lòng (Dây cung W₁):</span>
                           <span className="text-sky-300 font-bold">{spiralMasterResult.chordW1NetCm} cm</span>
                         </div>
                         <div className="flex items-center justify-between text-slate-400">
@@ -2654,13 +2678,13 @@ export function App() {
               fieldMeasuringSteps={[
                 'Đo tổng chiều cao Y từ mặt sàn hoàn thiện tầng trệt lên sàn hoàn thiện lầu 1. Chia cho tổng số bậc C để ra chiều cao hoàn thiện mỗi bậc h = Y / C.',
                 'Bẫy hụt 4cm dầm bê tông & Khoảng hở cổ bậc c: Tuyệt đối KHÔNG kẹp đầu thước số 0 vào sát mép dầm bê tông dầm chiếu nghỉ hay sàn lầu 1. Bắt buộc phải cộng đẩy ra khoảng hở c (2.5 - 4.0cm) làm Mốc 0 hoàn thiện để đắp hồ dầu + tấm đá cổ bậc.',
-                'Đo thông thủy chiều dài vế L: Từ dầm sàn lầu 1 (vị trí SP) hoặc dầm chiếu nghỉ đo tới mép bậc đầu tiên, trừ khoảng hở c rồi chia đều cho n bậc: d = (L - c) / n. Toàn bộ sai số gạch thẻ xây lệch ở giữa đều bị ép phẳng.',
+                'Đo chiều dài lọt lòng vế L: Từ dầm sàn lầu 1 (vị trí SP) hoặc dầm chiếu nghỉ đo tới mép bậc đầu tiên, trừ khoảng hở c rồi chia đều cho n bậc: d = (L - c) / n. Toàn bộ sai số gạch thẻ xây lệch ở giữa đều bị ép phẳng.',
                 'Đo vuông góc chiếu nghỉ bằng tam giác 60-80-100cm: Nếu đường chéo đo được khác 100cm (bị xéo/loe), phần mềm tự động tính độ bù vách mép ngoài để xẻ phôi không bị hở tường.',
                 'Thang xoắn ốc / quạt lượn: Đo trực tiếp đầu nhỏ AC, đầu to BD, chiều dài bậc AB. Dùng chế độ xẻ phôi đôi ghép trở đầu đuôi.',
               ]}
               workshopFabricationSteps={[
                 'Cắt đá cổ bậc: Chiều cao tấm đá cổ H_cổ = h - Z (chiều cao hoàn thiện h trừ độ dày đá mặt Z = 1.8cm hoặc 2.0cm). Bậc 1 dưới cùng chôn âm nền bao nhiêu thì cộng thêm bấy nhiêu.',
-                'Xẻ phôi đá mặt bậc: Khổ rộng xẻ W = d + F + G (Mặt bậc thông thủy d + Lơi mũi F 2.0-2.5cm + Ngậm gối cổ sau G 0.5cm).',
+                'Xẻ phôi đá mặt bậc: Khổ phôi đá cắt W = d + F + G (Khoảng chia cổ d + Mũi lợi nhô ra F 2.0-2.5cm + Phần gối dưới cổ G 1.0cm).',
                 'Vạch mực thước từ dầm bê tông: Vạch các mốc [c, c+d, c+2d, ...]. Đặt đá gióng theo vạch mực thước giúp các mặt bậc đồng đều, hạn chế tối đa sai lệch của cốt gạch thô.',
                 'Xẻ phôi đôi thang xoắn (Ghép trở đầu đuôi): Xẻ khổ phôi đôi W = AC + BD + mạch cưa (0.5cm), cắt 1 đường chéo ra ngay 2 bậc thang, tiết kiệm từ 30% - 45% diện tích đá.',
               ]}

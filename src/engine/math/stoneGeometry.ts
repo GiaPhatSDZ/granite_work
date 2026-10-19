@@ -17,12 +17,14 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const round4 = (n: number): number => Math.round(n * 10000) / 10000;
 
+export * from './stepDivision';
+
 // ============================================================================
 // 1. NHÂN HÌNH HỌC PHẲNG 2D GỐC (ĐẨY SONG SONG, BẮT GIAO ĐIỂM, KHÓA ĐƯỜNG CHÉO)
 // ============================================================================
 
 /**
- * Đẩy tịnh tiến một đường thẳng (p1 -> p2) ra một khoảng `distanceCm` vuông góc 90 độ.
+ * Đẩy song song một đường thẳng (p1 -> p2) ra một khoảng `distanceCm` vuông góc 90 độ.
  * Dùng để tạo đường cắt Lơi mũi (+2cm) và đường cắt Gối cổ (+2cm) trên mọi cạnh xéo.
  */
 export function offsetParallelLine(
@@ -360,7 +362,7 @@ export interface CircularTamCapFromRiser3Params {
   chordOuterL2Cm: number;  // Chiều dài đo thẳng giữa 2 vạch chia ron tương ứng trên Cổ bậc 2 sau khi phóng ra 28cm (VD: 118 cm)
   chordOuterL1Cm: number;  // Chiều dài đo thẳng giữa 2 vạch chia ron tương ứng trên Cổ bậc 1 sau khi phóng ra 56cm (VD: 136 cm)
   archBellyHCm: number;    // Độ phình bụng cung (Hình trái chuối - đo từ sợi dây căng thẳng nối 2 vạch ron ra bụng cong, VD: 6.0 cm)
-  stepRunCm?: number;      // Chiều rộng mặt bậc thông thủy (mặc định 28 cm)
+  stepRunCm?: number;      // Khoảng chia mặt bậc từ cổ đến cổ (mặc định 28 cm)
   nosingCm?: number;       // Lơi mũi ngoài (mặc định 2.0 cm)
   overlapCm?: number;      // Gối cổ dưới (mặc định 0.5 cm)
 }
@@ -368,7 +370,7 @@ export interface CircularTamCapFromRiser3Params {
 export interface CircularTamCapFromRiser3Result {
   miterPullbackStep2Cm: number; // Độ thụt thước cắt xéo mỗi đầu Bậc 2 = (L2 - L3) / 2 (VD: 9.0 cm)
   miterPullbackStep1Cm: number; // Độ thụt thước cắt xéo mỗi đầu Bậc 1 = (L1 - L2) / 2 (VD: 9.0 cm)
-  cutWidthCm: number;           // Chiều rộng thông thủy: 28 + 2 + 0.5 = 30.5 cm
+  cutWidthCm: number;           // Khổ phôi đá cắt thực tế: 28 + 2 + 0.5 = 30.5 cm
   blankWidthCm: number;         // Khổ phôi chữ nhật xẻ thô = cutWidth + archBellyHCm (VD: 36.5 cm)
   blankLengthStep2Cm: number;   // chordOuterL2Cm + 2 cm
   blankLengthStep1Cm: number;   // chordOuterL1Cm + 2 cm
@@ -422,7 +424,7 @@ export function calcCircularTamCapFromRiser3(
   const miterPullbackStep2Cm = round1((chordOuterL2Cm - chordInnerL3Cm) / 2);
   const miterPullbackStep1Cm = round1((chordOuterL1Cm - chordOuterL2Cm) / 2);
 
-  // 2. Chiều rộng mặt đá thông thủy và Khổ xẻ phôi chữ nhật tối thiểu (tránh hụt bụng trái chuối)
+  // 2. Chiều rộng mặt đá lọt lòng và Khổ xẻ phôi chữ nhật tối thiểu (tránh hụt bụng trái chuối)
   const cutWidthCm = round1(stepRunCm + nosingCm + overlapCm);
   const blankWidthCm = round1(cutWidthCm + archBellyHCm);
 
@@ -749,7 +751,7 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
         blankWidthCm: round1(cutWall1And3 + 2),
         blankLengthCm: round1(maxDim / Math.cos(30 * DEG_TO_RAD) + 6),
         markingInstructions: [
-          `Khoảng chia thông thủy trên tường = ${wallA3Cm} cm → Cạnh tường thực cắt (đã cộng lơi + gối xéo) = ${cutWall1And3} cm.`,
+          `Khoảng chia cổ trên tường = ${wallA3Cm} cm → Cạnh tường thực cắt (đã cộng lợi + gối xéo) = ${cutWall1And3} cm.`,
           `Để tách Nhân Đen và Viền Kem: Từ cạnh áp tường của tấm dưỡng, đo thụt lùi vào đúng ${V} cm rồi kẻ đường song song với tường!`,
         ],
         edgeFinishing: 'Mở rộng Đầu Chùa 4.5 - 5.0 cm tại tâm trụ O để đỡ chân cổ bậc trên.',
@@ -762,7 +764,7 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
         blankWidthCm: Math.round(minDim * 0.78),
         blankLengthCm: Math.round(maxDim * 1.26),
         markingInstructions: [
-          `Hai cạnh ôm góc vuông tường thực cắt = ${cutWall2} × ${cutWall2} cm (Thông thủy ${wallB3Cm}cm + trượt xéo ${slip30Cm}cm).`,
+          `Hai cạnh ôm góc vuông tường thực cắt = ${cutWall2} × ${cutWall2} cm (Lọt lòng ${wallB3Cm}cm + trượt xéo ${slip30Cm}cm).`,
           `Từ cả 2 cạnh góc vuông tường, đo thụt lùi vào ${V} cm kẻ 2 đường song song cắt nhau để tách Mảnh Nhân Đen ở giữa và Khung Viền Kem chữ L ở góc tường.`,
         ],
         edgeFinishing: 'Mép thẳng dài nhất của phôi chữ nhật làm Cạnh Mũi Bậc Xéo.',

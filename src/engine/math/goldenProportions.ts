@@ -159,8 +159,8 @@ export function calcLandingProportionOptions(params: {
  * 2. Phân tích Cổ bậc (h) và Mặt bậc (d) theo từng vế với số lượng Cổ & Mặt do thợ xác nhận
  */
 export function analyzeFlightStepGeometry(params: {
-  flightElevationHCm: number; // Chiều cao H giữa 2 mốc cao độ của vế
-  flightNetRunLCm: number;    // Chiều dài thông thủy L của vế (đã trừ khoảng hở cổ bậc c)
+  flightElevationHCm: number; // Chiều cao H giữa 2 mốc cốt cao độ của vế
+  flightNetRunLCm: number;    // Chiều dài lọt lòng L của vế (đã trừ khoảng hở cổ bậc c)
   riserCount: number;         // Số lượng cổ bậc đứng trong phạm vi đo H
   treadCount: number;         // Số lượng mặt bậc trong phạm vi đo L (do thợ xác nhận hoặc chọn mẫu)
 }) {

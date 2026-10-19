@@ -50,7 +50,7 @@ export function stairFlightModel(_d: ContextDraft, r: EvaluatedContextResult, n:
   r.views = [planView, elevView];
   r.fabricationReady = false;
   r.preliminaryPieces = [];
-  r.scopeNote = 'Chỉ tính toán hình học thông thủy và nhịp bước; chưa có cấu tạo liên kết tấm/cổ để xuất phôi.';
+  r.scopeNote = 'Chỉ tính toán bước chân lọt lòng và nhịp bước; chưa có cấu tạo liên kết tấm/cổ để xuất phôi.';
 }
 
 export function stairLandingLModel(d: ContextDraft, r: EvaluatedContextResult, n: Record<string, number>) {
@@ -112,7 +112,7 @@ export function stairLandingLModel(d: ContextDraft, r: EvaluatedContextResult, n
   r.views = [planView];
   r.fabricationReady = false;
   r.preliminaryPieces = [];
-  r.scopeNote = 'Mô hình thông thủy 2 vế chữ L; chưa gồm chi tiết liên kết tấm và gối đỡ.';
+  r.scopeNote = 'Mô hình bước chân lọt lòng 2 vế chữ L; chưa gồm chi tiết liên kết tấm và gối đỡ.';
 }
 
 export function entranceStepsModel(_d: ContextDraft, r: EvaluatedContextResult, n: Record<string, number>) {

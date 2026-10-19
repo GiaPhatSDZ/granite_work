@@ -311,7 +311,7 @@ export interface TamCapStepsResult {
  */
 export interface CircularTamCapParams {
   rawRadiusR3Cm: number;  // Bán kính gạch thô Cổ 3 từ đinh Tâm O (VD: 100cm)
-  stepRunCm: number;      // Khoảng chia thông thủy (VD: 28cm)
+  stepRunCm: number;      // Khoảng chia từ cổ đến cổ (lọt lòng) (VD: 28cm)
   mortarOffsetCm: number; // Độ dày hồ + đá cổ bậc (VD: 3cm)
   nosingCm: number;       // Độ lơi mũi (VD: 2cm)
   overlapCm: number;      // Độ gối cổ (VD: 0.5cm)

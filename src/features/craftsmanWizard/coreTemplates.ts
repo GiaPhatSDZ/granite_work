@@ -131,7 +131,7 @@ export const CRAFTSMAN_CORE_TEMPLATES: CraftsmanCoreTemplate[] = [
         placement: 'left',
         posXPercent: 15,
         posYPercent: 50,
-        guideTip: 'Chiều rộng thông thủy của vế thang',
+        guideTip: 'Chiều rộng lọt lòng của vế thang',
       },
     ],
   },

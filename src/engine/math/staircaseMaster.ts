@@ -146,7 +146,7 @@ export function calcTwoFlightStairMaster(input: TwoFlightStairInput) {
       blankLengthCm: v1FlightWidthECm,
       markingInstructions: [
         `Đặt đầu thước chạm cạnh bê tông Chiếu nghỉ, lấy Mốc 0 tại c1 = ${v1RiserGapOffsetCm} cm (khoảng hở cổ bậc).`,
-        `Chia thông thủy mỗi bậc d1 = (${v1RawConcreteLengthCm} - ${v1RiserGapOffsetCm}) ÷ ${v1StepCount} = ${v1StepRunCm} cm.`,
+        `Khoảng chia cổ mỗi bậc d1 = (${v1RawConcreteLengthCm} - ${v1RiserGapOffsetCm}) ÷ ${v1StepCount} = ${v1StepRunCm} cm.`,
         `Mốc thước từ bê tông chiếu nghỉ kéo xuống: [${v1TapeMarksFromConcreteCm.join(' → ')} cm].`,
         `Khổ đá cắt = ${v1StepRunCm} (chia) + ${nosingFCm} (lơi) + ${overlapGCm} (gối) = ${v1CutWidthCm} cm.`,
       ],
@@ -161,7 +161,7 @@ export function calcTwoFlightStairMaster(input: TwoFlightStairInput) {
       blankLengthCm: v2FlightWidthECm,
       markingInstructions: [
         `Đặt đầu thước chạm cạnh bê tông Sàn Lầu 1 (SP), lấy Mốc 0 tại c2 = ${v2RiserGapOffsetCm} cm.`,
-        `Chia thông thủy mỗi bậc d2 = (${v2RawConcreteLengthCm} - ${v2RiserGapOffsetCm}) ÷ ${v2StepCount} = ${v2StepRunCm} cm.`,
+        `Khoảng chia cổ mỗi bậc d2 = (${v2RawConcreteLengthCm} - ${v2RiserGapOffsetCm}) ÷ ${v2StepCount} = ${v2StepRunCm} cm.`,
         `Mốc thước từ bê tông Sàn Lầu 1 kéo xuống: [${v2TapeMarksFromConcreteCm.join(' → ')} cm].`,
         `Khổ đá cắt = ${v2StepRunCm} (chia) + ${nosingFCm} (lơi) + ${overlapGCm} (gối) = ${v2CutWidthCm} cm.`,
       ],
@@ -252,7 +252,7 @@ export function calcSpiralStaircaseMaster(params: {
   const stepRiseCm = round2(totalHeightHCm / Math.max(1, stepCountC));
   const riserCutHeightCm = round2(stepRiseCm - stoneThicknessZCm);
 
-  // W1: Dây cung phần rộng nhất của bậc thang thông thủy
+  // W1: Dây cung phần rộng nhất của bậc thang lọt lòng
   const chordW1NetCm = round1(2 * rOuter * Math.sin(alphaRad / 2));
   // W2: Chiều rộng của giai đoạn phôi đá chữ nhật (Cộng lơi mũi + gối cổ + độ vồng cung ngoài)
   const camberOuterCm = round1(rOuter * (1 - Math.cos(alphaRad / 2)));
@@ -273,7 +273,7 @@ export function calcSpiralStaircaseMaster(params: {
       blankLengthCm: round1(stepLengthHCm + 3.0),
       markingInstructions: [
         `h (Chiều dài bậc thang từ trụ ra mép ngoài) = ${stepLengthHCm} cm.`,
-        `W1 (Phần rộng nhất thông thủy) = ${chordW1NetCm} cm | Đầu nhỏ sát trụ trong (đã +lơi/gối) = ${innerSmallWidthCm} cm.`,
+        `W1 (Phần rộng nhất lọt lòng) = ${chordW1NetCm} cm | Đầu nhỏ sát trụ trong (đã +lợi/gối) = ${innerSmallWidthCm} cm.`,
         `W2 (Chiều rộng giai đoạn phôi đá chữ nhật cần xẻ) = ${blankStageWidthW2Cm} cm (Đã cộng lơi ${nosingFCm}cm, gối ${overlapGCm}cm và độ vồng ${camberOuterCm}cm).`,
       ],
       edgeFinishing: 'Lượn tròn cạnh lưng ngoài theo bán kính R1 = D1/2; mài bóng mũi bậc.',

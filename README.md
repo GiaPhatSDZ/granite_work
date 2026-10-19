@@ -13,7 +13,7 @@ Phần mềm giải quyết triệt để các sai số xây dựng thực tế 
    - **Chia 2 Vế Thực Chiến (Mốc 0 Trừ c)**: Kẹp đầu thước vào cạnh bê tông dầm sàn SP / chiếu nghỉ, trừ khoảng hở cổ bậc $c$ ($2.5 - 4.0\text{cm}$) để lập Mốc 0 hoàn thiện. Chia đều $n$ mặt bậc ($d = (L - c)/n$), xuất danh sách mốc vạch mực trực tiếp trên thước.
    - **Cân Cốt Khóa Chiếu Nghỉ**: Khóa cao độ thực tế, cảnh báo bẫy hụt cốt 4cm, vị trí bậc chiếu nghỉ linh hoạt, bảng cân vữa lót khô hạ từ tia laser $+1.00\text{m}$.
    - **Chiếu Nghỉ L × W (2D & 3D)**: Bản vẽ 2D lấy dấu, bóc phôi rời, mô hình 3D on-demand mặt đá phẳng liền mạch (flush không đội cổ bậc).
-   - **Thang Xoắn Ốc Kỹ Thuật Master**: Chuẩn đường kính $D_1, D_2$, góc quay $A^\circ$, số bậc $C$, chiều dài $h$, dây cung thông thủy $W_1$, khổ phôi chữ nhật xẻ thô tại xưởng $W_2 = W_1 + F + G + \text{camber}$, kiểm tra đường đi bộ tâm an toàn $\ge 20-25\text{cm}$.
+   - **Thang Xoắn Ốc Kỹ Thuật Master**: Chuẩn đường kính $D_1, D_2$, góc quay $A^\circ$, số bậc $C$, chiều dài $h$, dây cung lọt lòng $W_1$, khổ phôi chữ nhật xẻ thô tại xưởng $W_2 = W_1 + F + G + \text{camber}$, kiểm tra đường đi bộ tâm an toàn $\ge 20-25\text{cm}$.
    - **Bậc Lượn 6 Thông Số & Căng Dây Xương Cá**: Tính phôi đôi ghép trở đầu đuôi tiết kiệm đá, căng dây thẳng đo offset đường cong tự do.
 
 2. **Phân Hệ 0: Bậc Tam Cấp Sảnh**
