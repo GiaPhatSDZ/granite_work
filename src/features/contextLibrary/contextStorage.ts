@@ -278,12 +278,20 @@ export function generateHV02ConfirmationSignature(data: {
  * Thẩm định tính hợp lệ tuyệt đối của trạng thái xác nhận và dấu vân tay dữ liệu (I03, I03-R1)
  */
 export function verifyHV02Confirmation(data: HV02WorkItemData): boolean {
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
+  // Bắt buộc kiểm tra phiên bản schema và loại bài được hỗ trợ (I03-R1)
+  if (data.schemaVersion !== 1 || data.type !== 'hv02_star_8') {
+    return false;
+  }
   if (!data.isConfirmed || typeof data.confirmationSignature !== 'string' || !data.confirmationSignature) {
     return false;
   }
   // Bắt buộc mọi số đo danh nghĩa phải hữu hạn và hợp lệ
   if (!Number.isFinite(data.outerR) || data.outerR <= 0) return false;
   if (!Number.isFinite(data.innerR) || data.innerR <= 0) return false;
+  if (data.innerR >= data.outerR) return false;
   if (!Number.isFinite(data.stoneThicknessMm) || data.stoneThicknessMm <= 0) return false;
   if (!Number.isFinite(data.jointGapMm) || data.jointGapMm !== 0) return false;
 
@@ -337,12 +345,17 @@ export async function saveHV02ToWorkItem(
   const pieces = canFabricate ? geom.pieces : [];
   const normalizedData: HV02WorkItemData = {
     ...data,
+    schemaVersion: 1,
+    type: 'hv02_star_8',
     isConfirmed: canFabricate,
     confirmationSignature: canFabricate
       ? generateHV02ConfirmationSignature(data)
       : undefined,
     updatedAt: now,
   };
+  if (!canFabricate) {
+    delete (normalizedData as any).confirmationSignature;
+  }
 
   const record: WorkItemRecord = {
     ...(existingWorkItemId ? { id: existingWorkItemId } : {}),
@@ -384,6 +397,47 @@ export async function saveHV02ToWorkItem(
 }
 
 /**
+ * Đồng bộ việc hạ trạng thái xác nhận về nháp trên cùng bản ghi trong DB và loại bỏ phôi cũ (I03-R1)
+ */
+export async function downgradeHV02Item(
+  item: WorkItemRecord,
+  invalidData: HV02WorkItemData
+): Promise<HV02WorkItemData> {
+  const downgradedData: HV02WorkItemData = {
+    ...invalidData,
+    isConfirmed: false,
+    updatedAt: Date.now(),
+  };
+  delete (downgradedData as any).confirmationSignature;
+
+  const updatedRecord: WorkItemRecord = {
+    ...item,
+    generatedCutList: [],
+    inputMeasurements: {
+      ...item.inputMeasurements,
+      hv02Draft: downgradedData,
+    },
+    notes: (item.notes || '').replace('Trạng thái: Đã xác nhận', 'Trạng thái: Bản nháp (Đã hủy xác nhận)'),
+    updatedAt: Date.now(),
+  };
+
+  try {
+    if (typeof db.workItems?.put === 'function') {
+      await db.workItems.put(updatedRecord as any);
+    }
+  } catch (err) {
+    console.error('Lỗi khi hạ nháp hạng mục HV02 vào DB:', err);
+    throw err;
+  }
+
+  // Cập nhật đối tượng item trong bộ nhớ
+  item.generatedCutList = [];
+  item.inputMeasurements.hv02Draft = downgradedData;
+
+  return downgradedData;
+}
+
+/**
  * Tải hồ sơ Bài HV02 từ bảng db.workItems theo công trình (C11, I02, I03, I03-R1)
  */
 export async function loadHV02WorkItem(
@@ -393,11 +447,20 @@ export async function loadHV02WorkItem(
   if (workItemId != null) {
     const item = await db.workItems.get(workItemId);
     if (item && item.projectId === projectId && item.inputMeasurements?.hv02Draft) {
-      const data = item.inputMeasurements.hv02Draft as HV02WorkItemData;
+      let data = item.inputMeasurements.hv02Draft as HV02WorkItemData;
       // Tái xác minh tính hợp lệ của trạng thái xác nhận và dấu vân tay dữ liệu (I03, I03-R1)
       if (!verifyHV02Confirmation(data)) {
-        data.isConfirmed = false;
-        data.confirmationSignature = undefined;
+        const needsDowngrade = Boolean(
+          data.isConfirmed ||
+          data.confirmationSignature ||
+          (item.generatedCutList && item.generatedCutList.length > 0)
+        );
+        if (needsDowngrade) {
+          data = await downgradeHV02Item(item, data);
+        } else {
+          data.isConfirmed = false;
+          delete (data as any).confirmationSignature;
+        }
       }
       return { workItemId: item.id!, data };
     }
@@ -411,13 +474,85 @@ export async function loadHV02WorkItem(
   if (items.length > 0) {
     items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const latest = items[0];
-    const data = latest.inputMeasurements.hv02Draft as HV02WorkItemData;
+    let data = latest.inputMeasurements.hv02Draft as HV02WorkItemData;
     if (!verifyHV02Confirmation(data)) {
-      data.isConfirmed = false;
-      data.confirmationSignature = undefined;
+      const needsDowngrade = Boolean(
+        data.isConfirmed ||
+        data.confirmationSignature ||
+        (latest.generatedCutList && latest.generatedCutList.length > 0)
+      );
+      if (needsDowngrade) {
+        data = await downgradeHV02Item(latest, data);
+      } else {
+        data.isConfirmed = false;
+        delete (data as any).confirmationSignature;
+      }
     }
     return { workItemId: latest.id!, data };
   }
   return null;
 }
+
+/**
+ * Trích xuất danh sách phôi cắt chính thức đã qua thẩm định từ một bản ghi hạng mục công trình (I03-R1)
+ * Tuyệt đối không xuất phôi nháp hoặc phôi từ hồ sơ chưa đủ điều kiện nghiệm thu.
+ */
+export function getAuthoritativeCutPiecesForWorkItem(
+  item: WorkItemRecord
+): import('../../types/stone').StoneCutPiece[] {
+  if (item.category === 'boi_canh_mau') {
+    const draft = item.inputMeasurements?.contextDraft;
+    return draft && draft.confirmed ? item.generatedCutList || [] : [];
+  }
+  // 2. Phân hệ Bài HV02: Hoa văn sao 8 cánh ghép phẳng (Cẩm nang hình học thực hành)
+  if (Boolean(item.inputMeasurements?.hv02Draft) || item.inputMeasurements?.type === 'hv02_star_8') {
+    const draft = item.inputMeasurements?.hv02Draft as HV02WorkItemData | undefined;
+    if (draft && verifyHV02Confirmation(draft)) {
+      const geom = calcHV02Star8({
+        outerRadiusCm: draft.outerR,
+        innerRadiusCm: draft.innerR,
+        rotationDeg: draft.rotationDeg,
+        lightColorMaterial: draft.lightMaterial,
+        darkColorMaterial: draft.darkMaterial,
+        stoneThicknessMm: draft.stoneThicknessMm,
+        jointGapMm: draft.jointGapMm,
+        isConfirmed: true,
+      });
+      if (geom.isValid && geom.canExportConfirmedCutSheet) {
+        return geom.pieces;
+      }
+    }
+    return [];
+  }
+  return item.generatedCutList || [];
+}
+
+/**
+ * Tải danh sách hạng mục công trình từ DB, đồng thời thẩm định độc lập và làm sạch phôi cũ
+ * đối với các hồ sơ bị sai lệch dữ liệu mà không cần chờ người thợ mở từng bài (I03-R1).
+ */
+export async function loadAuthoritativeProjectWorkItems(projectId: number): Promise<WorkItemRecord[]> {
+  const items = await db.workItems.where('projectId').equals(projectId).toArray();
+  const sanitized: WorkItemRecord[] = [];
+  for (const item of items) {
+    if (Boolean(item.inputMeasurements?.hv02Draft) || item.inputMeasurements?.type === 'hv02_star_8') {
+      const draft = item.inputMeasurements?.hv02Draft as HV02WorkItemData | undefined;
+      if (draft) {
+        if (!verifyHV02Confirmation(draft)) {
+          if (draft.isConfirmed || draft.confirmationSignature || (item.generatedCutList && item.generatedCutList.length > 0)) {
+            await downgradeHV02Item(item, draft);
+            item.generatedCutList = [];
+            draft.isConfirmed = false;
+            delete (draft as any).confirmationSignature;
+          }
+        } else {
+          item.generatedCutList = getAuthoritativeCutPiecesForWorkItem(item);
+        }
+      }
+    }
+    sanitized.push(item);
+  }
+  return sanitized;
+}
+
 

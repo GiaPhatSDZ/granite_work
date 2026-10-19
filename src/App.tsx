@@ -71,6 +71,10 @@ import { StepByStepCanvas2D } from './components/cad/StepByStepCanvas2D';
 import { SlabOptimizerCanvas } from './components/cad/SlabOptimizerCanvas';
 import { SlabCalibratorModal } from './components/cad/SlabCalibratorModal';
 import { HV02InteractiveGuide } from './components/guide/HV02InteractiveGuide';
+import {
+  getAuthoritativeCutPiecesForWorkItem,
+  loadAuthoritativeProjectWorkItems,
+} from './features/contextLibrary/contextStorage';
 
 export function App() {
   // ================= 1. Quản lý Dự án & Hồ sơ (Dexie.js) =================
@@ -114,7 +118,7 @@ export function App() {
 
   useEffect(() => {
     if (selectedProjectId !== null) {
-      db.workItems.where('projectId').equals(selectedProjectId).toArray().then(setCurrentWorkItems);
+      loadAuthoritativeProjectWorkItems(selectedProjectId).then(setCurrentWorkItems);
     }
   }, [selectedProjectId]);
 
@@ -605,17 +609,9 @@ export function App() {
     if (slabSourceFilter === 'spiral') return spiralResult.cutPieces;
     const allProjPieces: StoneCutPiece[] = [];
     currentWorkItems.forEach((it) => {
-      if (it.category === 'boi_canh_mau') {
-        const draft = it.inputMeasurements?.contextDraft;
-        if (draft && draft.confirmed) {
-          allProjPieces.push(...it.generatedCutList);
-        }
-      } else {
-        allProjPieces.push(...it.generatedCutList);
-      }
+      allProjPieces.push(...getAuthoritativeCutPiecesForWorkItem(it));
     });
-    if (allProjPieces.length > 0) return allProjPieces;
-    return landingResult.cutPieces;
+    return allProjPieces;
   }, [slabSourceFilter, currentWorkItems, landingResult.cutPieces, activeTamCapCutPieces, spiralResult.cutPieces]);
 
   const nestingResult = useMemo(
@@ -686,7 +682,7 @@ export function App() {
       inputMeasurements,
       generatedCutList: cutList,
     });
-    const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
+    const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
     setCurrentWorkItems(items);
     alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
   };
@@ -855,7 +851,7 @@ export function App() {
     if (confirm('Bạn có chắc chắn muốn xóa hạng mục này khỏi hồ sơ công trình?')) {
       await deleteWorkItem(itemId);
       if (selectedProjectId) {
-        const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
+        const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
         setCurrentWorkItems(items);
       }
     }
@@ -900,14 +896,7 @@ export function App() {
   const groupedPieces = useMemo(() => {
     const list: StoneCutPiece[] = [];
     currentWorkItems.forEach((it) => {
-      if (it.category === 'boi_canh_mau') {
-        const draft = it.inputMeasurements?.contextDraft;
-        if (draft && draft.confirmed) {
-          list.push(...it.generatedCutList);
-        }
-      } else {
-        list.push(...it.generatedCutList);
-      }
+      list.push(...getAuthoritativeCutPiecesForWorkItem(it));
     });
 
     const groups: Record<string, StoneCutPiece[]> = {
@@ -1095,7 +1084,7 @@ export function App() {
             projectId={selectedProjectId}
             onSavedToProject={() => {
               if (selectedProjectId !== null) {
-                db.workItems.where('projectId').equals(selectedProjectId).toArray().then(setCurrentWorkItems);
+                loadAuthoritativeProjectWorkItems(selectedProjectId).then(setCurrentWorkItems);
               }
             }}
             onOpenEngineerMode={() => setAppMode('engineer')}
@@ -3491,7 +3480,7 @@ export function App() {
             restoredItem={restoredContextItem}
             onSaveSuccess={async () => {
               if (selectedProjectId) {
-                const items = await db.workItems.where('projectId').equals(selectedProjectId).toArray();
+                const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
                 setCurrentWorkItems(items);
               }
             }}
@@ -3747,7 +3736,7 @@ export function App() {
               onActiveWorkItemIdChange={setActiveHV02WorkItemId}
               onSavedToProject={() => {
                 if (selectedProjectId !== null) {
-                  db.workItems.where('projectId').equals(selectedProjectId).toArray().then(setCurrentWorkItems);
+                  loadAuthoritativeProjectWorkItems(selectedProjectId).then(setCurrentWorkItems);
                 }
               }}
               onClose={() => {

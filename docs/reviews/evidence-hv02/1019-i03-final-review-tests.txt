@@ -1,0 +1,66 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+·················································································································x
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/hv02-legacy-cutlist-compatibility.test.ts > Control: compatibility of non-HV02 saved star items > keeps the legacy star_4 cutting route separate from HV02-only confirmation checks
+AssertionError: expected [] to deeply equal [ Array(2) ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "blankLengthCm": 153,
+-     "blankWidthCm": 11.7,
+-     "colorRole": "primary_light",
+-     "edgeFinishing": "Mài vát sống lưng 12°-15° tạo sống chỉ la bàn nổi sắc nét.",
+-     "id": "s4_light_strip",
+-     "markingInstructions": [
+-       "1. Xẻ dải đá sáng bản rộng W = 11.7 cm.",
+-       "2. Gá cữ chặn góc nhọn đỉnh 22.6°, cạnh sống = 40 cm, cạnh xiên = 30.6 cm.",
+-     ],
+-     "partName": "Dải Phôi Đá Sáng (Cắt 4 Nửa Cánh Trái)",
+-     "quantity": 1,
+-   },
+-   {
+-     "blankLengthCm": 153,
+-     "blankWidthCm": 11.7,
+-     "colorRole": "core_dark",
+-     "edgeFinishing": "Mài vát sống lưng 12°-15° tạo sống chỉ la bàn nổi.",
+-     "id": "s4_dark_strip",
+-     "markingInstructions": [
+-       "1. Xẻ dải đá tối bản rộng W = 11.7 cm.",
+-       "2. Cắt 4 tam giác đối xứng gương hoàn toàn với nửa cánh sáng.",
+-     ],
+-     "partName": "Dải Phôi Đá Tối (Cắt 4 Nửa Cánh Phải)",
+-     "quantity": 1,
+-   },
+- ]
++ []
+
+ ❯ docs/reviews/hv02-legacy-cutlist-compatibility.test.ts:18:56
+     16|       generatedCutList: geometry.cutPieces, createdAt: 1, updatedAt: 1,
+     17|     };
+     18|     expect(getAuthoritativeCutPiecesForWorkItem(item)).toEqual(geometr…
+       |                                                        ^
+     19|   });
+     20| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 14 passed (15)
+      Tests  1 failed | 113 passed (114)
+   Start at  07:45:00
+   Duration  8.38s (import 67%, tests 18%, transform 10%, worker 4%)
+
+    Isolate  15 workers spawned · ~960ms startup each (spawn + environment, per file)
+             at least ~3.84s faster with isolate: false — reuses workers across files instead of one per file
+

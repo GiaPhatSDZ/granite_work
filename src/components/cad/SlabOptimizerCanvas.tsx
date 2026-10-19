@@ -21,6 +21,7 @@ export const SlabOptimizerCanvas: React.FC<Props> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (!plan || totalSlabs === 0) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -194,7 +195,7 @@ export const SlabOptimizerCanvas: React.FC<Props> = ({
         ? 'VÂN NGANG TẤM (90°)'
         : 'VÂN TỰ DO (0° / 90°)';
     ctx.fillText(`Quy tắc vân: ${veinText}`, displayWidth - 16, displayHeight - 12);
-  }, [plan]);
+  }, [plan, totalSlabs]);
 
   const handleExportPNG = () => {
     const canvas = canvasRef.current;
@@ -205,6 +206,19 @@ export const SlabOptimizerCanvas: React.FC<Props> = ({
     a.download = `Phieu-Xe-Da-Tam-${currentSlabIndex}.png`;
     a.click();
   };
+
+  if (!plan || totalSlabs === 0) {
+    return (
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3">
+        <Scissors className="w-10 h-10 text-slate-600" />
+        <div className="text-amber-400 font-bold text-sm">Chưa có phôi hợp lệ để xếp lên tấm đá</div>
+        <p className="text-slate-400 text-xs max-w-md">
+          Hồ sơ công trình hiện tại chưa có hạng mục nào được nghiệm thu hoặc danh sách phôi đã lưu đang rỗng.
+          Vui lòng bấm <b>"Lưu Vào Hồ Sơ"</b> sau khi xác nhận số đo ở các phân hệ, hoặc chọn nguồn phôi khác.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-3">

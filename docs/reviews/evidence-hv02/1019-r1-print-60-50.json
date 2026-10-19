@@ -1,0 +1,134 @@
+[
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 1,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "-15 -12 240 135",
+    "yRulerHeightMm": 99.98818689320056
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 2,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "200 -12 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 3,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "415 -12 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 4,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "-15 98 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 5,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "200 98 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 6,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "415 98 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 7,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "-15 -123 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 8,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "200 -123 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 9,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "415 -123 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 10,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "-15 -233 240 135",
+    "yRulerHeightMm": 99.98820304235544
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 11,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "200 -233 240 135",
+    "yRulerHeightMm": 99.98807384911636
+  },
+  {
+    "drawingHeightMm": 135.00176712127345,
+    "footerGapMm": 4.998228033980083,
+    "page": 12,
+    "pageHeightMm": 209.9999927328803,
+    "pageWidthMm": 297.0038876668016,
+    "svgHeight": "135mm",
+    "svgWidth": "240mm",
+    "viewBox": "415 -233 240 135",
+    "yRulerHeightMm": 99.98807384911636
+  }
+]

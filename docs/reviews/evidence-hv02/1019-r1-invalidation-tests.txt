@@ -1,0 +1,77 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+·············xxx·······························································································
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > clears persisted authoritative pieces when a snapshot no longer matches
+AssertionError: expected [ …(16) ] to have a length of +0 but got 16
+
+- Expected
++ Received
+
+- 0
++ 16
+
+ ❯ docs/reviews/hv02-confirmation-invalidation.test.ts:52:40
+     50|     expect(loaded?.data.isConfirmed).toBe(false);
+     51|     const persisted = store.read();
+     52|     expect(persisted.generatedCutList).toHaveLength(0);
+       |                                        ^
+     53|     expect(persisted.inputMeasurements.hv02Draft.isConfirmed).toBe(fal…
+     54|     expect(persisted.inputMeasurements.hv02Draft.confirmationSignature…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > removes old cuts when a pre-fingerprint confirmation is downgraded
+AssertionError: expected [ …(16) ] to have a length of +0 but got 16
+
+- Expected
++ Received
+
+- 0
++ 16
+
+ ❯ docs/reviews/hv02-confirmation-invalidation.test.ts:62:43
+     60|     const loaded = await loadHV02WorkItem(7, 101);
+     61|     expect(loaded?.data.isConfirmed).toBe(false);
+     62|     expect(store.read().generatedCutList).toHaveLength(0);
+       |                                           ^
+     63|   });
+     64|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  docs/reviews/hv02-confirmation-invalidation.test.ts > Control HV02: invalidate persisted confirmation and old pieces together > does not treat an unsupported schema as confirmed even if its old numeric fingerprint matches
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ docs/reviews/hv02-confirmation-invalidation.test.ts:69:47
+     67|     store.change({ schemaVersion: 999 } as unknown as Partial<HV02Work…
+     68|     const loaded = await loadHV02WorkItem(7, 101);
+     69|     expect(loaded?.data.isConfirmed ?? false).toBe(false);
+       |                                               ^
+     70|   });
+     71| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 13 passed (14)
+      Tests  3 failed | 108 passed (111)
+   Start at  06:37:56
+   Duration  13.68s (import 60%, tests 21%, transform 16%, worker 4%)
+
+    Isolate  14 workers spawned · ~1.72s startup each (spawn + environment, per file)
+             at least ~6.30s faster with isolate: false — reuses workers across files instead of one per file
+

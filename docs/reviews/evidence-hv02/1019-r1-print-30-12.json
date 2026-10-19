@@ -1,0 +1,42 @@
+[
+  {
+    "drawingHeightMm": 135.01771690837,
+    "drawingWidthMm": 240.0017634877136,
+    "footerGapMm": 4.998818549754076,
+    "heightMm": 209.9999927328803,
+    "page": 1,
+    "widthMm": 297.0038876668016,
+    "yRulerHeightMm": 99.98818689320056,
+    "yRulerRightGapMm": 32.010386490456774
+  },
+  {
+    "drawingHeightMm": 135.01769510157723,
+    "drawingWidthMm": 240.0017634877136,
+    "footerGapMm": 4.998817742391881,
+    "heightMm": 209.9999927328803,
+    "page": 2,
+    "widthMm": 297.0038876668016,
+    "yRulerHeightMm": 99.98820304235544,
+    "yRulerRightGapMm": 32.010386490456774
+  },
+  {
+    "drawingHeightMm": 135.01769510157723,
+    "drawingWidthMm": 240.0017634877136,
+    "footerGapMm": 4.998817742391881,
+    "heightMm": 209.9999927328803,
+    "page": 3,
+    "widthMm": 297.0038876668016,
+    "yRulerHeightMm": 99.98820304235544,
+    "yRulerRightGapMm": 32.010386490456774
+  },
+  {
+    "drawingHeightMm": 135.01769510157723,
+    "drawingWidthMm": 240.0017634877136,
+    "footerGapMm": 4.998817742391881,
+    "heightMm": 209.9999927328803,
+    "page": 4,
+    "widthMm": 297.0038876668016,
+    "yRulerHeightMm": 99.98820304235544,
+    "yRulerRightGapMm": 32.010386490456774
+  }
+]
