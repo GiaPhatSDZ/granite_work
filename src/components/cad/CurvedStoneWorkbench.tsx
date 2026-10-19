@@ -32,6 +32,19 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   const [colHeight, setColHeight] = useState<number>(initialValues?.colHeight ?? 300);
   const [facetCount, setFacetCount] = useState<number>(initialValues?.facetCount ?? 12);
 
+  // --- TRẠNG THÁI PHỤC HỒI TỪ HỒ SƠ LƯU (F03) ---
+  // Một bản lưu F03 cung tròn chỉ mang dữ liệu tam-cap (tcRoundRun/tcArchBellyH…)
+  // mà thiếu chordC/camberH là snapshot mơ hồ: không được hiển thị số đo mặc định
+  // (200/20) làm số đo thực tế và không được xuất lệnh cắt. Vui lòng nhập lại hai
+  // số đo trên trước khi xuất phôi.
+  const storedModuleType = initialValues?.moduleType;
+  const hasArcMeasurements =
+    initialValues?.chordC != null && initialValues?.camberH != null;
+  const arcAmbiguous =
+    activeSubTab === 'arc' &&
+    Boolean(storedModuleType?.startsWith('curved_stone_arc')) &&
+    !hasArcMeasurements;
+
   // --- TÍNH TOÁN KẾT QUẢ ---
   const arcCalc = useMemo(() => {
     try {
@@ -216,7 +229,16 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
               </div>
             )}
 
-            {arcResult && (
+            {arcAmbiguous && (
+              <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>
+                  ⚠️ Bản lưu cung tròn không rõ dây cung C và độ vồng h (chỉ có dữ liệu tam cấp).
+                  Chưa cho xuất lệnh cắt; vui lòng nhập lại hai số đo trên.
+                </span>
+              </div>
+            )}
+            {arcResult && !arcAmbiguous && (
               <>
                 {/* Bảng tóm tắt kết quả hình học */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
@@ -390,13 +412,18 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   </span>
                   <button
                     type="button"
+                    disabled={arcAmbiguous || !arcResult}
                     onClick={() =>
                       handleApplyPieces(
                         arcResult.cutPieces,
                         `Đá cong Dây ${chordC}cm - Vồng ${camberH}cm`
                       )
                     }
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow"
+                    className={`bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow ${
+                      arcAmbiguous || !arcResult
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-amber-400'
+                    }`}
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Thêm vào Danh Sách Cắt Phôi</span>
