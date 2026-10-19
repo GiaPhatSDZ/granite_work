@@ -8,8 +8,8 @@
 <experience>
 cue: Khi xuất dưỡng in A4 hoặc in bìa carton 1:1 cho xưởng đá (HV02, Cung cong)
 lesson: Bắt buộc bố trí 2 thước kiểm tỷ lệ độc lập vuông góc 90° (thước X ngang, thước Y dọc) với vạch chia centimet thực tế và viewBox chuẩn mm, không bao giờ tin cậy vào cơ chế co giãn tự động của trình duyệt web hoặc máy in di động.
-evidence: Đợt kiểm định R2-02 (R=60, r=50) bị Chrome in co về 64.71% nếu thiếu viewBox mm; sau khi bổ sung thước X/Y, thợ đặt thước lá vào trùng khít 100%.
-confidence: Tuyệt đối (Đã nghiệm thu qua 2 ca dưỡng in thực tế)
+evidence: Đợt kiểm định R2-02 (R=60, r=50) bị Chrome in co về 64.71% nếu thiếu viewBox mm; sau khi bổ sung thước kiểm chuẩn X/Y và đơn vị mm cố định, layout SVG và tỉ lệ in CSS đạt đúng kích thước danh nghĩa trong các bài test tự động.
+confidence: Cao (Đã xác minh qua bài test tự động và kiểm tra layout SVG mm)
 </experience>
 
 <!-- ENTRY 2: BẢO VỆ SỐ ĐO & KHÔNG TỰ SỬA DỮ LIỆU -->

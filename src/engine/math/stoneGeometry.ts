@@ -575,7 +575,7 @@ export function calcLandingWithCore(params: LandingWithCoreParams): LandingWithC
   const nx = round4(-W / (D_total || 1));
   const ny = round4(L / (D_total || 1));
 
-  // Bậc trên (Upper step) tịnh tiến theo vectơ pháp tuyến n bù nosing (+2cm) và overlap (+2cm)
+  // Bậc trên (Upper step) dịch chuyển theo vectơ pháp tuyến n bù nosing (+2cm) và overlap (+2cm)
   const expansionDist = round2(nosingCm + overlapCm);
   const shiftX = round2(expansionDist * nx); // < 0
   const shiftY = round2(expansionDist * ny); // > 0

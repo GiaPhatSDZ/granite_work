@@ -63,7 +63,7 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
   // Sao chép toàn bộ danh sách gửi Zalo xưởng
   const handleCopyAllToZalo = () => {
     const defaultFields = Object.entries(draft.fieldSources || {})
-      .filter(([_, src]) => src === 'template_default')
+      .filter(([, src]) => src === 'template_default')
       .map(([k]) => k);
 
     const header = isDraft
@@ -143,7 +143,7 @@ export const WorkshopCutCardsView: React.FC<WorkshopCutCardsViewProps> = ({
       const confirmedDraft = confirmContextDraft(draft);
       if (!confirmedDraft.confirmed) {
         const templateDefaults = Object.entries(draft.fieldSources || {})
-          .filter(([_, src]) => src === 'template_default')
+          .filter(([, src]) => src === 'template_default')
           .map(([k]) => k);
         const reason = templateDefaults.length > 0
           ? `Vẫn còn các thông số đang dùng giá trị mẫu chưa đo: ${templateDefaults.join(', ')}. Hãy chạm vào các cạnh để nhập số đo thực tế trước khi xác nhận!`

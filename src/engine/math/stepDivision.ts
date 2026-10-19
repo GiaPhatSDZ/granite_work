@@ -177,10 +177,10 @@ export function calcRawBrickStepDivision(params: RawBrickStepParams): RawBrickSt
     totalBrickLengthCm + firstRiserOffsetCm - lastRiserOffsetCm
   );
 
-  // Khoảng chia chuẩn giữa 2 mặt bóng cổ liên tiếp:
-  const riserToRiserCm = Math.max(0, Math.round((totalFinishLengthCm / stepCount) * 10) / 10);
-  const exposedWidthCm = Math.round((riserToRiserCm + nosingCm) * 10) / 10;
-  const cutWidthCm = Math.round((riserToRiserCm + nosingCm + overlapCm) * 10) / 10;
+  // Khoảng chia chuẩn giữa 2 mặt bóng cổ liên tiếp (giữ số đo chính xác unrounded trong engine):
+  const riserToRiserCm = stepCount > 0 ? totalFinishLengthCm / stepCount : 0;
+  const exposedWidthCm = riserToRiserCm + nosingCm;
+  const cutWidthCm = riserToRiserCm + nosingCm + overlapCm;
 
   const tapeMarksFromRiser1Cm: number[] = [];
   for (let i = 0; i <= stepCount; i++) {
@@ -189,7 +189,7 @@ export function calcRawBrickStepDivision(params: RawBrickStepParams): RawBrickSt
     } else if (i === stepCount) {
       tapeMarksFromRiser1Cm.push(totalFinishLengthCm);
     } else {
-      tapeMarksFromRiser1Cm.push(Math.round(((i * totalFinishLengthCm) / stepCount) * 100) / 100);
+      tapeMarksFromRiser1Cm.push(Math.round(i * riserToRiserCm * 1e8) / 1e8);
     }
   }
 

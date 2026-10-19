@@ -69,6 +69,18 @@ export async function addWorkItem(item: Omit<WorkItemRecord, 'id' | 'createdAt' 
   return id as number;
 }
 
+export async function updateWorkItem(
+  id: number,
+  changes: Partial<Omit<WorkItemRecord, 'id' | 'createdAt'>>
+): Promise<number> {
+  const now = Date.now();
+  await db.workItems.update(id, {
+    ...changes,
+    updatedAt: now,
+  });
+  return id;
+}
+
 export async function deleteWorkItem(id: number): Promise<void> {
   await db.workItems.delete(id);
 }

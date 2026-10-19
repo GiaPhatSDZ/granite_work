@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Box, Wrench, Plus, CheckCircle2, Ruler } from 'lucide-react';
+import { Box, Wrench, Plus, CheckCircle2, Ruler, AlertTriangle } from 'lucide-react';
 import {
   calcSquareColumnAndBase,
   calcFacadeLayout,
@@ -45,51 +45,29 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
   const [colReturnD, setColReturnD] = useState<number>(initialValues?.colReturnD ?? 20);
   const [maxSlab, setMaxSlab] = useState<number>(initialValues?.maxSlab ?? 220);
 
-  React.useEffect(() => {
-    if (!initialValues) return;
-    if (initialValues.subTab) setActiveSubTab(initialValues.subTab);
-    if (initialValues.rawWidth !== undefined) setRawWidth(initialValues.rawWidth);
-    if (initialValues.rawDepth !== undefined) setRawDepth(initialValues.rawDepth);
-    if (initialValues.clearance !== undefined) setClearance(initialValues.clearance);
-    if (initialValues.stoneThickMm !== undefined) setStoneThickMm(initialValues.stoneThickMm);
-    if (initialValues.height !== undefined) setHeight(initialValues.height);
-    if (initialValues.cornerJoint !== undefined) setCornerJoint(initialValues.cornerJoint);
-    if (initialValues.miterPullbackMm !== undefined) setMiterPullbackMm(initialValues.miterPullbackMm);
-    if (initialValues.hasBase !== undefined) setHasBase(initialValues.hasBase);
-    if (initialValues.baseTierCount !== undefined) setBaseTierCount(initialValues.baseTierCount);
-    if (initialValues.t1Height !== undefined) setT1Height(initialValues.t1Height);
-    if (initialValues.t1Flare !== undefined) setT1Flare(initialValues.t1Flare);
-    if (initialValues.t2Height !== undefined) setT2Height(initialValues.t2Height);
-    if (initialValues.t2Flare !== undefined) setT2Flare(initialValues.t2Flare);
-    if (initialValues.hasBaseCap !== undefined) setHasBaseCap(initialValues.hasBaseCap);
-    if (initialValues.clearSpan !== undefined) setClearSpan(initialValues.clearSpan);
-    if (initialValues.leftColW !== undefined) setLeftColW(initialValues.leftColW);
-    if (initialValues.rightColW !== undefined) setRightColW(initialValues.rightColW);
-    if (initialValues.colH !== undefined) setColH(initialValues.colH);
-    if (initialValues.lintelH !== undefined) setLintelH(initialValues.lintelH);
-    if (initialValues.soffitD !== undefined) setSoffitD(initialValues.soffitD);
-    if (initialValues.colReturnD !== undefined) setColReturnD(initialValues.colReturnD);
-    if (initialValues.maxSlab !== undefined) setMaxSlab(initialValues.maxSlab);
-  }, [initialValues]);
-
   // --- TÍNH TOÁN KẾT QUẢ ---
-  const columnResult = useMemo(() => {
-    return calcSquareColumnAndBase({
-      rawWidthCm: rawWidth,
-      rawDepthCm: rawDepth,
-      clearanceCm: clearance,
-      stoneThickMm,
-      heightCm: height,
-      cornerJoint,
-      miterPullbackMm,
-      hasBase,
-      baseTierCount,
-      baseTier1HeightCm: t1Height,
-      baseTier1FlareCm: t1Flare,
-      baseTier2HeightCm: t2Height,
-      baseTier2FlareCm: t2Flare,
-      hasBaseCap,
-    });
+  const columnCalc = useMemo(() => {
+    try {
+      const res = calcSquareColumnAndBase({
+        rawWidthCm: rawWidth,
+        rawDepthCm: rawDepth,
+        clearanceCm: clearance,
+        stoneThickMm,
+        heightCm: height,
+        cornerJoint,
+        miterPullbackMm,
+        hasBase,
+        baseTierCount,
+        baseTier1HeightCm: t1Height,
+        baseTier1FlareCm: t1Flare,
+        baseTier2HeightCm: t2Height,
+        baseTier2FlareCm: t2Flare,
+        hasBaseCap,
+      });
+      return { success: true as const, result: res, error: null };
+    } catch (err: any) {
+      return { success: false as const, result: null, error: err.message || 'Lỗi tính toán cột vuông' };
+    }
   }, [
     rawWidth,
     rawDepth,
@@ -107,18 +85,23 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
     hasBaseCap,
   ]);
 
-  const facadeResult = useMemo(() => {
-    return calcFacadeLayout({
-      clearSpanWidthCm: clearSpan,
-      leftColumnWidthCm: leftColW,
-      rightColumnWidthCm: rightColW,
-      columnHeightCm: colH,
-      lintelHeightCm: lintelH,
-      soffitDepthCm: soffitD,
-      columnReturnDepthCm: colReturnD,
-      maxSlabLengthCm: maxSlab,
-      stoneThickMm,
-    });
+  const facadeCalc = useMemo(() => {
+    try {
+      const res = calcFacadeLayout({
+        clearSpanWidthCm: clearSpan,
+        leftColumnWidthCm: leftColW,
+        rightColumnWidthCm: rightColW,
+        columnHeightCm: colH,
+        lintelHeightCm: lintelH,
+        soffitDepthCm: soffitD,
+        columnReturnDepthCm: colReturnD,
+        maxSlabLengthCm: maxSlab,
+        stoneThickMm,
+      });
+      return { success: true as const, result: res, error: null };
+    } catch (err: any) {
+      return { success: false as const, result: null, error: err.message || 'Lỗi tính toán mặt tiền' };
+    }
   }, [
     clearSpan,
     leftColW,
@@ -130,6 +113,9 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
     maxSlab,
     stoneThickMm,
   ]);
+
+  const columnResult = columnCalc.result;
+  const facadeResult = facadeCalc.result;
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
     if (onAddCutPieces) {
@@ -220,7 +206,7 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
                 Thông Số Cột Bê Tông Thô & Cách Ghép Cạnh
               </span>
               <span className="text-[11px] text-slate-400 font-mono">
-                Hoàn thiện: {columnResult.finishWidthCm} × {columnResult.finishDepthCm} cm
+                {columnResult ? `Hoàn thiện: ${columnResult.finishWidthCm} × ${columnResult.finishDepthCm} cm` : 'Đang chờ số đo hợp lệ'}
               </span>
             </div>
 
@@ -416,10 +402,19 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
                 </div>
               )}
             </div>
+
+            {!columnCalc.success && (
+              <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>⚠️ {columnCalc.error}</span>
+              </div>
+            )}
           </div>
 
-          {/* SVG Minh Họa Mặt Cắt Ngang Thân & Đế Cột */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
+          {columnResult && (
+            <>
+              {/* SVG Minh Họa Mặt Cắt Ngang Thân & Đế Cột */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
               Sơ Đồ Mặt Cắt Ngang & Khung Lớp Gia Công Cột
             </span>
@@ -582,6 +577,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               ))}
             </div>
           </div>
+            </>
+          )}
         </div>
       )}
 
@@ -596,7 +593,7 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
                 Kích Thước Cửa, Cột Biên & Trán Cửa (Đà Ngang)
               </span>
               <span className="text-[11px] text-slate-400 font-mono">
-                Tổng Mặt Tiền: {facadeResult.totalWidthCm} × {facadeResult.totalHeightCm} cm
+                {facadeResult ? `Tổng Mặt Tiền: ${facadeResult.totalWidthCm} × ${facadeResult.totalHeightCm} cm` : 'Đang chờ số đo hợp lệ'}
               </span>
             </div>
 
@@ -678,12 +675,21 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               </div>
             </div>
 
-            {/* Banner phân bổ mạch đà đối xứng */}
-            <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex flex-col gap-1 text-xs">
-              <span className="font-bold text-amber-400">Phương Án Chia Mạch Trán Đà Ngang:</span>
-              <p className="text-slate-300">{facadeResult.lintelJointLayout.layoutDescription}</p>
-            </div>
+            {!facadeCalc.success && (
+              <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>⚠️ {facadeCalc.error}</span>
+              </div>
+            )}
           </div>
+
+          {facadeResult && (
+            <>
+              {/* Banner phân bổ mạch đà đối xứng */}
+              <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex flex-col gap-1 text-xs">
+                <span className="font-bold text-amber-400">Phương Án Chia Mạch Trán Đà Ngang:</span>
+                <p className="text-slate-300">{facadeResult.lintelJointLayout.layoutDescription}</p>
+              </div>
 
           {/* SVG Phối Cảnh Mặt Trước Mặt Tiền */}
           <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
@@ -872,6 +878,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               ))}
             </div>
           </div>
+            </>
+          )}
         </div>
       )}
     </div>

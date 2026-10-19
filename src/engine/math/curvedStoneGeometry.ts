@@ -82,8 +82,20 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
   const thickMm = Number(params.stoneThickMm ?? 18);
   const margin = Number(params.cutMarginCm ?? 2.0);
 
-  if (isNaN(C) || isNaN(h) || C <= 0 || h <= 0) {
+  if (!Number.isFinite(C) || !Number.isFinite(h) || C <= 0 || h <= 0) {
     throw new Error('Kích thước dây cung hoặc độ vồng không hợp lệ (phải là số dương)');
+  }
+
+  if (!Number.isFinite(W) || W <= 0) {
+    throw new Error('Bản rộng đá không hợp lệ (phải là số dương lớn hơn 0)');
+  }
+
+  if (!Number.isFinite(thickMm) || thickMm <= 0) {
+    throw new Error('Độ dày đá không hợp lệ (phải là số dương lớn hơn 0)');
+  }
+
+  if (!Number.isFinite(margin) || margin < 0) {
+    throw new Error('Bù mép xẻ không hợp lệ (không được là số âm)');
   }
 
   // Công thức hình học chuẩn không làm tròn sớm: R = C^2 / (8*h) + h / 2
@@ -154,7 +166,6 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
       note: 'Đỉnh bụng vồng chính giữa (Đo cao nhất)',
     };
     templatePoints.push(centerPoint);
-    templatePoints.sort((a, b) => a.xCm - b.xCm);
   }
 
   templatePoints.push({
@@ -162,6 +173,23 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
     yCm: 0,
     note: 'Đầu mút cuối dây cung',
   });
+
+  // Nếu cung lớn (h > C/2), cung tròn nhô sang 2 bên ra ngoài mốc dây cung [0, C]
+  // Tâm (halfC, h - R). Hai điểm cực trị nhô ra xa nhất là (halfC - R, h - R) và (halfC + R, h - R)
+  if (h > halfC) {
+    templatePoints.push({
+      xCm: halfC - R,
+      yCm: Math.max(0, Math.round((h - R) * 10) / 10),
+      note: 'Điểm biên vồng xa nhất bên trái (nhô qua mốc dây)',
+    });
+    templatePoints.push({
+      xCm: halfC + R,
+      yCm: Math.max(0, Math.round((h - R) * 10) / 10),
+      note: 'Điểm biên vồng xa nhất bên phải (nhô qua mốc dây)',
+    });
+  }
+
+  templatePoints.sort((a, b) => a.xCm - b.xCm);
 
   // Hướng dẫn vẽ dưỡng
   const canUseCompass = R <= 250; // Dưới 2.5m có thể quay compa ở xưởng

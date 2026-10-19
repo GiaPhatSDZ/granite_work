@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    "100",
+    "80",
+    "30",
+    "18",
+    "2"
+  ],
+  "svgPaths": [
+    "M 50 150 Q 210 50 370 150",
+    "M 80 150 Q 210 80 340 150"
+  ],
+  "tableRows": [
+    "0 cm\t0 cm\tĐầu mút mốc dây cung (Gốc 0)",
+    "10 cm\t63 cm\t—",
+    "20 cm\t71.2 cm\t—",
+    "30 cm\t76.3 cm\t—",
+    "40 cm\t79.1 cm\t—",
+    "50 cm\t80 cm\tĐỉnh bụng vồng (trung điểm dây cung)",
+    "60 cm\t79.1 cm\t—",
+    "70 cm\t76.3 cm\t—",
+    "80 cm\t71.2 cm\t—",
+    "90 cm\t63 cm\t—",
+    "100 cm\t0 cm\tĐầu mút cuối dây cung"
+  ],
+  "url": "http://127.0.0.1:4195/"
+}

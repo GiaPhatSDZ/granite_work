@@ -302,14 +302,27 @@ export interface FacadeResult {
 }
 
 export function calcFacadeLayout(params: FacadeParams): FacadeResult {
-  const clearSpan = Math.max(50, Number(params.clearSpanWidthCm) || 260);
-  const leftColW = Math.max(10, Number(params.leftColumnWidthCm) || 40);
-  const rightColW = Math.max(10, Number(params.rightColumnWidthCm) || 40);
-  const colH = Math.max(50, Number(params.columnHeightCm) || 300);
-  const lintelH = Math.max(20, Number(params.lintelHeightCm) || 60);
-  const soffitDepth = Math.max(5, Number(params.soffitDepthCm) || 25);
-  const colReturn = Math.max(5, Number(params.columnReturnDepthCm) || 20);
-  const maxSlabLen = Math.max(100, Number(params.maxSlabLengthCm ?? 220));
+  const clearSpan = Number(params.clearSpanWidthCm);
+  const leftColW = Number(params.leftColumnWidthCm);
+  const rightColW = Number(params.rightColumnWidthCm);
+  const colH = Number(params.columnHeightCm);
+  const lintelH = Number(params.lintelHeightCm);
+  const soffitDepth = Number(params.soffitDepthCm);
+  const colReturn = Number(params.columnReturnDepthCm);
+  const maxSlabLen = Number(params.maxSlabLengthCm);
+
+  if (
+    !Number.isFinite(clearSpan) || clearSpan <= 0 ||
+    !Number.isFinite(leftColW) || leftColW <= 0 ||
+    !Number.isFinite(rightColW) || rightColW <= 0 ||
+    !Number.isFinite(colH) || colH <= 0 ||
+    !Number.isFinite(lintelH) || lintelH <= 0 ||
+    !Number.isFinite(soffitDepth) || soffitDepth <= 0 ||
+    !Number.isFinite(colReturn) || colReturn <= 0 ||
+    !Number.isFinite(maxSlabLen) || maxSlabLen <= 0
+  ) {
+    throw new Error('Kích thước mặt tiền hoặc khổ đá slab không hợp lệ (phải là số dương)');
+  }
 
   // Tổng chiều rộng mặt tiền = Lọt lòng + Cột trái + Cột phải
   const totalWidthCm = Math.round((clearSpan + leftColW + rightColW) * 10) / 10;
@@ -331,7 +344,7 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
     layoutDescription = `1 tấm đà nguyên dài ${totalWidthCm}cm không nối mạch (nằm trong khổ đá ${maxSlabLen}cm).`;
   } else if (isSymmetrical && totalWidthCm <= maxSlabLen * 2) {
     const idealCenterW = Math.min(maxSlabLen, Math.round(clearSpan * 0.7));
-    const sideW = Math.round(((totalWidthCm - idealCenterW) / 2) * 10) / 10;
+    const sideW = Math.ceil(((totalWidthCm - idealCenterW) / 2) * 10) / 10;
 
     if (sideW >= 40 && idealCenterW <= maxSlabLen && sideW <= maxSlabLen) {
       lintelPieceCount = 3;
@@ -340,14 +353,19 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       layoutDescription = `3 tấm chia đối xứng qua tim cửa: Tấm giữa ${idealCenterW}cm + 2 tấm biên 2 bên đều nhau ${sideW}cm (tránh mạch rơi vào góc đà).`;
     } else {
       lintelPieceCount = 2;
-      const halfW = Math.round((totalWidthCm / 2) * 10) / 10;
+      const halfW = Math.ceil((totalWidthCm / 2) * 10) / 10;
       layoutDescription = `2 tấm đều nhau nối mạch chính xác tại tim cửa: Mỗi tấm dài ${halfW}cm.`;
     }
   } else {
     // Chiều rộng lớn hoặc không đối xứng: chia thành K tấm sao cho mỗi tấm <= maxSlabLen
-    const K = Math.max(2, Math.ceil(totalWidthCm / maxSlabLen));
+    let K = Math.max(2, Math.ceil(totalWidthCm / maxSlabLen));
+    let equalLen = Math.ceil((totalWidthCm / K) * 10) / 10;
+    while (equalLen > maxSlabLen) {
+      K++;
+      equalLen = Math.ceil((totalWidthCm / K) * 10) / 10;
+    }
     lintelPieceCount = K;
-    equalPieceLen = Math.round((totalWidthCm / K) * 10) / 10;
+    equalPieceLen = equalLen;
     layoutDescription = `${K} tấm chia đều (mỗi tấm dài ${equalPieceLen}cm) nằm gọn trong khổ đá ${maxSlabLen}cm.`;
   }
 
@@ -402,8 +420,12 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       edgeFinishing: 'Mài bóng cạnh mép ngoài lộ mặt tiền',
     });
   } else {
-    const soffitCount = Math.ceil(clearSpan / maxSlabLen);
-    const soffitPieceLen = Math.round((clearSpan / soffitCount) * 10) / 10;
+    let soffitCount = Math.max(2, Math.ceil(clearSpan / maxSlabLen));
+    let soffitPieceLen = Math.ceil((clearSpan / soffitCount) * 10) / 10;
+    while (soffitPieceLen > maxSlabLen) {
+      soffitCount++;
+      soffitPieceLen = Math.ceil((clearSpan / soffitCount) * 10) / 10;
+    }
     cutPieces.push({
       id: 'facade_soffit',
       partName: `Đáy đà ngang (${soffitCount} tấm nối)`,
@@ -432,16 +454,23 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
       edgeFinishing: 'Líp mòi 45° mép trên và mép dưới tiếp giáp đáy đà',
     });
   } else if (lintelPieceCount === 2) {
-    const halfW = Math.round((totalWidthCm / 2) * 10) / 10;
+    const halfW = Math.ceil((totalWidthCm / 2) * 10) / 10;
+    const doorCenter = leftColW + clearSpan / 2;
+    const facadeCenter = totalWidthCm / 2;
+    const isDoorSymmetric = Math.abs(doorCenter - facadeCenter) < 0.1;
+    const jointNote = isDoorSymmetric
+      ? 'Nối chỉ ron siêu nhỏ tại tim cửa.'
+      : `Nối tại vị trí ${halfW}cm từ mép trái (lệch ${Math.abs(doorCenter - facadeCenter).toFixed(1)}cm so với tim cửa do 2 cột không đều).`;
+
     cutPieces.push({
       id: 'facade_lintel_halves',
-      partName: 'Đà ngang mặt tiền (2 tấm đối xứng tim)',
+      partName: 'Đà ngang mặt tiền (2 tấm đối xứng)',
       colorRole: 'core_dark',
       quantity: 2,
       blankWidthCm: lintelH,
       blankLengthCm: halfW,
-      markingInstructions: [`Mỗi tấm đà: Dài ${halfW}cm × Cao ${lintelH}cm. Nối chỉ ron siêu nhỏ tại tim cửa.`],
-      edgeFinishing: 'Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối tim',
+      markingInstructions: [`Mỗi tấm đà: Dài ${halfW}cm × Cao ${lintelH}cm. ${jointNote}`],
+      edgeFinishing: 'Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối',
     });
   } else if (lintelPieceCount === 3 && centerPieceWidthCm && sidePieceWidthCm) {
     cutPieces.push({

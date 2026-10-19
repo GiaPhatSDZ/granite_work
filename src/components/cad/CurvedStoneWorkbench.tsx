@@ -32,41 +32,39 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   const [colHeight, setColHeight] = useState<number>(initialValues?.colHeight ?? 300);
   const [facetCount, setFacetCount] = useState<number>(initialValues?.facetCount ?? 12);
 
-  React.useEffect(() => {
-    if (!initialValues) return;
-    if (initialValues.subTab) setActiveSubTab(initialValues.subTab);
-    if (initialValues.chordC !== undefined) setChordC(initialValues.chordC);
-    if (initialValues.camberH !== undefined) setCamberH(initialValues.camberH);
-    if (initialValues.stoneWidthW !== undefined) setStoneWidthW(initialValues.stoneWidthW);
-    if (initialValues.stoneThickMm !== undefined) setStoneThickMm(initialValues.stoneThickMm);
-    if (initialValues.cutMargin !== undefined) setCutMargin(initialValues.cutMargin);
-    if (initialValues.rawDiameter !== undefined) setRawDiameter(initialValues.rawDiameter);
-    if (initialValues.colClearance !== undefined) setColClearance(initialValues.colClearance);
-    if (initialValues.colStoneThickMm !== undefined) setColStoneThickMm(initialValues.colStoneThickMm);
-    if (initialValues.colHeight !== undefined) setColHeight(initialValues.colHeight);
-    if (initialValues.facetCount !== undefined) setFacetCount(initialValues.facetCount);
-  }, [initialValues]);
-
   // --- TÍNH TOÁN KẾT QUẢ ---
-  const arcResult = useMemo(() => {
-    return calcArcFromChordAndCamber({
-      chordLengthCm: chordC,
-      camberCm: camberH,
-      stoneWidthCm: stoneWidthW,
-      stoneThickMm,
-      cutMarginCm: cutMargin,
-    });
+  const arcCalc = useMemo(() => {
+    try {
+      const res = calcArcFromChordAndCamber({
+        chordLengthCm: chordC,
+        camberCm: camberH,
+        stoneWidthCm: stoneWidthW,
+        stoneThickMm,
+        cutMarginCm: cutMargin,
+      });
+      return { success: true as const, result: res, error: null };
+    } catch (err: any) {
+      return { success: false as const, result: null, error: err.message || 'Lỗi tính toán cung tròn' };
+    }
   }, [chordC, camberH, stoneWidthW, stoneThickMm, cutMargin]);
 
-  const columnResult = useMemo(() => {
-    return calcCircularColumnStaves({
-      rawDiameterCm: rawDiameter,
-      clearanceCm: colClearance,
-      stoneThickMm: colStoneThickMm,
-      heightCm: colHeight,
-      facetCount,
-    });
+  const columnCalc = useMemo(() => {
+    try {
+      const res = calcCircularColumnStaves({
+        rawDiameterCm: rawDiameter,
+        clearanceCm: colClearance,
+        stoneThickMm: colStoneThickMm,
+        heightCm: colHeight,
+        facetCount,
+      });
+      return { success: true as const, result: res, error: null };
+    } catch (err: any) {
+      return { success: false as const, result: null, error: err.message || 'Lỗi tính toán cột tròn' };
+    }
   }, [rawDiameter, colClearance, colStoneThickMm, colHeight, facetCount]);
+
+  const arcResult = arcCalc.result;
+  const columnResult = columnCalc.result;
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
     if (onAddCutPieces) {
@@ -99,6 +97,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   };
 
   const handleCopyCoordinateTable = () => {
+    if (!arcResult) return;
     const text = arcResult.templatePoints
       .map((p) => `Vạch ${p.xCm}cm -> Vồng lên ${p.yCm}cm ${p.note ? `(${p.note})` : ''}`)
       .join('\n');
@@ -156,7 +155,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                 Đo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình
               </span>
               <span className="text-[11px] text-emerald-400 font-mono font-bold">
-                Bán Kính R = {arcResult.radiusCm} cm ({Math.round((arcResult.radiusCm / 100) * 100) / 100} m)
+                {arcResult ? `Bán Kính R = ${arcResult.radiusCm} cm (${Math.round((arcResult.radiusCm / 100) * 100) / 100} m)` : 'Đang chờ số đo hợp lệ'}
               </span>
             </div>
 
@@ -210,198 +209,220 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
               </div>
             </div>
 
-            {/* Bảng tóm tắt kết quả hình học */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Bán Kính Ngoài / Trong</div>
-                <div className="text-amber-400 font-bold">
-                  {arcResult.outerRadiusCm} / {arcResult.innerRadiusCm} cm
+            {!arcCalc.success && (
+              <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>⚠️ {arcCalc.error}</span>
+              </div>
+            )}
+
+            {arcResult && (
+              <>
+                {/* Bảng tóm tắt kết quả hình học */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Bán Kính Ngoài / Trong</div>
+                    <div className="text-amber-400 font-bold">
+                      {arcResult.outerRadiusCm} / {arcResult.innerRadiusCm} cm
+                    </div>
+                  </div>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Dài Cung L (Cắt cổ bậc)</div>
+                    <div className="text-sky-300 font-bold">{arcResult.arcLengthCm} cm</div>
+                  </div>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Góc Ở Tâm θ</div>
+                    <div className="text-slate-200 font-bold">{arcResult.centralAngleDeg}°</div>
+                  </div>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Khổ Phôi Bao Chữ Nhật</div>
+                    <div className="text-emerald-400 font-bold">
+                      {arcResult.blank.widthCm} × {arcResult.blank.lengthCm} cm
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Dài Cung L (Cắt cổ bậc)</div>
-                <div className="text-sky-300 font-bold">{arcResult.arcLengthCm} cm</div>
-              </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Góc Ở Tâm θ</div>
-                <div className="text-slate-200 font-bold">{arcResult.centralAngleDeg}°</div>
-              </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Khổ Phôi Bao Chữ Nhật</div>
-                <div className="text-emerald-400 font-bold">
-                  {arcResult.blank.widthCm} × {arcResult.blank.lengthCm} cm
+
+                {/* Cảnh báo & Chỉ dẫn compa */}
+                <div
+                  className={`p-2.5 rounded-lg border flex items-start gap-2 text-xs ${
+                    arcResult.craftsmanGuide.canUseCompass
+                      ? 'bg-sky-950/40 border-sky-600/60 text-sky-200'
+                      : 'bg-amber-950/40 border-amber-600/60 text-amber-200'
+                  }`}
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <div>
+                    <span className="font-bold">Chỉ dẫn lấy dưỡng: </span>
+                    {arcResult.craftsmanGuide.compassAdvice}
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Cảnh báo & Chỉ dẫn compa */}
-            <div
-              className={`p-2.5 rounded-lg border flex items-start gap-2 text-xs ${
-                arcResult.craftsmanGuide.canUseCompass
-                  ? 'bg-sky-950/40 border-sky-600/60 text-sky-200'
-                  : 'bg-amber-950/40 border-amber-600/60 text-amber-200'
-              }`}
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-              <div>
-                <span className="font-bold">Chỉ dẫn lấy dưỡng: </span>
-                {arcResult.craftsmanGuide.compassAdvice}
-              </div>
-            </div>
+              </>
+            )}
           </div>
 
-          {/* SVG Sơ Đồ Cung Tròn, Dây Cung & Phôi Bao */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-              Sơ Đồ Dây Cung, Độ Vồng & Khổ Phôi Bao Cắt Lọng
-            </span>
-            <svg
-              viewBox="0 0 420 200"
-              className="w-full max-w-lg h-52 bg-slate-900 rounded-lg border border-slate-800 shadow-inner"
-            >
-              {/* Phôi bao chữ nhật ôm trọn viên đá */}
-              <rect
-                x="30"
-                y="30"
-                width="360"
-                height="140"
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="1.5"
-                strokeDasharray="4 3"
-              />
-              <text x="210" y="24" textAnchor="middle" fill="#10b981" fontSize="10" fontWeight="bold">
-                Phôi bao: {arcResult.blank.widthCm} × {arcResult.blank.lengthCm} cm
-              </text>
-
-              {/* Đường cung ngoài */}
-              <path
-                d="M 50 150 Q 210 50 370 150"
-                fill="none"
-                stroke="#f59e0b"
-                strokeWidth="3"
-              />
-
-              {/* Đường cung trong */}
-              <path
-                d="M 80 150 Q 210 80 340 150"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="2"
-                strokeDasharray="3 2"
-              />
-
-              {/* Dây cung C (đường thẳng nối 2 đầu mút) */}
-              <line x1="50" y1="150" x2="370" y2="150" stroke="#64748b" strokeWidth="2" />
-              <text x="210" y="165" textAnchor="middle" fill="#94a3b8" fontSize="10">
-                DÂY CUNG C = {chordC} cm
-              </text>
-
-              {/* Mũi tên độ vồng h ở bụng cung */}
-              <line x1="210" y1="150" x2="210" y2="100" stroke="#ef4444" strokeWidth="2" />
-              <polygon points="206,108 210,100 214,108" fill="#ef4444" />
-              <text x="215" y="125" fill="#ef4444" fontSize="10" fontWeight="bold">
-                h = {camberH}cm
-              </text>
-
-              {/* Điểm chấm tọa độ minh họa */}
-              <circle cx="50" cy="150" r="3" fill="#ef4444" />
-              <circle cx="130" cy="120" r="3" fill="#fbbf24" />
-              <circle cx="210" cy="100" r="4" fill="#ef4444" />
-              <circle cx="290" cy="120" r="3" fill="#fbbf24" />
-              <circle cx="370" cy="150" r="3" fill="#ef4444" />
-            </svg>
-          </div>
-
-          {/* Bảng tọa độ lấy dấu dưỡng cong 1:1 theo mốc 10cm */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <div>
-                <span className="text-xs font-bold text-amber-400 block">
-                  Bảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)
+          {arcResult && (
+            <>
+              {/* SVG Sơ Đồ Cung Tròn, Dây Cung & Phôi Bao */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  Sơ Đồ Dây Cung, Độ Vồng & Khổ Phôi Bao Cắt Lọng
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  Dùng khi R lớn không thể quay compa. Thợ đo thước dây chấm điểm nối dưỡng chuẩn 100%.
-                </span>
+                <svg
+                  viewBox="0 0 420 200"
+                  className="w-full max-w-lg h-52 bg-slate-900 rounded-lg border border-slate-800 shadow-inner"
+                >
+                  {(() => {
+                    const spanX = camberH > arcResult.radiusCm ? 2 * arcResult.radiusCm : chordC;
+                    const spanY = Math.max(camberH, 1);
+                    const scaleX = 320 / Math.max(spanX, 1);
+                    const scaleY = 110 / spanY;
+                    const scale = Math.min(scaleX, scaleY);
+                    const x1 = 210 - (chordC / 2) * scale;
+                    const x2 = 210 + (chordC / 2) * scale;
+                    const yBase = 150;
+                    const rSvg = arcResult.radiusCm * scale;
+                    const largeArc = arcResult.centralAngleDeg > 180 ? 1 : 0;
+                    const apexY = yBase - camberH * scale;
+
+                    return (
+                      <>
+                        {/* Phôi bao chữ nhật ôm trọn viên đá */}
+                        <rect
+                          x={210 - (spanX / 2) * scale - 10}
+                          y={apexY - 10}
+                          width={spanX * scale + 20}
+                          height={camberH * scale + 20}
+                          fill="none"
+                          stroke="#10b981"
+                          strokeWidth="1.5"
+                          strokeDasharray="4 3"
+                        />
+                        <text x="210" y={Math.max(16, apexY - 14)} textAnchor="middle" fill="#10b981" fontSize="10" fontWeight="bold">
+                          Phôi bao: {arcResult.blank.widthCm} × {arcResult.blank.lengthCm} cm
+                        </text>
+
+                        {/* Đường cung ngoài thực tế */}
+                        <path
+                          d={`M ${x1} ${yBase} A ${rSvg} ${rSvg} 0 ${largeArc} 1 ${x2} ${yBase}`}
+                          fill="none"
+                          stroke="#f59e0b"
+                          strokeWidth="3"
+                        />
+
+                        {/* Dây cung C (đường thẳng nối 2 đầu mút) */}
+                        <line x1={x1} y1={yBase} x2={x2} y2={yBase} stroke="#64748b" strokeWidth="2" />
+                        <text x="210" y={yBase + 15} textAnchor="middle" fill="#94a3b8" fontSize="10">
+                          DÂY CUNG C = {chordC} cm
+                        </text>
+
+                        {/* Mũi tên độ vồng h ở bụng cung */}
+                        <line x1="210" y1={yBase} x2="210" y2={apexY} stroke="#ef4444" strokeWidth="2" />
+                        <polygon points={`206,${apexY + 8} 210,${apexY} 214,${apexY + 8}`} fill="#ef4444" />
+                        <text x="215" y={apexY + 18} fill="#ef4444" fontSize="10" fontWeight="bold">
+                          h = {camberH}cm ({arcResult.centralAngleDeg}°)
+                        </text>
+
+                        {/* Điểm chấm tọa độ mốc */}
+                        <circle cx={x1} cy={yBase} r="3.5" fill="#ef4444" />
+                        <circle cx="210" cy={apexY} r="4" fill="#ef4444" />
+                        <circle cx={x2} cy={yBase} r="3.5" fill="#ef4444" />
+                      </>
+                    );
+                  })()}
+                </svg>
               </div>
-              <button
-                type="button"
-                onClick={handleCopyCoordinateTable}
-                className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded text-xs flex items-center gap-1.5 transition font-medium"
-              >
-                <Copy className="w-3.5 h-3.5 text-amber-400" />
-                <span>{copiedNotice ? 'Đã Sao Chép!' : 'Sao Chép Bảng'}</span>
-              </button>
-            </div>
 
-            <div className="overflow-x-auto max-h-56 overflow-y-auto border border-slate-800 rounded-lg">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-950 border-b border-slate-800 text-slate-400 text-[11px]">
-                  <tr>
-                    <th className="py-1.5 px-3">Vạch trên Dây Cung x (cm)</th>
-                    <th className="py-1.5 px-3 text-right">Đo Vồng Lên y (cm)</th>
-                    <th className="py-1.5 px-3">Ghi Chú Vị Trí</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
-                  {arcResult.templatePoints.map((pt, i) => (
-                    <tr
-                      key={i}
-                      className={
-                        pt.yCm === camberH
-                          ? 'bg-amber-500/15 font-bold text-amber-300'
-                          : 'hover:bg-slate-800/40 text-slate-300'
-                      }
-                    >
-                      <td className="py-1.5 px-3">{pt.xCm} cm</td>
-                      <td className="py-1.5 px-3 text-right text-emerald-400 font-bold">{pt.yCm} cm</td>
-                      <td className="py-1.5 px-3 text-[11px] font-sans text-slate-400">{pt.note || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Danh sách phôi cắt xẻ */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="text-xs font-bold text-amber-400">
-                Phôi Cắt Xẻ Chi Tiết ({arcResult.cutPieces.length} hạng mục)
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  handleApplyPieces(
-                    arcResult.cutPieces,
-                    `Đá cong Dây ${chordC}cm - Vồng ${camberH}cm`
-                  )
-                }
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Thêm vào Danh Sách Cắt Phôi</span>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {arcResult.cutPieces.map((p) => (
-                <div key={p.id} className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs flex flex-col gap-1">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-slate-200">{p.partName}</span>
-                    <span className="font-mono text-emerald-400 font-bold">
-                      {p.blankWidthCm} × {p.blankLengthCm} cm
+              {/* Bảng tọa độ lấy dấu dưỡng cong 1:1 theo mốc 10cm */}
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <div>
+                    <span className="text-xs font-bold text-amber-400 block">
+                      Bảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      Dùng khi R lớn không thể quay compa. Thợ đo thước dây chấm điểm nối dưỡng chuẩn 100%.
                     </span>
                   </div>
-                  <ul className="text-[11px] text-slate-400 list-disc list-inside">
-                    {p.markingInstructions.map((m, idx) => (
-                      <li key={idx}>{m}</li>
-                    ))}
-                  </ul>
+                  <button
+                    type="button"
+                    onClick={handleCopyCoordinateTable}
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded text-xs flex items-center gap-1.5 transition font-medium"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{copiedNotice ? 'Đã Sao Chép!' : 'Sao Chép Bảng'}</span>
+                  </button>
                 </div>
-              ))}
-            </div>
-          </div>
+
+                <div className="overflow-x-auto max-h-56 overflow-y-auto border border-slate-800 rounded-lg">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="sticky top-0 bg-slate-950 border-b border-slate-800 text-slate-400 text-[11px]">
+                      <tr>
+                        <th className="py-1.5 px-3">Vạch trên Dây Cung x (cm)</th>
+                        <th className="py-1.5 px-3 text-right">Đo Vồng Lên y (cm)</th>
+                        <th className="py-1.5 px-3">Ghi Chú Vị Trí</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 font-mono">
+                      {arcResult.templatePoints.map((pt, i) => (
+                        <tr
+                          key={i}
+                          className={
+                            pt.yCm === camberH
+                              ? 'bg-amber-500/15 font-bold text-amber-300'
+                              : 'hover:bg-slate-800/40 text-slate-300'
+                          }
+                        >
+                          <td className="py-1.5 px-3">{pt.xCm} cm</td>
+                          <td className="py-1.5 px-3 text-right text-emerald-400 font-bold">{pt.yCm} cm</td>
+                          <td className="py-1.5 px-3 text-[11px] font-sans text-slate-400">{pt.note || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Danh sách phôi cắt xẻ */}
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="text-xs font-bold text-amber-400">
+                    Phôi Cắt Xẻ Chi Tiết ({arcResult.cutPieces.length} hạng mục)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleApplyPieces(
+                        arcResult.cutPieces,
+                        `Đá cong Dây ${chordC}cm - Vồng ${camberH}cm`
+                      )
+                    }
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm vào Danh Sách Cắt Phôi</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {arcResult.cutPieces.map((p) => (
+                    <div key={p.id} className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs flex flex-col gap-1">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-slate-200">{p.partName}</span>
+                        <span className="font-mono text-emerald-400 font-bold">
+                          {p.blankWidthCm} × {p.blankLengthCm} cm
+                        </span>
+                      </div>
+                      <ul className="text-[11px] text-slate-400 list-disc list-inside">
+                        {p.markingInstructions.map((m, idx) => (
+                          <li key={idx}>{m}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -416,7 +437,7 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                 Thông Số Cột Bê Tông Tròn & Số Múi Ghép Khối
               </span>
               <span className="text-[11px] text-slate-400 font-mono">
-                Cột Hoàn Thiện: D = {columnResult.finishDiameterCm} cm
+                {columnResult ? `Cột Hoàn Thiện: D = ${columnResult.finishDiameterCm} cm` : 'Đang chờ số đo hợp lệ'}
               </span>
             </div>
 
@@ -474,125 +495,140 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
               </div>
             </div>
 
-            {/* Thông số then chốt cho thợ máy cưa */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
-              <div className="bg-amber-500/15 border border-amber-500/60 p-2.5 rounded flex flex-col items-center justify-center">
-                <span className="text-[11px] font-sans font-bold text-amber-400">GÓC VÁT LƯỠI CƯA (α)</span>
-                <span className="text-xl font-bold text-amber-300">{columnResult.bladeTiltAngleDeg}°</span>
-                <span className="text-[10px] text-slate-400 font-sans">α = 180° / {facetCount}</span>
+            {!columnCalc.success && (
+              <div className="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>⚠️ {columnCalc.error}</span>
               </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Bề Rộng Ngoài Nan Đá</div>
-                <div className="text-emerald-400 font-bold">{columnResult.staveOuterWidthCm} cm</div>
-                <div className="text-[10px] text-slate-400 font-sans">Bề rộng trong: {columnResult.staveInnerWidthCm} cm</div>
-              </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Phôi Xẻ An Toàn</div>
-                <div className="text-sky-300 font-bold">
-                  {columnResult.blankWidthCm} × {colHeight} cm
-                </div>
-                <div className="text-[10px] text-slate-400 font-sans">Đủ thịt mài tròn</div>
-              </div>
-              <div className="bg-slate-950 p-2 rounded border border-slate-800">
-                <div className="text-[10px] text-slate-400 font-sans">Tổng Số Nan Cần Xẻ</div>
-                <div className="text-amber-400 font-bold">{columnResult.facetCount} thanh phôi</div>
-                <div className="text-[10px] text-slate-400 font-sans">Khép kín 360°</div>
-              </div>
-            </div>
-          </div>
+            )}
 
-          {/* SVG Sơ Đồ Cắt Ngang Cột Tròn Ghép Múi */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-              Sơ Đồ Ghép Khối {facetCount} Múi & Đường Bo Tròn Hoàn Thiện
-            </span>
-            <svg
-              viewBox="0 0 300 240"
-              className="w-full max-w-sm h-56 bg-slate-900 rounded-lg border border-slate-800 shadow-inner"
-            >
-              {/* Vòng tròn hoàn thiện */}
-              <circle cx="150" cy="120" r="85" fill="none" stroke="#f59e0b" strokeWidth="2" strokeDasharray="3 2" />
-
-              {/* Vòng tròn cốt bê tông */}
-              <circle cx="150" cy="120" r="55" fill="#1e293b" stroke="#475569" strokeWidth="1.5" />
-              <text x="150" y="118" textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
-                CỐT BÊ TÔNG
-              </text>
-              <text x="150" y="132" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="monospace">
-                D = {rawDiameter} cm
-              </text>
-
-              {/* Các tia vát mòi 360° / n */}
-              {Array.from({ length: facetCount }).map((_, idx) => {
-                const angle = (idx * 360) / facetCount;
-                const rad = (angle * Math.PI) / 180;
-                const x1 = 150 + 55 * Math.cos(rad);
-                const y1 = 120 + 55 * Math.sin(rad);
-                const x2 = 150 + 88 * Math.cos(rad);
-                const y2 = 120 + 88 * Math.sin(rad);
-                return <line key={idx} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ef4444" strokeWidth="1.5" />;
-              })}
-
-              <text x="150" y="225" textAnchor="middle" fill="#fbbf24" fontSize="10" fontWeight="bold">
-                Đường Kính Hoàn Thiện: D = {columnResult.finishDiameterCm} cm ({facetCount} Múi Líp Vát {columnResult.bladeTiltAngleDeg}°)
-              </text>
-            </svg>
-          </div>
-
-          {/* Danh mục phôi cắt */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="text-xs font-bold text-amber-400">
-                Phôi Cắt Xẻ Nan Đá ({columnResult.cutPieces.length} hạng mục)
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  handleApplyPieces(
-                    columnResult.cutPieces,
-                    `Cột tròn D=${columnResult.finishDiameterCm}cm (${facetCount} múi)`
-                  )
-                }
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Thêm vào Danh Sách Cắt Phôi</span>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {columnResult.cutPieces.map((p) => (
-                <div key={p.id} className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs flex flex-col gap-1">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-slate-200">{p.partName}</span>
-                    <span className="font-mono text-emerald-400 font-bold">
-                      {p.blankWidthCm} × {p.blankLengthCm} cm (SL: {p.quantity})
-                    </span>
+            {columnResult && (
+              <>
+                {/* Thông số then chốt cho thợ máy cưa */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
+                  <div className="bg-amber-500/15 border border-amber-500/60 p-2.5 rounded flex flex-col items-center justify-center">
+                    <span className="text-[11px] font-sans font-bold text-amber-400">GÓC VÁT LƯỠI CƯA (α)</span>
+                    <span className="text-xl font-bold text-amber-300">{columnResult.bladeTiltAngleDeg}°</span>
+                    <span className="text-[10px] text-slate-400 font-sans">α = 180° / {facetCount}</span>
                   </div>
-                  <ul className="text-[11px] text-slate-400 list-disc list-inside">
-                    {p.markingInstructions.map((m, idx) => (
-                      <li key={idx}>{m}</li>
-                    ))}
-                  </ul>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Bề Rộng Ngoài Nan Đá</div>
+                    <div className="text-emerald-400 font-bold">{columnResult.staveOuterWidthCm} cm</div>
+                    <div className="text-[10px] text-slate-400 font-sans">Bề rộng trong: {columnResult.staveInnerWidthCm} cm</div>
+                  </div>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Phôi Xẻ An Toàn</div>
+                    <div className="text-sky-300 font-bold">
+                      {columnResult.blankWidthCm} × {colHeight} cm
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-sans">Đủ thịt mài tròn</div>
+                  </div>
+                  <div className="bg-slate-950 p-2 rounded border border-slate-800">
+                    <div className="text-[10px] text-slate-400 font-sans">Tổng Số Nan Cần Xẻ</div>
+                    <div className="text-amber-400 font-bold">{columnResult.facetCount} thanh phôi</div>
+                    <div className="text-[10px] text-slate-400 font-sans">Khép kín 360°</div>
+                  </div>
                 </div>
-              ))}
-            </div>
+              </>
+            )}
           </div>
 
-          {/* Quy trình thợ đá gia công & siết đai cột tròn */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
-            <span className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
-              <Wrench className="w-4 h-4" />
-              Quy Trình Gia Công Nan & Bo Tròn Thân Cột Thực Chiến
-            </span>
-            <div className="space-y-1.5">
-              {columnResult.craftsmanSteps.map((step, i) => (
-                <div key={i} className="text-xs text-slate-300 bg-slate-900/60 p-2 rounded border border-slate-800/80">
-                  {step}
+          {columnResult && (
+            <>
+              {/* SVG Sơ Đồ Cắt Ngang Cột Tròn Ghép Múi */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  Sơ Đồ Ghép Khối {facetCount} Múi & Đường Bo Tròn Hoàn Thiện
+                </span>
+                <svg
+                  viewBox="0 0 300 240"
+                  className="w-full max-w-sm h-56 bg-slate-900 rounded-lg border border-slate-800 shadow-inner"
+                >
+                  {/* Vòng tròn hoàn thiện */}
+                  <circle cx="150" cy="120" r="85" fill="none" stroke="#f59e0b" strokeWidth="2" strokeDasharray="3 2" />
+
+                  {/* Vòng tròn cốt bê tông */}
+                  <circle cx="150" cy="120" r="55" fill="#1e293b" stroke="#475569" strokeWidth="1.5" />
+                  <text x="150" y="118" textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
+                    CỐT BÊ TÔNG
+                  </text>
+                  <text x="150" y="132" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="monospace">
+                    D = {rawDiameter} cm
+                  </text>
+
+                  {/* Các tia vát mòi 360° / n */}
+                  {Array.from({ length: facetCount }).map((_, idx) => {
+                    const angle = (idx * 360) / facetCount;
+                    const rad = (angle * Math.PI) / 180;
+                    const x1 = 150 + 55 * Math.cos(rad);
+                    const y1 = 120 + 55 * Math.sin(rad);
+                    const x2 = 150 + 88 * Math.cos(rad);
+                    const y2 = 120 + 88 * Math.sin(rad);
+                    return <line key={idx} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ef4444" strokeWidth="1.5" />;
+                  })}
+
+                  <text x="150" y="225" textAnchor="middle" fill="#fbbf24" fontSize="10" fontWeight="bold">
+                    Đường Kính Hoàn Thiện: D = {columnResult.finishDiameterCm} cm ({facetCount} Múi Líp Vát {columnResult.bladeTiltAngleDeg}°)
+                  </text>
+                </svg>
+              </div>
+
+              {/* Danh mục phôi cắt */}
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="text-xs font-bold text-amber-400">
+                    Phôi Cắt Xẻ Nan Đá ({columnResult.cutPieces.length} hạng mục)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleApplyPieces(
+                        columnResult.cutPieces,
+                        `Cột tròn D=${columnResult.finishDiameterCm}cm (${facetCount} múi)`
+                      )
+                    }
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-1.5 shadow"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm vào Danh Sách Cắt Phôi</span>
+                  </button>
                 </div>
-              ))}
-            </div>
-          </div>
+
+                <div className="space-y-2">
+                  {columnResult.cutPieces.map((p) => (
+                    <div key={p.id} className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs flex flex-col gap-1">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-slate-200">{p.partName}</span>
+                        <span className="font-mono text-emerald-400 font-bold">
+                          {p.blankWidthCm} × {p.blankLengthCm} cm (SL: {p.quantity})
+                        </span>
+                      </div>
+                      <ul className="text-[11px] text-slate-400 list-disc list-inside">
+                        {p.markingInstructions.map((m, idx) => (
+                          <li key={idx}>{m}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quy trình thợ đá gia công & siết đai cột tròn */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+                <span className="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                  <Wrench className="w-4 h-4" />
+                  Quy Trình Gia Công Nan & Bo Tròn Thân Cột Thực Chiến
+                </span>
+                <div className="space-y-1.5">
+                  {columnResult.craftsmanSteps.map((step, i) => (
+                    <div key={i} className="text-xs text-slate-300 bg-slate-900/60 p-2 rounded border border-slate-800/80">
+                      {step}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

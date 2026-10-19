@@ -357,7 +357,7 @@ export function createHV02ConfirmationFingerprint(data: {
   const thk = Number(data.stoneThicknessMm);
   const light = String(data.lightMaterial || '').trim();
   const dark = String(data.darkMaterial || '').trim();
-  return `HV02-CONFIRMED-R${R}-r${r}-ROT${rot}-GAP${gap}-THK${thk}-MAT:${light}::${dark}`;
+  return `HV02-CONFIRMED-R${R}-r${r}-ROT${rot}-GAP${gap}-THK${thk}-MAT:${JSON.stringify([light, dark])}`;
 }
 
 export function generateHV02ConfirmationSignature(data: {
@@ -401,11 +401,15 @@ export function verifyHV02Confirmation(data: HV02WorkItemData): boolean {
   // Đối chiếu snapshot/fingerprint dữ liệu với chữ ký SHA-256 hoặc legacy fingerprint
   const rawFingerprint = createHV02ConfirmationFingerprint(data);
   const expectedSig = generateHV02ConfirmationSignature(data);
-  const sha256Hex = computeSha256Hex(rawFingerprint);
+  const legacyRaw = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-ROT${Number(data.rotationDeg || 0)}-GAP${Number(data.jointGapMm || 0)}-THK${Number(data.stoneThicknessMm)}-MAT:${String(data.lightMaterial || '').trim()}::${String(data.darkMaterial || '').trim()}`;
+  const legacySha = `HV02-CONFIRMED-R${Number(data.outerR)}-r${Number(data.innerR)}-SHA256:${computeSha256Hex(legacyRaw)}`;
+
   const isValidSig =
     data.confirmationSignature === expectedSig ||
+    data.confirmationSignature === legacySha ||
     data.confirmationSignature === rawFingerprint ||
-    data.confirmationSignature.endsWith(sha256Hex);
+    data.confirmationSignature === legacyRaw;
+
   if (!isValidSig) {
     return false;
   }

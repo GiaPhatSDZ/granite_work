@@ -26,13 +26,19 @@ import {
 describe('Harness² Invariant Verification (INV)', () => {
   it('INV-01: Mốc cuối kéo thước khép đúng 100% chiều dài hoàn thiện', () => {
     const r = calcRawBrickStepDivision({
-      rawBrickLengthCm: 142.7,
+      totalBrickLengthCm: 142.7,
       stepCount: 5,
       firstRiserOffsetCm: 2.5,
       lastRiserOffsetCm: 3.0,
+      nosingCm: 2.0,
+      overlapCm: 1.0,
     });
+    expect(r.totalFinishLengthCm).toBe(142.2);
+    expect(r.riserToRiserCm).toBeCloseTo(28.44, 5);
+    expect(r.exposedWidthCm).toBeCloseTo(30.44, 5);
+    expect(r.cutWidthCm).toBeCloseTo(31.44, 5);
     const lastMark = r.tapeMarksFromRiser1Cm[r.tapeMarksFromRiser1Cm.length - 1];
-    expect(lastMark).toBeCloseTo(r.totalFinishLengthCm, 5);
+    expect(lastMark).toBe(142.2);
   });
 
   it('INV-02: Mọi phôi đà và đáy đà mặt tiền đều <= maxSlabLength', () => {

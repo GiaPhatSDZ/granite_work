@@ -26,7 +26,7 @@
   - Góc ở tâm: $\theta = 4 \arctan\left(\frac{2h}{C}\right)$.
 - **Bất biến**:
   - Với nửa vòng tròn ($h = C/2$): $\theta \equiv 180^\circ$ (không để sai số làm tròn $R$ kéo lệch về $174.9^\circ$).
-  - Với cung lớn ($h > C/2$): $\theta > 180^\circ$, bề rộng phôi bao tối thiểu là $2R$, chiều dài phôi bao là $R + h$.
+  - Với cung lớn ($h > C/2$): $\theta > 180^\circ$, bề ngang cực đại nhô sang hai bên là $2R$ (từ $C/2 - R$ đến $C/2 + R$), bề cao phôi bao là $W_{\text{stone}} + h + \text{cutMargin}$.
   - Với vành bậc cong: bắt buộc $0 < W_{\text{stone}} < R$. Cấm tự ý sửa $R_{\text{inner}}$ nếu $W_{\text{stone}} \ge R$.
 
 ### INV-05: Kiểm định xuyên thủng mối ghép khi mài tròn cột (F03-02)

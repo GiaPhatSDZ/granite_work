@@ -25,6 +25,7 @@ import {
   db,
   createNewProject,
   addWorkItem,
+  updateWorkItem,
   deleteWorkItem,
   exportProjectData,
   importProjectData,
@@ -99,6 +100,8 @@ export function App() {
   // Modal Cẩm nang hình học thực hành Bài HV02 (Sao 8 cánh)
   const [showHV02Guide, setShowHV02Guide] = useState<boolean>(false);
   const [activeHV02WorkItemId, setActiveHV02WorkItemId] = useState<number | undefined>(undefined);
+  // Theo dõi ID hạng mục hồ sơ đang mở sửa (chu trình X02-R1)
+  const [activeEditingWorkItemId, setActiveEditingWorkItemId] = useState<number | null>(null);
 
   // Điều hướng 5 Phân Hệ Trọng Tâm + Thư Viện Cả Căn Nhà
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -681,19 +684,33 @@ export function App() {
       alert('Danh sách phôi cắt đang trống hoặc bị lỗi.');
       return;
     }
-    await addWorkItem({
-      projectId: selectedProjectId,
-      name: `${categoryName} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
-      category,
-      inputMeasurements,
-      generatedCutList: cutList,
-    });
-    const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
-    setCurrentWorkItems(items);
-    alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
+    if (activeEditingWorkItemId) {
+      await updateWorkItem(activeEditingWorkItemId, {
+        name: `${categoryName} (Cập nhật ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
+        category,
+        inputMeasurements,
+        generatedCutList: cutList,
+      });
+      const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
+      setCurrentWorkItems(items);
+      alert(`Đã cập nhật hạng mục "${categoryName}" (ID: #${activeEditingWorkItemId}) vào hồ sơ công trình thành công!`);
+    } else {
+      const newId = await addWorkItem({
+        projectId: selectedProjectId,
+        name: `${categoryName} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
+        category,
+        inputMeasurements,
+        generatedCutList: cutList,
+      });
+      const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
+      setCurrentWorkItems(items);
+      setActiveEditingWorkItemId(newId);
+      alert(`Đã lưu "${categoryName}" vào hồ sơ công trình thành công!`);
+    }
   };
 
   const handleRestoreWorkItem = (item: WorkItemRecord) => {
+    setActiveEditingWorkItemId(item.id ?? null);
     const inp = item.inputMeasurements;
     if (!inp) return;
     switch (item.category) {
@@ -865,6 +882,9 @@ export function App() {
     if (!itemId) return;
     if (confirm('Bạn có chắc chắn muốn xóa hạng mục này khỏi hồ sơ công trình?')) {
       await deleteWorkItem(itemId);
+      if (activeEditingWorkItemId === itemId) {
+        setActiveEditingWorkItemId(null);
+      }
       if (selectedProjectId) {
         const items = await loadAuthoritativeProjectWorkItems(selectedProjectId);
         setCurrentWorkItems(items);
@@ -2994,8 +3014,29 @@ export function App() {
               </button>
             </div>
 
+            {activeEditingWorkItemId && (
+              <div className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-2.5 px-3 flex items-center justify-between text-xs text-amber-200">
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  Đang sửa hồ sơ hạng mục: <strong>#{activeEditingWorkItemId}</strong> ({currentWorkItems.find(i => i.id === activeEditingWorkItemId)?.name || 'Hạng mục'})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveEditingWorkItemId(null);
+                    setF02Measurements(null);
+                    setF03Measurements(null);
+                  }}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded text-[11px] font-semibold border border-slate-700 transition"
+                >
+                  + Tạo mới (Bỏ liên kết sửa)
+                </button>
+              </div>
+            )}
+
             {tab3Mode === 'column_facade' && (
               <ColumnAndFacadeWorkbench
+                key={activeEditingWorkItemId ? `edit-${activeEditingWorkItemId}` : f02Measurements ? JSON.stringify(f02Measurements) : 'default-col'}
                 initialValues={f02Measurements}
                 onAddCutPieces={(pieces, categoryName, measurements) =>
                   handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)
@@ -3005,6 +3046,7 @@ export function App() {
 
             {tab3Mode === 'curved_stone' && (
               <CurvedStoneWorkbench
+                key={activeEditingWorkItemId ? `edit-${activeEditingWorkItemId}` : f03Measurements ? JSON.stringify(f03Measurements) : 'default-curved'}
                 initialValues={f03Measurements}
                 onAddCutPieces={(pieces, categoryName, measurements) =>
                   handleSaveWorkItem(categoryName, 'cot_mat_tien', measurements || {}, pieces)

@@ -276,7 +276,7 @@ export const Landing3DViewer: React.FC<Landing3DViewerProps> = ({
       }
 
       // --- BẬC TRÊN (Khi liftPct === 0 thì nằm phẳng Y = 0 cùng bậc dưới) ---
-      // Được tịnh tiến theo vectơ pháp tuyến (shiftX, shiftY) bù dãn phôi lơi mũi + gối cổ khi nhấc
+      // Được dịch chuyển theo vectơ pháp tuyến (shiftX, shiftY) bù dãn phôi lơi mũi + gối cổ khi nhấc
       const topY = liftFactor * riserHeightCm + liftOffset;
 
       // Khi liftPct == 0, bậc trên đóng khít 100% với bậc dưới thành đúng hình chữ nhật phẳng
@@ -463,7 +463,7 @@ export const Landing3DViewer: React.FC<Landing3DViewerProps> = ({
     isDraggingRef.current = false;
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch {}
   };
 
   return (

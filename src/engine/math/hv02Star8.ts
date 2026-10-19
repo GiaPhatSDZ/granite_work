@@ -542,7 +542,7 @@ export function calcHV02Star8(input: HV02Input): HV02Result {
   ];
 
   // Cánh Tối (T - Tay trái đối xứng gương):
-  // Phản chiếu thực qua trục OA: E=(OH, -HE), rồi tịnh tiến +HE để trọn trong phôi
+  // Phản chiếu thực qua trục OA: E=(OH, -HE), rồi dời vị trí +HE để trọn trong phôi
   // Điểm O=(0, HE), Đỉnh A=(safeR, HE), Eo E=(OH, 0)
   const localTriangleDark: Point2D[] = [
     { x: 0, y: HE },         // Tâm O
