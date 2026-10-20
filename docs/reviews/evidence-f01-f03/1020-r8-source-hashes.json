@@ -1,0 +1,18 @@
+[
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\App.tsx",
+    "Hash": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\components\\cad\\CurvedStoneWorkbench.tsx",
+    "Hash": "76A776870DEEE2B460C8BC62171773132663CBBD85758B79C3EA9EA639E6494E"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\src\\engine\\math\\curvedStoneGeometry.ts",
+    "Hash": "07E88B5AE8843BB40A59C24460D43EC12048E6FC304BA1DEBFE15EFFB777DC8F"
+  },
+  {
+    "Path": "D:\\thoda-cad-pro\\docs\\reviews\\g02-r2-lifecycle.test.tsx",
+    "Hash": "20AF1B623B9CA7EA8AE38D58D13D88DD44D5DA99AF1B7F60A9D1D9504E94A34D"
+  }
+]

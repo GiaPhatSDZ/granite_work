@@ -75,6 +75,40 @@ describe('F03: Bộ tính toán hình học thực chiến cho Phần Tròn & Co
       expect(res.craftsmanGuide.compassAdvice).toContain('quá lớn');
       expect(res.craftsmanGuide.compassAdvice).toContain('Không đủ sân quay compa');
     });
+
+    it('hướng dẫn dựng dưỡng cung lớn toàn diện (h > C/2) gồm cả compa tâm thực và uốn nẹp chu vi', () => {
+      // Dây 100cm, Bụng vồng 80cm (cung lớn)
+      const res = calcArcFromChordAndCamber({
+        chordLengthCm: 100,
+        camberCm: 80,
+        stoneWidthCm: 25,
+      });
+
+      expect(res.centralAngleDeg).toBeGreaterThan(180);
+      expect(res.craftsmanGuide.templateAdvice).toContain('Cung lớn');
+      expect(res.craftsmanGuide.templateAdvice).toContain('Quay compa tâm thực');
+      expect(res.craftsmanGuide.templateAdvice).toContain('Uốn nẹp theo thứ tự chu vi');
+      expect(res.craftsmanGuide.templateAdvice).toContain('cực biên trái');
+      expect(res.craftsmanGuide.templateAdvice).toContain('cực biên phải');
+      expect(res.craftsmanGuide.templateAdvice).toContain('đường cắt mép trong');
+    });
+
+    it('tùy biến bù mòi và kích thước chỉ đứng cổ bậc cong', () => {
+      const res = calcArcFromChordAndCamber({
+        chordLengthCm: 200,
+        camberCm: 20,
+        stoneWidthCm: 30,
+        hasRiser: true,
+        riserHeightCm: 16.5,
+        riserMarginCm: 6.0,
+      });
+
+      const riserPiece = res.cutPieces.find((p) => p.id === 'curved_riser_strip');
+      expect(riserPiece).toBeDefined();
+      expect(riserPiece?.blankWidthCm).toBe(16.5);
+      expect(riserPiece?.blankLengthCm).toBe(Math.round((res.arcLengthCm + 6.0) * 10) / 10);
+      expect(riserPiece?.markingInstructions[0]).toContain('+ 6cm bù mòi');
+    });
   });
 
   describe('Chia múi ốp Cột Tròn (calcCircularColumnStaves)', () => {

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import {
   calcRawBrickStepDivision,
   calcBrickOffsetComparison,
-  calcFixedTreadStepDivision,
 } from '../src/engine/math/stepDivision';
 import {
   calcSquareColumnAndBase,

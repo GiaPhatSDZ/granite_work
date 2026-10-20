@@ -3,10 +3,10 @@
  * Dual Recursion Probe for Thợ Đá CAD Pro
  * Tests Invariant-seeking (INV) and Domain Constraints (DOM)
  */
-import { calcRawBrickStepDivision, calcBrickOffsetComparison, calcFixedTreadStepDivision } from '../src/engine/math/stepDivision';
+import { calcRawBrickStepDivision, calcBrickOffsetComparison } from '../src/engine/math/stepDivision';
 import { calcSquareColumnAndBase, calcFacadeLayout } from '../src/engine/math/columnAndFacade';
 import { calcArcFromChordAndCamber, calcCircularColumnStaves } from '../src/engine/math/curvedStoneGeometry';
-import { generateHV02ConfirmationSignature, verifyHV02Confirmation } from '../src/features/contextLibrary/contextStorage';
+import { generateHV02ConfirmationSignature } from '../src/features/contextLibrary/contextStorage';
 
 let passed = 0;
 let failed = 0;

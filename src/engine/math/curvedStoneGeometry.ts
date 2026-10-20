@@ -21,6 +21,8 @@ export interface ArcMeasureParams {
   hasRiser?: boolean;
   /** Chiều cao cổ bậc (cm) */
   riserHeightCm?: number;
+  /** Bù mòi/nối hai đầu phôi cổ bậc uốn cong (cm, mặc định: 4.0cm) */
+  riserMarginCm?: number;
 }
 
 export interface ArcCoordinatePoint {
@@ -38,6 +40,9 @@ export interface ArcMeasureResult {
   stoneWidthCm: number;
   stoneThickMm: number;
   cutMarginCm: number;
+  hasRiser?: boolean;
+  riserHeightCm?: number;
+  riserMarginCm?: number;
 
   /** Bán kính cong chuẩn R (cm) */
   radiusCm: number;
@@ -198,7 +203,17 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
     ? `Bán kính R = ${Math.round(R * 10) / 10}cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.`
     : `Bán kính R = ${Math.round(R * 10) / 10}cm (quá lớn, ${Math.round((R / 100) * 10) / 10}m): Không đủ sân quay compa. Bắt buộc áp dụng Bảng tọa độ đo vồng 1:1 bên dưới để chấm điểm.`;
 
-  const templateAdvice = `Căng sợi dây thẳng dài ${C}cm trên tấm dưỡng (Alu/bìa carton). Đánh dấu các vạch 10cm, đo vuông góc lên một đoạn y tương ứng trong bảng tọa độ. Uốn nẹp nhôm/nhựa qua các đầu đinh chấm điểm và vạch dưỡng 1:1.`;
+  let templateAdvice = '';
+  if (h <= halfC) {
+    templateAdvice = `Căng sợi dây thẳng dài ${C}cm trên tấm dưỡng (Alu/bìa carton). Đánh dấu các vạch 10cm, đo vuông góc lên một đoạn y tương ứng trong bảng tọa độ. Uốn nẹp nhôm/nhựa qua các đầu đinh chấm điểm và vạch đường cong mép ngoài 1:1. Dùng cữ song song lấy vào một đoạn bằng bản rộng W = ${W}cm để vạch đường cong mép trong (Bán kính mép trong R_trong = ${innerRadiusCm}cm).`;
+  } else {
+    const leftBulgeX = Math.round((halfC - R) * 10) / 10;
+    const rightBulgeX = Math.round((halfC + R) * 10) / 10;
+    const bulgeY = Math.round((h - R) * 10) / 10;
+    templateAdvice = `Cung lớn (h = ${h}cm > C/2 = ${halfC}cm, Góc tâm ${centralAngleDeg}° > 180°): Đường cong phình sang 2 bên ra ngoài mốc dây cung.
+- Cách 1 (Quay compa tâm thực): Đóng đinh tâm tại điểm (x = ${Math.round(halfC * 10) / 10}cm, y = ${bulgeY}cm bên dưới đỉnh vồng R = ${R}cm), dùng compa dây/thanh quay bán kính R = ${R}cm vạch mép ngoài, và quay bán kính R_trong = ${innerRadiusCm}cm vạch mép trong.
+- Cách 2 (Uốn nẹp theo thứ tự chu vi đường cong): Uốn nẹp bắt đầu từ mút (0, 0) -> vòng sang cực biên trái (${leftBulgeX}cm, ${bulgeY}cm) -> qua các điểm đo vồng lên đỉnh bụng (${Math.round(halfC * 10) / 10}cm, ${h}cm) -> vòng qua cực biên phải (${rightBulgeX}cm, ${bulgeY}cm) -> về mút kết thúc (${C}cm, 0). Sau khi hoàn thành mép ngoài, dùng cữ song song vạch vào bản rộng W = ${W}cm để được đường cắt mép trong.`;
+  }
 
   const cutPieces: StoneCutPiece[] = [
     {
@@ -217,16 +232,18 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
     },
   ];
 
+  const riserMargin = Number(params.riserMarginCm ?? 4.0);
   if (params.hasRiser && params.riserHeightCm && params.riserHeightCm > 0) {
+    const riserBlankLen = Math.round((arcLengthCm + riserMargin) * 10) / 10;
     cutPieces.push({
       id: 'curved_riser_strip',
       partName: `Chỉ đứng cổ bậc uốn cong (Dài cung L = ${arcLengthCm}cm)`,
       colorRole: 'core_dark',
       quantity: 1,
       blankWidthCm: params.riserHeightCm,
-      blankLengthCm: Math.round((arcLengthCm + 4) * 10) / 10,
+      blankLengthCm: riserBlankLen,
       markingInstructions: [
-        `Chiều dài phôi cổ bậc: ${Math.round((arcLengthCm + 4) * 10) / 10}cm (chiều dài cung thực tế ${arcLengthCm}cm + 4cm bù mòi hai đầu).`,
+        `Chiều dài phôi cổ bậc: ${riserBlankLen}cm (chiều dài cung thực tế ${arcLengthCm}cm + ${riserMargin}cm bù mòi hai đầu).`,
         'Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.',
       ],
       edgeFinishing: 'Khía rãnh uốn cong hoặc chia đoạn mòi',
@@ -239,6 +256,9 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
     stoneWidthCm: W,
     stoneThickMm: thickMm,
     cutMarginCm: margin,
+    hasRiser: Boolean(params.hasRiser),
+    riserHeightCm: params.hasRiser ? params.riserHeightCm : undefined,
+    riserMarginCm: params.hasRiser ? riserMargin : undefined,
     radiusCm: R,
     outerRadiusCm,
     innerRadiusCm,

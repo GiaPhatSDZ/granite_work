@@ -1,0 +1,70 @@
+{
+  "project": {
+    "name": "CONTROL G02 c0da5d0 (Khôi phục)",
+    "measuringDate": "2026-10-20",
+    "address": "QA local",
+    "notes": "Not for cutting",
+    "defaultParams": {
+      "stoneMaterial": "granite_18mm",
+      "stoneThicknessMm": 18,
+      "mortarOffsetCm": 3,
+      "nosingCm": 2,
+      "overlapTamCapCm": 0.5,
+      "overlapCauThangCm": 2,
+      "bladeKerfMm": 2
+    },
+    "createdAt": 1792454327832,
+    "updatedAt": 1792454327832,
+    "id": 1
+  },
+  "items": [
+    {
+      "name": "Đá cong Dây 220cm - Vồng 40cm (Cập nhật 07:00)",
+      "category": "cot_mat_tien",
+      "inputMeasurements": {
+        "moduleType": "curved_stone_arc",
+        "tab3Mode": "curved_stone",
+        "subTab": "arc",
+        "chordC": 220,
+        "camberH": 40,
+        "stoneWidthW": 30,
+        "stoneThickMm": 18,
+        "cutMargin": 2
+      },
+      "generatedCutList": [
+        {
+          "id": "curved_stone_blank",
+          "partName": "Phôi bao đá cong (Dây 220cm, Vồng 40cm)",
+          "colorRole": "primary_light",
+          "quantity": 1,
+          "blankWidthCm": 72,
+          "blankLengthCm": 224,
+          "markingInstructions": [
+            "Khổ phôi bao chữ nhật: 72cm × 224cm.",
+            "Đã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.",
+            "Bán kính ngoài R = 171.3cm, Bán kính trong R = 141.3cm."
+          ],
+          "edgeFinishing": "Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn"
+        }
+      ],
+      "projectId": 1,
+      "createdAt": 1792454327832,
+      "updatedAt": 1792454419872,
+      "id": 1
+    },
+    {
+      "name": "QA F03 chuan 210-30",
+      "category": "cot_mat_tien",
+      "inputMeasurements": {
+        "subTab": "arc",
+        "chordC": 210,
+        "camberH": 30
+      },
+      "generatedCutList": [],
+      "projectId": 1,
+      "createdAt": 1792454327832,
+      "updatedAt": 1792454327832,
+      "id": 2
+    }
+  ]
+}

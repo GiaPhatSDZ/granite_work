@@ -56,6 +56,7 @@ export interface SquareColumnResult {
   baseConfig?: {
     tier1: { widthCm: number; depthCm: number; heightCm: number; flareCm: number };
     tier2?: { widthCm: number; depthCm: number; heightCm: number; flareCm: number };
+    shoulder?: { widthCm: number; depthCm: number; flareStepCm: number };
     capWidthCm: number;
     capDepthCm: number;
   };
@@ -207,6 +208,37 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
         markingInstructions: [`Phôi đế cấp 2 mặt hông: Dài ${t2D}cm × Cao ${t2H}cm, líp mòi 45°.`],
         edgeFinishing: 'Líp mòi 45° hai cạnh đứng và cạnh trên',
       });
+
+      // Phôi nẹp mặt vai ngang giật giữa cấp 1 và cấp 2 (che phủ mặt vai gián tiếp)
+      const shoulderFlare = Math.round((t1Flare - t2Flare) * 10) / 10;
+      if (shoulderFlare > 0 && params.hasBaseCap !== false) {
+        cutPieces.push({
+          id: 'base_tier1_shoulder_front_back',
+          partName: 'Mặt vai ngang cấp 1: Trước & sau (2 thanh)',
+          colorRole: 'core_dark',
+          quantity: 2,
+          blankWidthCm: Math.round((shoulderFlare + 2) * 10) / 10,
+          blankLengthCm: t1W + 2,
+          markingInstructions: [
+            `Cắt 2 thanh nẹp mặt vai trước/sau: Dài ${t1W + 2}cm (phủ bì ${t1W}cm + 2cm bù mòi 45°).`,
+            `Bản rộng che vai ${Math.round((shoulderFlare + 2) * 10) / 10}cm (độ giật ${shoulderFlare}cm + 2cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.`,
+          ],
+          edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
+        });
+        cutPieces.push({
+          id: 'base_tier1_shoulder_sides',
+          partName: 'Mặt vai ngang cấp 1: Hai bên hông (2 thanh)',
+          colorRole: 'core_dark',
+          quantity: 2,
+          blankWidthCm: Math.round((shoulderFlare + 2) * 10) / 10,
+          blankLengthCm: t1D + 2,
+          markingInstructions: [
+            `Cắt 2 thanh nẹp mặt vai hai bên hông: Dài ${t1D + 2}cm (phủ bì ${t1D}cm + 2cm bù mòi 45°).`,
+            `Bản rộng che vai ${Math.round((shoulderFlare + 2) * 10) / 10}cm. Líp 45° hai đầu.`,
+          ],
+          edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
+        });
+      }
     }
 
     // Tấm nắp đậy chân cột (mặt bằng nằm ngang đậy lên đế, khoét lỗ ôm thân cột)
@@ -244,7 +276,10 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
     baseConfig = {
       tier1: { widthCm: t1W, depthCm: t1D, heightCm: t1H, flareCm: t1Flare },
       ...(tierCount === 2
-        ? { tier2: { widthCm: t2W, depthCm: t2D, heightCm: t2H, flareCm: t2Flare } }
+        ? {
+            tier2: { widthCm: t2W, depthCm: t2D, heightCm: t2H, flareCm: t2Flare },
+            shoulder: { widthCm: t1W, depthCm: t1D, flareStepCm: Math.round((t1Flare - t2Flare) * 10) / 10 },
+          }
         : {}),
       capWidthCm: capW,
       capDepthCm: capD,
@@ -253,10 +288,10 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
 
   const craftsmanGuidelines = [
     'Bước 1 — Thả dây dọi 4 góc: Căng dây dọi lấy tim cốt bê tông thô, kiểm tra độ nghiêng vặn của cốt để chừa khoảng hở keo tối thiểu 2.0cm.',
-    'Bước 2 — Khoan cấy râu inox / Bắt bát: Khoan lỗ đóng râu inox phi 6 hoặc bắt bát kẹp đá cố định vào bê tông, cách khoảng 60 - 80cm dọc theo chiều cao thân cột.',
-    'Bước 3 — Lấy thăng bằng & Dựng chân đế: Ráp khung đế chân cột trước, dùng thước thủy cân bằng bọt nước thật phẳng rồi đổ vữa lót chèn đặc bên trong.',
+    'Bước 2 — Khoan cấy râu inox / Bắt bát: Khoan cấy râu inox phi 6 hoặc bắt bát kẹp đá cố định vào bê tông (cự ly tham khảo 60 - 80cm dọc theo chiều cao thân cột tùy kết cấu và độ cứng đá).',
+    'Bước 3 — Lấy thăng bằng & Dựng chân đế: Ráp khung đế chân cột trước (gồm các mặt đứng và nẹp mặt vai che gián tiếp), dùng thước thủy cân bằng bọt nước thật phẳng rồi đổ vữa lót chèn đặc bên trong.',
     'Bước 4 — Dựng tấm thân cột & Kẹp góc: Dựng 2 tấm mặt trước và sau, dùng kẹp góc chữ C và băng keo sợi thủy tinh cố định đường líp 45° khít mí ron.',
-    'Bước 5 — Đổ keo góc & Chèn vữa chống rỗng: Rót keo Epoxy chuyên dụng vào góc líp 45°, đổ vữa xi măng loãng chống rỗng ruột thân cột (đổ từng đợt 1m/lần tránh bục vỡ tấm đá).',
+    'Bước 5 — Đổ keo góc & Chèn vữa chống rỗng: Rót keo Epoxy chuyên dụng vào góc líp 45°, đổ vữa xi măng loãng chống rỗng ruột thân cột (tham khảo đổ từng đợt 1m/lần tránh bục vỡ áp lực). Thời gian tháo nẹp cố định điều chỉnh theo thời tiết và tiêu chuẩn đông kết của keo dán.',
   ];
 
   return {
@@ -522,12 +557,24 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
     });
   }
 
+  let lintelStep5 = '';
+  if (lintelPieceCount === 1) {
+    lintelStep5 = `Bước 5 — Dựng trán đà ngang nguyên tấm: Nâng tấm đà nguyên dài ${totalWidthCm}cm lên hệ bát đỡ, căn chỉnh cân bằng cốt laser, chừa khe ron kỹ thuật 1.5 - 2.0mm với 2 cột biên và siết khóa ngàm bát đỉnh đà.`;
+  } else if (lintelPieceCount === 2) {
+    lintelStep5 = `Bước 5 — Dựng trán đà ngang (2 tấm nối tim cửa): Căn chỉnh tấm đà thứ nhất giáp tim cửa, khóa ngàm bát inox; dựng tiếp tấm đà thứ hai khít mí ron tim cửa (khe ron 1.5 - 2.0mm trám keo Epoxy cùng màu đá), khóa ngàm đỉnh đà.`;
+  } else if (lintelPieceCount === 3 && centerPieceWidthCm && sidePieceWidthCm) {
+    lintelStep5 = `Bước 5 — Dựng trán đà ngang (3 tấm đối xứng): Canh tấm giữa ${centerPieceWidthCm}cm đúng tim cửa, khóa ngàm bát đỉnh đà rồi ghép 2 tấm biên ${sidePieceWidthCm}cm cân xứng 2 bên khít mí ron 1.5 - 2.0mm.`;
+  } else {
+    lintelStep5 = `Bước 5 — Dựng trán đà ngang (${lintelPieceCount} tấm chia đều): Lắp lần lượt từng tấm đà từ một bên cột sang (hoặc từ tim chia sang 2 bên), căn chỉnh khe ron đều 1.5 - 2.0mm giữa các tấm và khóa ngàm bu lông bát inox.`;
+  }
+
   const installationSteps = [
     'Bước 1 — Bắn cốt laser & Thả dọi mặt phẳng: Rà phẳng cốt dầm đà và 2 cột biên, định vị cốt đáy đà ngang và tim cửa chính.',
-    'Bước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, bắt buộc dùng bát inox dày 3mm kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông.',
-    'Bước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo bọt/keo Epoxy chèn khóa chân cột.',
+    'Bước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, bắt buộc dùng bát inox dày 3mm kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông (cự ly tham khảo 60 - 80cm tùy kết cấu và độ cứng đá).',
+    'Bước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo chuyên dụng/vữa chèn khóa chân cột.',
     'Bước 4 — Treo đáy đà (Lòng đà): Bắt giá đỡ đà ngang tạm thời, nâng tấm đáy đà vào ngàm bát inox, chêm nêm keo cứng cáp.',
-    'Bước 5 — Dựng trán đà ngang từ tim ra 2 bên: Canh tấm giữa đúng tim cửa, khóa ngàm bát đỉnh đà rồi ghép 2 tấm biên khít ron 1mm.',
+    lintelStep5,
+    'Bước 6 — Lưu ý ron & phần chừa xẻ: Kích thước phôi đà đã chừa mép xẻ chống mẻ góc; khi lắp thực tế chừa khe ron kỹ thuật 1.5 - 2.0mm trám keo chuyên dụng chống nứt co ngót nhiệt.',
   ];
 
   return {

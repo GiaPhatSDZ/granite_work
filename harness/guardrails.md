@@ -1,6 +1,6 @@
-# BẢO VỆ BẤT BIẾN HỆ THỐNG — HARNESS² GUARDRAILS
+# RÀO CHẮN BẤT BIẾN HỆ THỐNG — INVARIANT & DOMAIN GUARDRAILS
 ## Dự án: Thợ Đá CAD Pro (thoda-cad-pro)
-### Tuân thủ mô hình Google Research Harness² (Dual Recursion: INV & DOM)
+### Hệ thống rào chắn bất biến hình học & ràng buộc nghiệp vụ xưởng đá (INV & DOM)
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### INV-01: Không làm tròn sớm các mốc đo (F01-01)
 - **Quy tắc**: Giữ toàn vẹn độ chính xác số thực dấu phẩy động trong quá trình tính toán mốc kéo thước (`tapeMarksFromRiser1Cm`) và khoảng chia cổ. Chỉ làm tròn ở lớp giao diện người dùng.
-- **Bất biến**: Mốc kéo thước cuối cùng $M_N$ bắt buộc phải khép chính xác 100% bằng tổng chiều dài hoàn thiện danh nghĩa:
+- **Bất biến**: Mốc kéo thước cuối cùng $M_N$ bắt buộc phải khép chính xác bằng tổng chiều dài hoàn thiện danh nghĩa:
   $$\text{tapeMarks}[N] \equiv \text{totalFinishLengthCm}$$
   Tuyệt đối không để xảy ra sai số tích lũy (ví dụ hụt 2mm do nhân số khoảng với số làm tròn trước).
 

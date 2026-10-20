@@ -45,6 +45,9 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
   const [stoneWidthW, setStoneWidthW] = useState<number>(initialValues?.stoneWidthW ?? 30);
   const [stoneThickMm, setStoneThickMm] = useState<number>(initialValues?.stoneThickMm ?? 18);
   const [cutMargin, setCutMargin] = useState<number>(initialValues?.cutMargin ?? 2.0);
+  const [hasRiser, setHasRiser] = useState<boolean>(initialValues?.hasRiser ?? false);
+  const [riserHeightCm, setRiserHeightCm] = useState<number>(initialValues?.riserHeightCm ?? 15);
+  const [riserMarginCm, setRiserMarginCm] = useState<number>(initialValues?.riserMarginCm ?? 4.0);
 
   // --- STATE CỘT TRÒN CHIA MÚI ---
   const [rawDiameter, setRawDiameter] = useState<number>(initialValues?.rawDiameter ?? 36);
@@ -82,12 +85,15 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
         stoneWidthCm: stoneWidthW,
         stoneThickMm,
         cutMarginCm: cutMargin,
+        hasRiser,
+        riserHeightCm: hasRiser ? riserHeightCm : undefined,
+        riserMarginCm: hasRiser ? riserMarginCm : undefined,
       });
       return { success: true as const, result: res, error: null };
     } catch (err: any) {
       return { success: false as const, result: null, error: err.message || 'Lỗi tính toán cung tròn' };
     }
-  }, [chordC, camberH, stoneWidthW, stoneThickMm, cutMargin]);
+  }, [chordC, camberH, stoneWidthW, stoneThickMm, cutMargin, hasRiser, riserHeightCm, riserMarginCm]);
 
   // Khớp xác nhận: số đo hiện tại phải khớp chính xác snapshot đã xác nhận
   const arcMatchesConfirmed =
@@ -287,6 +293,43 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-amber-300 font-mono"
                 />
               </div>
+            </div>
+
+            {/* Tùy chọn phôi chỉ đứng cổ bậc uốn cong */}
+            <div className="flex flex-wrap items-center gap-3 bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer text-slate-300 font-medium">
+                <input
+                  type="checkbox"
+                  checked={hasRiser}
+                  onChange={(e) => setHasRiser(e.target.checked)}
+                  className="rounded bg-slate-900 border-slate-700 text-amber-500 focus:ring-0"
+                />
+                <span>Kèm phôi chỉ cổ bậc cong (Ốp cổ bậc)</span>
+              </label>
+              {hasRiser && (
+                <div className="flex items-center gap-3 pl-2 border-l border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 text-[11px]">Cao cổ (cm):</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={riserHeightCm}
+                      onChange={(e) => setRiserHeightCm(Number(e.target.value))}
+                      className="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 font-mono"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 text-[11px]">Bù mòi nối (cm):</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={riserMarginCm}
+                      onChange={(e) => setRiserMarginCm(Number(e.target.value))}
+                      className="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 font-mono"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {!arcCalc.success && arcCalc.error && (

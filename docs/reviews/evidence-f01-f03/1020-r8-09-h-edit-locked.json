@@ -1,0 +1,17 @@
+{
+  "buttons": [
+    {
+      "disabled": false,
+      "label": "Xác nhận số đo đã đo lại"
+    }
+  ],
+  "drawing": [],
+  "inputs": [
+    "220",
+    "41",
+    "30",
+    "18",
+    "2"
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL G02 c0da5d0 (Khôi phục)\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\nĐang sửa hồ sơ hạng mục:\n#1\n(QA F03 thieu C-h - chi co tc fields)\n+ Tạo mới (Bỏ liên kết sửa)\n1. Đo 2 Số Ra Cung Tròn & Dưỡng 1:1\n2. Chia Múi Ốp Cột Tròn & Góc Vát Cưa\nĐo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình\nĐang chờ xác nhận số đo\nDây cung C (cm)\nĐộ vồng bụng h (cm)\nBản rộng mặt W (cm)\nDày đá (mm)\nBù mép xẻ (cm)\n⚠️ Bản lưu cung tròn không rõ dây cung C và độ vồng h (chỉ có dữ liệu tam cấp). Chưa cho xuất lệnh cắt; vui lòng nhập lại hai số đo trên.\nXác nhận số đo đã đo lại"
+}

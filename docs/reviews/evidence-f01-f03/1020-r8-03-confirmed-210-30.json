@@ -1,0 +1,23 @@
+{
+  "buttons": [
+    {
+      "disabled": false,
+      "label": "Sao Chép Bảng"
+    },
+    {
+      "disabled": false,
+      "label": "Thêm vào Danh Sách Cắt Phôi"
+    }
+  ],
+  "drawing": [
+    "Phôi bao: 62 × 214 cmDÂY CUNG C = 210 cmh = 30cm (63.782°)"
+  ],
+  "inputs": [
+    "210",
+    "30",
+    "30",
+    "18",
+    "2"
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL G02 c0da5d0 (Khôi phục)\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\nĐang sửa hồ sơ hạng mục:\n#1\n(QA F03 thieu C-h - chi co tc fields)\n+ Tạo mới (Bỏ liên kết sửa)\n1. Đo 2 Số Ra Cung Tròn & Dưỡng 1:1\n2. Chia Múi Ốp Cột Tròn & Góc Vát Cưa\nĐo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình\nBán Kính R = 198.75 cm (1.99 m)\nDây cung C (cm)\nĐộ vồng bụng h (cm)\nBản rộng mặt W (cm)\nDày đá (mm)\nBù mép xẻ (cm)\nBán Kính Ngoài / Trong\n198.8 / 168.8 cm\nDài Cung L (Cắt cổ bậc)\n221.2 cm\nGóc Ở Tâm θ\n63.782°\nKhổ Phôi Bao Chữ Nhật\n62 × 214 cm\nChỉ dẫn lấy dưỡng: Bán kính R = 198.8cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.\nSƠ ĐỒ DÂY CUNG, ĐỘ VỒNG & KHỔ PHÔI BAO CẮT LỌNG\nPhôi bao: 62 × 214 cm\nDÂY CUNG C = 210 cm\nh = 30cm (63.782°)\nBảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)\nDùng khi R lớn không thể quay compa. Thợ đo thước dây, chấm điểm theo bảng tọa độ rồi nối dưỡng.\nSao Chép Bảng\nVạch trên Dây Cung x (cm)\tĐo Vồng Lên y (cm)\tGhi Chú Vị Trí\n0 cm\t0 cm\tĐầu mút mốc dây cung (Gốc 0)\n10 cm\t5.8 cm\t—\n20 cm\t10.9 cm\t—\n30 cm\t15.3 cm\t—\n40 cm\t19.1 cm\t—\n50 cm\t22.2 cm\t—\n60 cm\t24.8 cm\t—\n70 cm\t26.9 cm\t—\n80 cm\t28.4 cm\t—\n90 cm\t29.4 cm\t—\n100 cm\t29.9 cm\t—\n105 cm\t30 cm\tĐỉnh bụng vồng chính giữa (Đo cao nhất)\n110 cm\t29.9 cm\t—\n120 cm\t29.4 cm\t—\n130 cm\t28.4 cm\t—\n140 cm\t26.9 cm\t—\n150 cm\t24.8 cm\t—\n160 cm\t22.2 cm\t—\n170 cm\t19.1 cm\t—\n180 cm\t15.3 cm\t—\n190 cm\t10.9 cm\t—\n200 cm\t5.8 cm\t—\n210 cm\t0 cm\tĐầu mút cuối dây cung\nPhôi Cắt Xẻ Chi Tiết (1 hạng mục)\nThêm vào Danh Sách Cắt Phôi\nPhôi bao đá cong (Dây 210cm, Vồng 30cm)\n62 × 214 cm\nKhổ phôi bao chữ nhật: 62cm × 214cm.\nĐã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.\nBán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm."
+}

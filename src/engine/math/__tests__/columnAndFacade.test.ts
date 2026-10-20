@@ -78,11 +78,16 @@ describe('F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giậ
       expect(res.baseConfig?.tier2?.widthCm).toBe(42.6);
       expect(res.baseConfig?.tier2?.heightCm).toBe(10);
       expect(res.baseConfig?.capWidthCm).toBe(42.6);
+      expect(res.baseConfig?.shoulder?.flareStepCm).toBe(2.5);
 
-      // Phôi: 2 thân cột + 2 cấp 1 (mặt + hông) + 2 cấp 2 (mặt + hông) + 2 nắp đậy (trước/sau + hông) = 8 danh mục phôi
-      expect(res.cutPieces.length).toBe(8);
+      // Phôi: 2 thân cột + 2 cấp 1 (mặt + hông) + 2 cấp 2 (mặt + hông) + 2 vai cấp 1 + 2 nắp đậy (trước/sau + hông) = 10 danh mục phôi
+      expect(res.cutPieces.length).toBe(10);
       const capPieces = res.cutPieces.filter((p) => p.id.startsWith('base_cap'));
+      const shoulderPieces = res.cutPieces.filter((p) => p.id.startsWith('base_tier1_shoulder'));
       expect(capPieces.length).toBe(2);
+      expect(shoulderPieces.length).toBe(2);
+      expect(shoulderPieces[0].blankLengthCm).toBe(49.6); // 47.6 + 2
+      expect(shoulderPieces[0].blankWidthCm).toBe(4.5); // 2.5 + 2
       expect(capPieces[0].quantity).toBe(2);
       expect(capPieces[1].quantity).toBe(2);
     });
@@ -140,6 +145,57 @@ describe('F02: Bộ tính toán bóc tách phôi Cột vuông, Chân cột giậ
       expect(centerPiece?.blankLengthCm).toBe(182);
       expect(sidePiece?.blankLengthCm).toBe(79);
       expect(sidePiece?.quantity).toBe(2);
+
+      // Bước 5 hướng dẫn chuẩn cho 3 tấm đối xứng qua tim
+      expect(res.installationSteps[4]).toContain('3 tấm đối xứng');
+      expect(res.installationSteps[4]).toContain('Canh tấm giữa 182cm đúng tim cửa');
+      expect(res.installationSteps[5]).toContain('khe ron kỹ thuật 1.5 - 2.0mm');
+    });
+
+    it('thích ứng hướng dẫn lắp dựng đà ngang theo từng phương án chia (1 tấm, 2 tấm, K tấm)', () => {
+      // 1 tấm
+      const res1 = calcFacadeLayout({
+        clearSpanWidthCm: 100,
+        leftColumnWidthCm: 25,
+        rightColumnWidthCm: 25,
+        columnHeightCm: 260,
+        lintelHeightCm: 40,
+        soffitDepthCm: 20,
+        columnReturnDepthCm: 15,
+        maxSlabLengthCm: 220,
+      });
+      expect(res1.lintelJointLayout.pieceCount).toBe(1);
+      expect(res1.installationSteps[4]).toContain('nguyên tấm');
+
+      // 2 tấm
+      const res2 = calcFacadeLayout({
+        clearSpanWidthCm: 240,
+        leftColumnWidthCm: 25,
+        rightColumnWidthCm: 25,
+        columnHeightCm: 260,
+        lintelHeightCm: 40,
+        soffitDepthCm: 20,
+        columnReturnDepthCm: 15,
+        maxSlabLengthCm: 200,
+      });
+      if (res2.lintelJointLayout.pieceCount === 2) {
+        expect(res2.installationSteps[4]).toContain('2 tấm nối tim cửa');
+      }
+
+      // K tấm không đối xứng (cột lệch)
+      const resK = calcFacadeLayout({
+        clearSpanWidthCm: 350,
+        leftColumnWidthCm: 30,
+        rightColumnWidthCm: 50,
+        columnHeightCm: 260,
+        lintelHeightCm: 40,
+        soffitDepthCm: 20,
+        columnReturnDepthCm: 15,
+        maxSlabLengthCm: 150,
+      });
+      expect(resK.lintelJointLayout.pieceCount).toBeGreaterThanOrEqual(3);
+      expect(resK.installationSteps[4]).toContain('chia đều');
+      expect(resK.installationSteps[5]).toContain('1.5 - 2.0mm');
     });
   });
 });
