@@ -518,15 +518,20 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
   }
 
   // 4. Các tấm đà ngang theo phân bổ mạch đối xứng
+  const lintelRoughNotice = 'LƯU Ý XƯỞNG: Kích thước trên là phôi thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện).';
+
   if (lintelPieceCount === 1) {
     cutPieces.push({
       id: 'facade_lintel_full',
-      partName: 'Đà ngang mặt tiền (Tấm nguyên liền khối)',
+      partName: 'Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] (Tấm nguyên liền khối)',
       colorRole: 'core_dark',
       quantity: 1,
       blankWidthCm: lintelH,
       blankLengthCm: totalWidthCm,
-      markingInstructions: [`Đà nguyên khối: Dài ${totalWidthCm}cm × Cao ${lintelH}cm. Líp 45° mép trên và 2 đầu hồi.`],
+      markingInstructions: [
+        `Đà nguyên khối: Dài ${totalWidthCm}cm × Cao ${lintelH}cm. Líp 45° mép trên và 2 đầu hồi.`,
+        lintelRoughNotice,
+      ],
       edgeFinishing: 'Líp mòi 45° mép trên và mép dưới tiếp giáp đáy đà',
     });
   } else if (lintelPieceCount === 2) {
@@ -540,44 +545,56 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
 
     cutPieces.push({
       id: 'facade_lintel_halves',
-      partName: 'Đà ngang mặt tiền (2 tấm đối xứng)',
+      partName: 'Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] (2 tấm đối xứng)',
       colorRole: 'core_dark',
       quantity: 2,
       blankWidthCm: lintelH,
       blankLengthCm: halfW,
-      markingInstructions: [`Mỗi tấm đà: Dài ${halfW}cm × Cao ${lintelH}cm. ${jointNote}`],
+      markingInstructions: [
+        `Mỗi tấm đà: Dài ${halfW}cm × Cao ${lintelH}cm. ${jointNote}`,
+        lintelRoughNotice,
+      ],
       edgeFinishing: 'Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối',
     });
   } else if (lintelPieceCount === 3 && centerPieceWidthCm && sidePieceWidthCm) {
     cutPieces.push({
       id: 'facade_lintel_center',
-      partName: 'Đà ngang: Tấm giữa ôm tim cửa',
+      partName: 'Đà ngang [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]: Tấm giữa ôm tim cửa',
       colorRole: 'core_dark',
       quantity: 1,
       blankWidthCm: lintelH,
       blankLengthCm: centerPieceWidthCm,
-      markingInstructions: [`Tấm giữa lấy tim: Dài ${centerPieceWidthCm}cm × Cao ${lintelH}cm.`],
+      markingInstructions: [
+        `Tấm giữa lấy tim: Dài ${centerPieceWidthCm}cm × Cao ${lintelH}cm.`,
+        lintelRoughNotice,
+      ],
       edgeFinishing: 'Líp mòi 45° mép trên/dưới, mài phẳng 2 cạnh đứng nối mạch',
     });
     cutPieces.push({
       id: 'facade_lintel_sides',
-      partName: 'Đà ngang: 2 tấm biên cân xứng 2 đầu',
+      partName: 'Đà ngang [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]: 2 tấm biên cân xứng 2 đầu',
       colorRole: 'core_dark',
       quantity: 2,
       blankWidthCm: lintelH,
       blankLengthCm: sidePieceWidthCm,
-      markingInstructions: [`Hai tấm biên cân đối: Dài ${sidePieceWidthCm}cm × Cao ${lintelH}cm.`],
+      markingInstructions: [
+        `Hai tấm biên cân đối: Dài ${sidePieceWidthCm}cm × Cao ${lintelH}cm.`,
+        lintelRoughNotice,
+      ],
       edgeFinishing: 'Líp mòi 45° mép ngoài và mép trên/dưới',
     });
   } else {
     cutPieces.push({
       id: 'facade_lintel_sections',
-      partName: `Đà ngang mặt tiền (${lintelPieceCount} tấm)`,
+      partName: `Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] (${lintelPieceCount} tấm)`,
       colorRole: 'core_dark',
       quantity: lintelPieceCount,
       blankWidthCm: lintelH,
       blankLengthCm: equalPieceLen,
-      markingInstructions: [`Đà chia ${lintelPieceCount} tấm: Mỗi tấm dài ${equalPieceLen}cm × Cao ${lintelH}cm.`],
+      markingInstructions: [
+        `Đà chia ${lintelPieceCount} tấm: Mỗi tấm dài ${equalPieceLen}cm × Cao ${lintelH}cm.`,
+        lintelRoughNotice,
+      ],
       edgeFinishing: 'Líp mòi 45° mép trên/dưới, mài phẳng các cạnh ghép',
     });
   }

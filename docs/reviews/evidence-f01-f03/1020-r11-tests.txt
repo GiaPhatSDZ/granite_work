@@ -1,0 +1,19 @@
+
+> thoda-cad-pro@0.0.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+································································································································································································································
+
+ Test Files  32 passed (32)
+      Tests  224 passed (224)
+   Start at  20:56:47
+   Duration  17.93s (import 38%, environment 30%, tests 26%, transform 3%, worker 2%)
+
+    Isolate  32 workers spawned · ~991ms startup each (spawn + environment, per file)
+             at least ~9.58s faster with isolate: false — reuses workers across files instead of one per file
+
+
+Exit code: 0

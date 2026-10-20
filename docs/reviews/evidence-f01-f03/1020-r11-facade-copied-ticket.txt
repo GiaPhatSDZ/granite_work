@@ -1,0 +1,52 @@
+📋 BẢNG TỔNG HỢP PHÔI ĐÁ CẮT - CÔNG TRÌNH: CONTROL P2 45f7414
+Ngày xuất phiếu: 20/10/2026
+==============================================
+
+[🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)]
+1. Chân cột cấp 1: Mặt trước & sau: Dài 15cm × Rộng 47.6cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh đứng và cạnh trên
+   - Lấy dấu: Phôi đế cấp 1: Dài 47.6cm × Cao 15cm, líp 45° 2 đầu hồi.
+2. Chân cột cấp 1: Hai mặt hông: Dài 15cm × Rộng 97.6cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh đứng và cạnh trên
+   - Lấy dấu: Phôi đế cấp 1 mặt hông: Dài 97.6cm × Cao 15cm, líp 45° 2 đầu hồi.
+3. Chân cột cấp 2: Mặt trước & sau: Dài 10cm × Rộng 42.6cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh đứng và cạnh trên
+   - Lấy dấu: Phôi đế cấp 2: Dài 42.6cm × Cao 10cm, líp mòi 45°.
+4. Chân cột cấp 2: Hai mặt hông: Dài 10cm × Rộng 92.6cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh đứng và cạnh trên
+   - Lấy dấu: Phôi đế cấp 2 mặt hông: Dài 92.6cm × Cao 10cm, líp mòi 45°.
+5. Nắp đậy chân cột: Mặt trước & sau (2 thanh): Dài 42.6cm × Rộng 2.5cm (SL: 2)
+   - Gia công: Líp mòi 45° hai đầu, vát bóng cạnh ngoài
+   - Lấy dấu: Cắt 2 thanh nắp đậy mặt trước/sau: Dài 42.6cm (phủ bì 42.6cm + 0cm bù mòi 45°).
+   - Lấy dấu: Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.
+6. Nắp đậy chân cột: Hai bên hông (2 thanh): Dài 92.6cm × Rộng 2.5cm (SL: 2)
+   - Gia công: Líp mòi 45° hai đầu, vát bóng cạnh ngoài
+   - Lấy dấu: Cắt 2 thanh nắp đậy hai bên hông: Dài 92.6cm (phủ bì 92.6cm + 0cm bù mòi 45°).
+   - Lấy dấu: Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.
+7. Đáy đà ngang (2 tấm nối): Dài 130cm × Rộng 25cm (SL: 2)
+   - Gia công: Mài bóng cạnh mép ngoài lộ mặt tiền
+   - Lấy dấu: Chia 2 tấm đáy đà (mỗi tấm dài 130cm, vừa khổ 220cm) × Sâu 25cm.
+   - Lấy dấu: Bắt bát đỡ inox âm trần đà ngang chịu lực chống rơi.
+8. Đà ngang mặt tiền (2 tấm đối xứng): Dài 180cm × Rộng 60cm (SL: 2)
+   - Gia công: Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối
+   - Lấy dấu: Mỗi tấm đà: Dài 180cm × Cao 60cm. Nối tại vị trí 180cm từ mép trái (lệch 30.0cm so với tim cửa do 2 cột không đều).
+
+[🤍 NHÓM ĐÁ SÁNG (VIỀN KEM / MẶT SÁNG)]
+1. Thân cột: Mặt Trước & Mặt Sau: Dài 300cm × Rộng 37.4cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh dài
+   - Lấy dấu: Khổ phôi: Rộng 37.4cm × Dài 300cm.
+   - Lấy dấu: Cắt líp mòi 45° cả 2 cạnh dài dọc thân cột (lùi mũi 1mm chống mẻ).
+2. Thân cột: Mặt Hông Trái & Phải: Dài 300cm × Rộng 87.4cm (SL: 2)
+   - Gia công: Líp mòi 45° hai cạnh dài
+   - Lấy dấu: Khổ phôi: Rộng 87.4cm × Dài 300cm.
+   - Lấy dấu: Cắt líp mòi 45° cả 2 cạnh dài dọc thân cột để khớp với mặt trước/sau.
+3. Cột biên trái mặt tiền: Dài 320cm × Rộng 20cm (SL: 1)
+   - Gia công: Líp mòi 45° mép ngoài, mài bóng mép cửa
+   - Lấy dấu: Bản rộng 20cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà.
+4. Cột biên phải mặt tiền: Dài 320cm × Rộng 80cm (SL: 1)
+   - Gia công: Líp mòi 45° mép ngoài, mài bóng mép cửa
+   - Lấy dấu: Bản rộng 80cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà.
+5. Ốp hồi cột biên (Mặt hông 2 bên): Dài 320cm × Rộng 20cm (SL: 2)
+   - Gia công: Líp mòi 45° mép trước tiếp giáp mặt tiền
+   - Lấy dấu: Bản rộng hồi 20cm × Cao 320cm. Khớp líp mòi 45° với mặt trước.
+

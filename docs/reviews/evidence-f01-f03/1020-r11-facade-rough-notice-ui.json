@@ -1,0 +1,40 @@
+{
+  "inputs": [
+    {
+      "type": "number",
+      "value": "260"
+    },
+    {
+      "type": "number",
+      "value": "20"
+    },
+    {
+      "type": "number",
+      "value": "80"
+    },
+    {
+      "type": "number",
+      "value": "320"
+    },
+    {
+      "type": "number",
+      "value": "60"
+    },
+    {
+      "type": "number",
+      "value": "25"
+    },
+    {
+      "type": "number",
+      "value": "20"
+    },
+    {
+      "type": "number",
+      "value": "220"
+    }
+  ],
+  "tables": [
+    "Tên Hạng Mục\tSL\tKhổ Cắt (Rộng × Dài)\tQuy Cách Cạnh\nCột biên trái mặt tiền\t1\t20 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nCột biên phải mặt tiền\t1\t80 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nỐp hồi cột biên (Mặt hông 2 bên)\t2\t20 × 320 cm\tLíp mòi 45° mép trước tiếp giáp mặt tiền\nĐáy đà ngang (2 tấm nối)\t2\t25 × 130 cm\tMài bóng cạnh mép ngoài lộ mặt tiền\nĐà ngang mặt tiền (2 tấm đối xứng)\t2\t60 × 180 cm\tLíp mòi 45° mép trên và mép dưới, mài phẳng mép nối"
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL P2 45f7414\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\n1. Cột Vuông & Chân Cột Giật Cấp\n2. Mặt Tiền Đá Hoa Cương & Trán Cửa\nKích Thước Cửa, Cột Biên & Trán Cửa (Đà Ngang)\nTổng Mặt Tiền: 360 × 380 cm\nLọt lòng cửa (cm)\nCột biên trái (cm)\nCột biên phải (cm)\nChiều cao cột (cm)\nCao trán đà (cm)\nSâu đáy đà (cm)\nSâu hồi cột hông (cm)\nKhổ slab tối đa (cm)\nPhương Án Chia Mạch Trán Đà Ngang:\n\n2 tấm chia đều (mỗi tấm dài 180cm) nằm gọn trong khổ đá 220cm.\n\nSƠ ĐỒ LẮP GHÉP & CHIA MẠCH ĐỐI XỨNG MẶT TIỀN\nLỌT LÒNG CỬA (260cm)\nCỘT TRÁI (20cm)\nCỘT PHẢI (80cm)\nTIM CỬA\nTRÁN ĐÀ NGANG (360 × 60cm)\nBóc Tách Phôi Cắt Mặt Tiền (5 hạng mục)\nThêm vào Danh Sách Cắt Phôi\nTên Hạng Mục\tSL\tKhổ Cắt (Rộng × Dài)\tQuy Cách Cạnh\nCột biên trái mặt tiền\t1\t20 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nCột biên phải mặt tiền\t1\t80 × 320 cm\tLíp mòi 45° mép ngoài, mài bóng mép cửa\nỐp hồi cột biên (Mặt hông 2 bên)\t2\t20 × 320 cm\tLíp mòi 45° mép trước tiếp giáp mặt tiền\nĐáy đà ngang (2 tấm nối)\t2\t25 × 130 cm\tMài bóng cạnh mép ngoài lộ mặt tiền\nĐà ngang mặt tiền (2 tấm đối xứng)\t2\t60 × 180 cm\tLíp mòi 45° mép trên và mép dưới, mài phẳng mép nối\nQuy Trình Lắp Dựng Mặt Tiền Chuẩn Kỹ Thuật (Chịu Gió & Rung Chấn)\nBước 1 — Bắn cốt laser & Thả dọi mặt phẳng: Rà phẳng cốt dầm đà và 2 cột biên, định vị cốt đáy đà ngang và tim cửa chính.\nBước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, sử dụng bát kẹp inox (khuyến nghị độ dày 3mm hoặc theo hồ sơ kết cấu chịu tải gió công trình) kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông (cự ly khuyến nghị 60 - 80cm; thợ cần kiểm tra độ cứng của đá và thử tải nhổ bu lông tại hiện trường).\nBước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo chuyên dụng/vữa chèn khóa chân cột.\nBước 4 — Treo đáy đà (Lòng đà): Bắt giá đỡ đà ngang tạm thời, nâng tấm đáy đà vào ngàm bát inox, chêm nêm keo cứng cáp.\nBước 5 — Dựng trán đà ngang (2 tấm chia đều, mạch ghép cách mép trái 180cm, lệch tim cửa 30cm): Dựng tấm đà thứ nhất căn theo cốt cột biên trái, khóa ngàm bát inox; ghép tiếp tấm thứ hai căn phẳng cốt và khít mí ron nối 1.5 - 2.0mm, khóa ngàm bu lông đỉnh đà.\nBước 6 — Giới hạn tính toán & xử lý ron thực tế: Kích thước phôi đà hiện tại là kích thước phôi thô danh định theo tổng phủ bì công trình, chưa tự động trừ khe ron kỹ thuật 1.5 - 2.0mm và chưa tính phần bù chừa mép sửa đá thành phẩm. Thợ tại xưởng cần căn cứ khe ron thực tế để khấu trừ hoặc bù mép khi cắt hạ phôi hoàn thiện."
+}

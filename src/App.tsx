@@ -1067,6 +1067,12 @@ export function App() {
     text += `Ngày xuất phiếu: ${new Date().toLocaleDateString('vi-VN')}\n`;
     text += `==============================================\n\n`;
 
+    const allPieces = Object.values(groupedPieces).flat();
+    const hasRoughNotice = allPieces.some((p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH'));
+    if (hasRoughNotice) {
+      text += `⚠️ LƯU Ý XƯỞNG: Các phôi có nhãn [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] là kích thước thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện). Thợ xưởng cần căn cứ thực tế để hạ bớt kích thước khi cắt hoàn thiện.\n\n`;
+    }
+
     const labels: Record<string, string> = {
       core_dark: '🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)',
       primary_light: '🤍 NHÓM ĐÁ SÁNG (VIỀN KEM / MẶT SÁNG)',
@@ -3813,7 +3819,19 @@ export function App() {
                     <span>Chưa có phôi cắt nào. Vui lòng bấm <b>"Lưu Vào Hồ Sơ"</b> ở các phân hệ để gom phôi xẻ đá.</span>
                   </div>
                 ) : (
-                  Object.entries(groupedPieces).map(([role, pieces]) => {
+                  <>
+                    {Object.values(groupedPieces).flat().some((p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH')) && (
+                      <div className="bg-amber-950/70 border border-amber-500/50 rounded-lg p-2.5 text-xs text-amber-200 flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-bold text-amber-300">LƯU Ý XƯỞNG: PHÔI THÔ DANH ĐỊNH</div>
+                          <div className="text-[11px] text-amber-200/90 leading-relaxed">
+                            Các hạng mục đà ngang có nhãn <b>[PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]</b> là kích thước theo tổng phủ bì công trình, <b>CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm)</b> và <b>CHƯA tính bù chừa mép sửa đá thành phẩm</b>. Thợ xưởng cần căn cứ thực tế để hạ bớt kích thước khi cắt hoàn thiện.
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {Object.entries(groupedPieces).map(([role, pieces]) => {
                     if (pieces.length === 0) return null;
                     const labels: Record<string, string> = {
                       core_dark: '🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)',
@@ -3843,7 +3861,8 @@ export function App() {
                         </div>
                       </div>
                     );
-                  })
+                  })}
+                  </>
                 )
               ) : (
                 currentWorkItems.length === 0 ? (

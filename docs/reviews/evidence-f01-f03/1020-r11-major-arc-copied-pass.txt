@@ -1,0 +1,18 @@
+BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = 100cm, Vồng h = 80cm, Bán kính R = 55.625cm, R_trong = 30.6cm)
+[PHẠM VI ÁP DỤNG]: Bảng tọa độ chỉ lấy dấu đường cong mép ngoài (bán kính R = 55.625cm, R_trong = 30.6cm, bản rộng W = 25cm). Bảng không nối theo thứ tự dòng và chưa đủ để cắt cả viên hoàn thiện (cần kết hợp vạch mép trong và bù mòi 2 đầu).
+[HƯỚNG DẪN DỰNG DƯỠNG]: Cung lớn (h = 80cm > C/2 = 50cm, Góc tâm 231.978° > 180°): Đường cong phình sang 2 bên ra ngoài mốc dây cung.
+- Cách 1 (Quay compa tâm thực): Đóng đinh tâm tại điểm (x = 50cm, y = 24.4cm bên dưới đỉnh vồng R = 55.625cm), dùng compa dây/thanh quay bán kính R = 55.625cm vạch mép ngoài, và quay bán kính R_trong = 30.6cm vạch mép trong.
+- Cách 2 (Uốn nẹp theo thứ tự chu vi đường cong): Uốn nẹp bắt đầu từ mút (0, 0) -> vòng sang cực biên trái (-5.6cm, 24.4cm) -> qua các điểm đo vồng lên đỉnh bụng (50cm, 80cm) -> vòng qua cực biên phải (105.6cm, 24.4cm) -> về mút kết thúc (100cm, 0). Sau khi hoàn thành mép ngoài, dùng cữ song song vạch vào bản rộng W = 25cm để được đường cắt mép trong.
+Vạch -5.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên trái (nhô qua mốc dây))
+Vạch 0cm -> Vồng lên 0cm (Đầu mút mốc dây cung (Gốc 0))
+Vạch 10cm -> Vồng lên 63cm 
+Vạch 20cm -> Vồng lên 71.2cm 
+Vạch 30cm -> Vồng lên 76.3cm 
+Vạch 40cm -> Vồng lên 79.1cm 
+Vạch 50cm -> Vồng lên 80cm (Đỉnh bụng vồng (trung điểm dây cung))
+Vạch 60cm -> Vồng lên 79.1cm 
+Vạch 70cm -> Vồng lên 76.3cm 
+Vạch 80cm -> Vồng lên 71.2cm 
+Vạch 90cm -> Vồng lên 63cm 
+Vạch 100cm -> Vồng lên 0cm (Đầu mút cuối dây cung)
+Vạch 105.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên phải (nhô qua mốc dây))
