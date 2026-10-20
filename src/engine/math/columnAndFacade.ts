@@ -37,6 +37,10 @@ export interface SquareColumnParams {
   baseTier2FlareCm?: number;
   /** Có nắp đậy chân cột trên cùng (mặc định: true) */
   hasBaseCap?: boolean;
+  /** Có nẹp mặt vai ngang giật giữa cấp 1 và cấp 2 (mặc định: true khi 2 cấp) */
+  hasTier1Shoulder?: boolean;
+  /** Bù mòi nẹp vai và nắp đậy đế cột (cm, mặc định: 2.0cm) */
+  baseCapMarginCm?: number;
 }
 
 export interface SquareColumnResult {
@@ -211,17 +215,18 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
 
       // Phôi nẹp mặt vai ngang giật giữa cấp 1 và cấp 2 (che phủ mặt vai gián tiếp)
       const shoulderFlare = Math.round((t1Flare - t2Flare) * 10) / 10;
-      if (shoulderFlare > 0 && params.hasBaseCap !== false) {
+      const capMargin = Number(params.baseCapMarginCm ?? 2.0);
+      if (shoulderFlare > 0 && params.hasTier1Shoulder !== false) {
         cutPieces.push({
           id: 'base_tier1_shoulder_front_back',
           partName: 'Mặt vai ngang cấp 1: Trước & sau (2 thanh)',
           colorRole: 'core_dark',
           quantity: 2,
-          blankWidthCm: Math.round((shoulderFlare + 2) * 10) / 10,
-          blankLengthCm: t1W + 2,
+          blankWidthCm: Math.round((shoulderFlare + capMargin) * 10) / 10,
+          blankLengthCm: t1W + capMargin,
           markingInstructions: [
-            `Cắt 2 thanh nẹp mặt vai trước/sau: Dài ${t1W + 2}cm (phủ bì ${t1W}cm + 2cm bù mòi 45°).`,
-            `Bản rộng che vai ${Math.round((shoulderFlare + 2) * 10) / 10}cm (độ giật ${shoulderFlare}cm + 2cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.`,
+            `Cắt 2 thanh nẹp mặt vai trước/sau: Dài ${t1W + capMargin}cm (phủ bì ${t1W}cm + ${capMargin}cm bù mòi 45°).`,
+            `Bản rộng che vai ${Math.round((shoulderFlare + capMargin) * 10) / 10}cm (độ giật ${shoulderFlare}cm + ${capMargin}cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.`,
           ],
           edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
         });
@@ -230,11 +235,11 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
           partName: 'Mặt vai ngang cấp 1: Hai bên hông (2 thanh)',
           colorRole: 'core_dark',
           quantity: 2,
-          blankWidthCm: Math.round((shoulderFlare + 2) * 10) / 10,
-          blankLengthCm: t1D + 2,
+          blankWidthCm: Math.round((shoulderFlare + capMargin) * 10) / 10,
+          blankLengthCm: t1D + capMargin,
           markingInstructions: [
-            `Cắt 2 thanh nẹp mặt vai hai bên hông: Dài ${t1D + 2}cm (phủ bì ${t1D}cm + 2cm bù mòi 45°).`,
-            `Bản rộng che vai ${Math.round((shoulderFlare + 2) * 10) / 10}cm. Líp 45° hai đầu.`,
+            `Cắt 2 thanh nẹp mặt vai hai bên hông: Dài ${t1D + capMargin}cm (phủ bì ${t1D}cm + ${capMargin}cm bù mòi 45°).`,
+            `Bản rộng che vai ${Math.round((shoulderFlare + capMargin) * 10) / 10}cm. Líp 45° hai đầu.`,
           ],
           edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
         });
@@ -244,16 +249,17 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
     // Tấm nắp đậy chân cột (mặt bằng nằm ngang đậy lên đế, khoét lỗ ôm thân cột)
     const capW = tierCount === 2 ? t2W : t1W;
     const capD = tierCount === 2 ? t2D : t1D;
+    const capMargin = Number(params.baseCapMarginCm ?? 2.0);
     if (params.hasBaseCap !== false) {
       cutPieces.push({
         id: 'base_cap_front_back',
         partName: 'Nắp đậy chân cột: Mặt trước & sau (2 thanh)',
         colorRole: 'core_dark',
         quantity: 2,
-        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + 2) * 10) / 10,
-        blankLengthCm: capW + 2,
+        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + capMargin) * 10) / 10,
+        blankLengthCm: capW + capMargin,
         markingInstructions: [
-          `Cắt 2 thanh nắp đậy mặt trước/sau: Dài ${capW + 2}cm (phủ bì ${capW}cm + 2cm bù mòi 45°).`,
+          `Cắt 2 thanh nắp đậy mặt trước/sau: Dài ${capW + capMargin}cm (phủ bì ${capW}cm + ${capMargin}cm bù mòi 45°).`,
           `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
         ],
         edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
@@ -263,10 +269,10 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
         partName: 'Nắp đậy chân cột: Hai bên hông (2 thanh)',
         colorRole: 'core_dark',
         quantity: 2,
-        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + 2) * 10) / 10,
-        blankLengthCm: capD + 2,
+        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + capMargin) * 10) / 10,
+        blankLengthCm: capD + capMargin,
         markingInstructions: [
-          `Cắt 2 thanh nắp đậy hai bên hông: Dài ${capD + 2}cm (phủ bì ${capD}cm + 2cm bù mòi 45°).`,
+          `Cắt 2 thanh nắp đậy hai bên hông: Dài ${capD + capMargin}cm (phủ bì ${capD}cm + ${capMargin}cm bù mòi 45°).`,
           `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
         ],
         edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
@@ -557,11 +563,20 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
     });
   }
 
+  const doorCenterFromLeft = Math.round((leftColW + clearSpan / 2) * 10) / 10;
+  const jointFromLeft = Math.ceil((totalWidthCm / 2) * 10) / 10;
+  const isJointAtDoorCenter = Math.abs(jointFromLeft - doorCenterFromLeft) <= 0.5;
+
   let lintelStep5 = '';
   if (lintelPieceCount === 1) {
     lintelStep5 = `Bước 5 — Dựng trán đà ngang nguyên tấm: Nâng tấm đà nguyên dài ${totalWidthCm}cm lên hệ bát đỡ, căn chỉnh cân bằng cốt laser, chừa khe ron kỹ thuật 1.5 - 2.0mm với 2 cột biên và siết khóa ngàm bát đỉnh đà.`;
   } else if (lintelPieceCount === 2) {
-    lintelStep5 = `Bước 5 — Dựng trán đà ngang (2 tấm nối tim cửa): Căn chỉnh tấm đà thứ nhất giáp tim cửa, khóa ngàm bát inox; dựng tiếp tấm đà thứ hai khít mí ron tim cửa (khe ron 1.5 - 2.0mm trám keo Epoxy cùng màu đá), khóa ngàm đỉnh đà.`;
+    if (isJointAtDoorCenter) {
+      lintelStep5 = `Bước 5 — Dựng trán đà ngang (2 tấm đối xứng nối tại tim cửa): Căn chỉnh tấm đà thứ nhất giáp tim cửa, khóa ngàm bát inox; dựng tiếp tấm đà thứ hai khít mí ron tim cửa (khe ron kỹ thuật 1.5 - 2.0mm trám keo Epoxy cùng màu đá), khóa ngàm đỉnh đà.`;
+    } else {
+      const offsetCm = Math.round((jointFromLeft - doorCenterFromLeft) * 10) / 10;
+      lintelStep5 = `Bước 5 — Dựng trán đà ngang (2 tấm chia đều, mạch ghép cách mép trái ${jointFromLeft}cm, lệch tim cửa ${Math.abs(offsetCm)}cm): Dựng tấm đà thứ nhất căn theo cốt cột biên trái, khóa ngàm bát inox; ghép tiếp tấm thứ hai căn phẳng cốt và khít mí ron nối 1.5 - 2.0mm, khóa ngàm bu lông đỉnh đà.`;
+    }
   } else if (lintelPieceCount === 3 && centerPieceWidthCm && sidePieceWidthCm) {
     lintelStep5 = `Bước 5 — Dựng trán đà ngang (3 tấm đối xứng): Canh tấm giữa ${centerPieceWidthCm}cm đúng tim cửa, khóa ngàm bát đỉnh đà rồi ghép 2 tấm biên ${sidePieceWidthCm}cm cân xứng 2 bên khít mí ron 1.5 - 2.0mm.`;
   } else {
@@ -570,7 +585,7 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
 
   const installationSteps = [
     'Bước 1 — Bắn cốt laser & Thả dọi mặt phẳng: Rà phẳng cốt dầm đà và 2 cột biên, định vị cốt đáy đà ngang và tim cửa chính.',
-    'Bước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, bắt buộc dùng bát inox dày 3mm kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông (cự ly tham khảo 60 - 80cm tùy kết cấu và độ cứng đá).',
+    'Bước 2 — Khoan cấy bát râu Inox chịu lực: Mặt tiền chịu gió và rung chấn lớn, sử dụng bát kẹp inox (khuyến nghị độ dày 3mm hoặc theo hồ sơ kết cấu chịu tải gió công trình) kẹp ngàm đá trên và dưới, cấy bu lông nở inox vào bê tông (cự ly khuyến nghị 60 - 80cm; thợ cần kiểm tra độ cứng của đá và thử tải nhổ bu lông tại hiện trường).',
     'Bước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo chuyên dụng/vữa chèn khóa chân cột.',
     'Bước 4 — Treo đáy đà (Lòng đà): Bắt giá đỡ đà ngang tạm thời, nâng tấm đáy đà vào ngàm bát inox, chêm nêm keo cứng cáp.',
     lintelStep5,

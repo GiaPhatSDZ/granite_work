@@ -233,18 +233,28 @@ export function calcArcFromChordAndCamber(params: ArcMeasureParams): ArcMeasureR
   ];
 
   const riserMargin = Number(params.riserMarginCm ?? 4.0);
-  if (params.hasRiser && params.riserHeightCm && params.riserHeightCm > 0) {
+  if (params.hasRiser) {
+    const rHeight = Number(params.riserHeightCm);
+    if (!Number.isFinite(rHeight) || rHeight <= 0) {
+      throw new Error('Chiều cao cổ bậc không hợp lệ (phải là số dương lớn hơn 0)');
+    }
+    if (!Number.isFinite(riserMargin)) {
+      throw new Error('Bù mòi nối cổ bậc không hợp lệ (phải là số hữu hạn)');
+    }
     const riserBlankLen = Math.round((arcLengthCm + riserMargin) * 10) / 10;
+    if (riserBlankLen <= 0) {
+      throw new Error(`Chiều dài phôi cổ bậc không hợp lệ (${riserBlankLen}cm <= 0 do bù mòi quá nhỏ)`);
+    }
     cutPieces.push({
       id: 'curved_riser_strip',
       partName: `Chỉ đứng cổ bậc uốn cong (Dài cung L = ${arcLengthCm}cm)`,
       colorRole: 'core_dark',
       quantity: 1,
-      blankWidthCm: params.riserHeightCm,
+      blankWidthCm: rHeight,
       blankLengthCm: riserBlankLen,
       markingInstructions: [
-        `Chiều dài phôi cổ bậc: ${riserBlankLen}cm (chiều dài cung thực tế ${arcLengthCm}cm + ${riserMargin}cm bù mòi hai đầu).`,
-        'Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.',
+        `Chiều dài phôi cổ bậc: ${riserBlankLen}cm (chiều dài cung thực tế ${arcLengthCm}cm ${riserMargin >= 0 ? '+ ' + riserMargin : '- ' + Math.abs(riserMargin)}cm bù mòi hai đầu).`,
+        'Nếu dùng đá tấm xẻ rãnh lưng để uốn cong: cự ly khía rãnh (tham khảo 1.5 - 2.0cm, độ sâu 2/3 bề dày đá) cần thử nghiệm mẫu uốn với từng dòng đá và kiểm tra độ dẻo của lưới sợi thủy tinh gia cường sau lưng đá.',
       ],
       edgeFinishing: 'Khía rãnh uốn cong hoặc chia đoạn mòi',
     });
@@ -407,9 +417,9 @@ export function calcCircularColumnStaves(params: CircularColumnParams): Circular
   const craftsmanSteps = [
     `Bước 1 — Kiểm tra cốt bê tông: Dùng dây dọi kiểm tra độ nghiêng của cốt trụ tròn D = ${rawD}cm, đảm bảo khoảng hở keo tối thiểu ${clearance}cm quanh chu vi.`,
     `Bước 2 — Cắt nan và vát mòi: Xẻ đủ ${n} thanh đá phôi rộng ${blankWidthCm}cm, nghiêng lưỡi cưa ${bladeTiltAngleDeg}° vát đều 2 cạnh bên.`,
-    `Bước 3 — Ghép thử vòng tròn tại xưởng: Dùng đai siết thép hoặc băng keo sợi thủy tinh bó thử ${n} nan quanh một vành dưỡng tròn xem các đường líp có khít 100% không.`,
+    `Bước 3 — Ghép thử khô vòng tròn tại xưởng: Dùng đai siết thép hoặc băng keo sợi thủy tinh bó ráp khô ${n} nan quanh vành dưỡng tròn để kiểm tra độ khít mí của các đường vát mòi trước khi chuyển ra công trình.`,
     `Bước 4 — Dựng nan vào cột tại công trình: Quét hồ dầu xi măng/keo dán đá, dựng từng nan đá áp vào cốt bê tông, dùng đai siết ống inox siết chặt quanh thân cột cách nhau 50cm.`,
-    `Bước 5 — Mài tròn và đánh bóng hoàn thiện: Sau khi keo chết cứng 24h, tháo đai siết. Dùng máy mài cầm tay lắp đĩa mài thô hạ gờ các đỉnh đa giác, bo tròn đều thân cột theo dưỡng tròn rồi đánh bóng mịn.`,
+    `Bước 5 — Mài tròn và đánh bóng hoàn thiện: Tháo đai siết sau khi keo dán đông kết hoàn toàn (thời gian đông kết tham khảo 12 - 24h tùy nhiệt độ môi trường và chỉ dẫn kỹ thuật của nhà sản xuất keo Epoxy). Dùng máy mài cầm tay lắp đĩa mài hạ gờ các đỉnh đa giác, bo tròn đều thân cột theo dưỡng tròn rồi đánh bóng mịn.`,
   ];
 
   return {

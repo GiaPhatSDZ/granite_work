@@ -150,6 +150,9 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
               stoneWidthW: arcResult.stoneWidthCm,
               stoneThickMm: arcResult.stoneThickMm,
               cutMargin: arcResult.cutMarginCm,
+              hasRiser: Boolean(arcResult.hasRiser ?? hasRiser),
+              riserHeightCm: arcResult.riserHeightCm ?? (hasRiser ? riserHeightCm : undefined),
+              riserMarginCm: arcResult.riserMarginCm ?? (hasRiser ? riserMarginCm : undefined),
             }
           : {
               moduleType: 'curved_stone_column',
@@ -404,9 +407,17 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
                   }`}
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                  <div>
-                    <span className="font-bold">Chỉ dẫn lấy dưỡng: </span>
-                    {arcResult.craftsmanGuide.compassAdvice}
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <div>
+                      <span className="font-bold">Chỉ dẫn lấy dưỡng: </span>
+                      {arcResult.craftsmanGuide.compassAdvice}
+                    </div>
+                    {arcResult.craftsmanGuide.templateAdvice && (
+                      <div className="text-[11px] leading-relaxed whitespace-pre-line text-slate-300 border-t border-slate-800/60 pt-1.5">
+                        <span className="font-semibold text-amber-300">Quy trình vạch dưỡng 1:1: </span>
+                        {arcResult.craftsmanGuide.templateAdvice}
+                      </div>
+                    )}
                   </div>
                 </div>
               </>

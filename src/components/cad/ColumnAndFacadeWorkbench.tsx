@@ -34,6 +34,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
   const [t2Height, setT2Height] = useState<number>(initialValues?.t2Height ?? 10);
   const [t2Flare, setT2Flare] = useState<number>(initialValues?.t2Flare ?? 2.5);
   const [hasBaseCap, setHasBaseCap] = useState<boolean>(initialValues?.hasBaseCap ?? true);
+  const [hasTier1Shoulder, setHasTier1Shoulder] = useState<boolean>(initialValues?.hasTier1Shoulder ?? true);
+  const [baseCapMarginCm, setBaseCapMarginCm] = useState<number>(initialValues?.baseCapMarginCm ?? 2.0);
 
   // --- STATE MẶT TIỀN ---
   const [clearSpan, setClearSpan] = useState<number>(initialValues?.clearSpan ?? 260);
@@ -63,6 +65,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
         baseTier2HeightCm: t2Height,
         baseTier2FlareCm: t2Flare,
         hasBaseCap,
+        hasTier1Shoulder,
+        baseCapMarginCm,
       });
       return { success: true as const, result: res, error: null };
     } catch (err: any) {
@@ -83,6 +87,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
     t2Height,
     t2Flare,
     hasBaseCap,
+    hasTier1Shoulder,
+    baseCapMarginCm,
   ]);
 
   const facadeCalc = useMemo(() => {
@@ -426,7 +432,7 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
                       </div>
                     </>
                   )}
-                  <div className="col-span-2 sm:col-span-4 flex items-center gap-2 pt-1">
+                  <div className="col-span-2 sm:col-span-4 flex flex-col gap-1.5 pt-1 border-t border-slate-800">
                     <label className="flex items-center gap-2 text-slate-300 text-[11px] cursor-pointer">
                       <input
                         type="checkbox"
@@ -434,8 +440,30 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
                         onChange={(e) => setHasBaseCap(e.target.checked)}
                         className="rounded accent-sky-500"
                       />
-                      Có nắp đậy mặt trên đế cột (khung 4 thanh vát mòi ôm thân cột)
+                      <span>Nắp đậy đỉnh chân cột (khung 4 thanh vát mòi ôm thân cột)</span>
                     </label>
+                    {baseTierCount === 2 && (
+                      <label className="flex items-center gap-2 text-slate-300 text-[11px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hasTier1Shoulder}
+                          onChange={(e) => setHasTier1Shoulder(e.target.checked)}
+                          className="rounded accent-sky-500"
+                        />
+                        <span>Nẹp mặt vai ngang giật cấp 1 (4 thanh phủ kín vai gián tiếp giữa 2 cấp)</span>
+                      </label>
+                    )}
+                    <div className="flex items-center gap-2 text-[11px] text-slate-400 pt-0.5">
+                      <span>Bù mòi xẻ nẹp/nắp (cm):</span>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={baseCapMarginCm}
+                        onChange={(e) => setBaseCapMarginCm(Number(e.target.value))}
+                        className="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs text-sky-300 font-mono"
+                      />
+                      <span className="text-[10px] text-slate-500">(Mặc định 2cm bù mòi líp 45°)</span>
+                    </div>
                   </div>
                 </div>
               )}

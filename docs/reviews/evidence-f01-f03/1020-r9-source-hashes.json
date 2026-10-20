@@ -1,0 +1,34 @@
+[
+  {
+    "path": "src/App.tsx",
+    "sha256": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "path": "src/components/cad/CurvedStoneWorkbench.tsx",
+    "sha256": "CBE90B8586FF203CD8F77C44431418E8E92926DF439A067AD052DBA0886B480B"
+  },
+  {
+    "path": "src/components/cad/ColumnAndFacadeWorkbench.tsx",
+    "sha256": "08645353EF6BB7753E29519676D9116AEBAA7495C1F86EB7FD58963E2BEE5E5E"
+  },
+  {
+    "path": "src/engine/math/curvedStoneGeometry.ts",
+    "sha256": "591855ACB0361ACFA83642877B2503F92E2CC812DF5D913500ABF81725F1845D"
+  },
+  {
+    "path": "src/engine/math/columnAndFacade.ts",
+    "sha256": "2B3BC8ED0B4586A03D6D6D733F5ECB787FB1FC99C6BE4F30E63B9A7311AB469A"
+  },
+  {
+    "path": "harness/guardrails.md",
+    "sha256": "5AE28DDCB687D8B7C799325860FCE8D36CA82BC5FF7B98E4AEDC7ADAAE4E928E"
+  },
+  {
+    "path": "harness/EXPERIENCE.md",
+    "sha256": "AC9A45C8E6A73E501DF1E096AD8F397558ADB0D20ABCDC8D22C2FB8B4C432959"
+  },
+  {
+    "path": "docs/reviews/p2-workshop-control-aa14c3b.test.tsx",
+    "sha256": "8F2E159C442627901FC4F85FA84A6C35729A2B1ADECC959290104335AF7A169F"
+  }
+]

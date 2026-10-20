@@ -1,0 +1,192 @@
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+ ✓ docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > provides four shoulder stock strips with independent width/depth on a rectangular two-tier base 9ms
+ × docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > does not instruct a door-center joint when the generated two-panel joint is 30cm away 19ms
+   → expected 'Bước 5 — Dựng trán đà ngang (2 tấm nố…' not to match /nối tim cửa|giáp tim cửa|ron tim cửa/i
+ × docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > shows the new major-arc perimeter/inner-edge instruction to the worker, not only in engine data 314ms
+   → expected null not to be null
+ × docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > retains the selected riser and its custom dimensions after save payload -> reopen -> save 953ms
+   → expected [ { id: 'curved_stone_blank', …(7) } ] to deeply equal [ …(2) ]
+ × docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > blocks export when a selected riser has zero height instead of silently omitting that piece 217ms
+   → expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Array [
+        Object {
+          "blankLengthCm": 214,
+          "blankWidthCm": 62,
+          "colorRole": "primary_light",
+          "edgeFinishing": "Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn",
+          "id": "curved_stone_blank",
+          "markingInstructions": Array [
+            "Khổ phôi bao chữ nhật: 62cm × 214cm.",
+            "Đã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.",
+            "Bán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm.",
+          ],
+          "partName": "Phôi bao đá cong (Dây 210cm, Vồng 30cm)",
+          "quantity": 1,
+        },
+      ],
+      "Đá cong Dây 210cm - Vồng 30cm",
+      Object {
+        "camberH": 30,
+        "chordC": 210,
+        "cutMargin": 2,
+        "moduleType": "curved_stone_arc",
+        "stoneThickMm": 18,
+        "stoneWidthW": 30,
+        "subTab": "arc",
+        "tab3Mode": "curved_stone",
+      },
+    ]
+
+
+Number of calls: 1
+
+ × docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > rejects an allowance that would emit a nonpositive riser stock length 5ms
+   → expected [Function] to throw an error
+ ✓ docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > allows an explicit zero riser allowance without replacing it by the 4cm suggestion 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > does not instruct a door-center joint when the generated two-panel joint is 30cm away
+AssertionError: expected 'Bước 5 — Dựng trán đà ngang (2 tấm nố…' not to match /nối tim cửa|giáp tim cửa|ron tim cửa/i
+
+- Expected:
+/nối tim cửa|giáp tim cửa|ron tim cửa/i
+
++ Received:
+"Bước 5 — Dựng trán đà ngang (2 tấm nối tim cửa): Căn chỉnh tấm đà thứ nhất giáp tim cửa, khóa ngàm bát inox; dựng tiếp tấm đà thứ hai khít mí ron tim cửa (khe ron 1.5 - 2.0mm trám keo Epoxy cùng màu đá), khóa ngàm đỉnh đà."
+
+ ❯ docs/reviews/p2-workshop-control-aa14c3b.test.tsx:45:47
+     43|     // actual installation instruction must stop telling the worker it…
+     44|     if (Math.abs(jointFromLeft - doorCenterFromLeft) > 0.1) {
+     45|       expect(result.installationSteps[4]).not.toMatch(/nối tim cửa|giá…
+       |                                               ^
+     46|     }
+     47|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > shows the new major-arc perimeter/inner-edge instruction to the worker, not only in engine data
+AssertionError: expected null not to be null
+ ❯ docs/reviews/p2-workshop-control-aa14c3b.test.tsx:52:78
+     50|     render(<CurvedStoneWorkbench initialValues={{ ...arcInput, chordC:…
+     51|     // The API already contains these instructions. This checks the pr…
+     52|     expect(screen.queryByText(/Uốn nẹp theo thứ tự chu vi đường cong/i…
+       |                                                                              ^
+     53|     expect(screen.queryByText(/vạch mép trong|đường cắt mép trong/i)).…
+     54|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > retains the selected riser and its custom dimensions after save payload -> reopen -> save
+AssertionError: expected [ { id: 'curved_stone_blank', …(7) } ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+@@ -11,19 +11,6 @@
+        "Bán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm.",
+      ],
+      "partName": "Phôi bao đá cong (Dây 210cm, Vồng 30cm)",
+      "quantity": 1,
+    },
+-   {
+-     "blankLengthCm": 227.2,
+-     "blankWidthCm": 16.5,
+-     "colorRole": "core_dark",
+-     "edgeFinishing": "Khía rãnh uốn cong hoặc chia đoạn mòi",
+-     "id": "curved_riser_strip",
+-     "markingInstructions": [
+-       "Chiều dài phôi cổ bậc: 227.2cm (chiều dài cung thực tế 221.2cm + 6cm bù mòi hai đầu).",
+-       "Nếu dùng đá tấm xẻ rãnh lưng (khía múi sau lưng đá) để uốn cong: khía rãnh cách nhau 1.5 - 2cm sâu 2/3 bề dày đá.",
+-     ],
+-     "partName": "Chỉ đứng cổ bậc uốn cong (Dài cung L = 221.2cm)",
+-     "quantity": 1,
+-   },
+  ]
+
+ ❯ docs/reviews/p2-workshop-control-aa14c3b.test.tsx:71:41
+     69|     fireEvent.click(screen.getByRole('button', { name: /Thêm vào Danh …
+     70|     expect(secondSave).toHaveBeenCalledTimes(1);
+     71|     expect(secondSave.mock.calls[0][0]).toEqual(originalPieces);
+       |                                         ^
+     72|   });
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > blocks export when a selected riser has zero height instead of silently omitting that piece
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Array [
+        Object {
+          "blankLengthCm": 214,
+          "blankWidthCm": 62,
+          "colorRole": "primary_light",
+          "edgeFinishing": "Cắt lọng theo dưỡng cong 1:1, mài bóng cạnh cung tròn",
+          "id": "curved_stone_blank",
+          "markingInstructions": Array [
+            "Khổ phôi bao chữ nhật: 62cm × 214cm.",
+            "Đã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.",
+            "Bán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm.",
+          ],
+          "partName": "Phôi bao đá cong (Dây 210cm, Vồng 30cm)",
+          "quantity": 1,
+        },
+      ],
+      "Đá cong Dây 210cm - Vồng 30cm",
+      Object {
+        "camberH": 30,
+        "chordC": 210,
+        "cutMargin": 2,
+        "moduleType": "curved_stone_arc",
+        "stoneThickMm": 18,
+        "stoneWidthW": 30,
+        "subTab": "arc",
+        "tab3Mode": "curved_stone",
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ docs/reviews/p2-workshop-control-aa14c3b.test.tsx:81:22
+     79|     const button = screen.queryByRole('button', { name: /Thêm vào Danh…
+     80|     if (button) fireEvent.click(button);
+     81|     expect(save).not.toHaveBeenCalled();
+       |                      ^
+     82|   });
+     83|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-aa14c3b.test.tsx > Control P2 workshop acceptance at aa14c3b > rejects an allowance that would emit a nonpositive riser stock length
+AssertionError: expected [Function] to throw an error
+ ❯ docs/reviews/p2-workshop-control-aa14c3b.test.tsx:88:9
+     86|       chordLengthCm: 210, camberCm: 30, stoneWidthCm: 30,
+     87|       hasRiser: true, riserHeightCm: 15, riserMarginCm: -500,
+     88|     })).toThrow();
+       |         ^
+     89|   });
+     90|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed (7)
+   Start at  12:10:49
+   Duration  5.87s (environment 50%, tests 28%, import 17%, transform 4%)
+

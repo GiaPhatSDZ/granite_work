@@ -1,0 +1,3 @@
+Browser tab: 32, Title: "thoda-cad-pro", URL: "http://127.0.0.1:4208/".
+There has been no change in the accessibility tree.
+The focused UI element is 589 button Phiếu Xẻ Gộp Xưởng
