@@ -1068,7 +1068,9 @@ export function App() {
     text += `==============================================\n\n`;
 
     const allPieces = Object.values(groupedPieces).flat();
-    const hasRoughNotice = allPieces.some((p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH'));
+    const hasRoughNotice = allPieces.some(
+      (p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH') || (p.id && p.id.startsWith('facade_lintel'))
+    );
     if (hasRoughNotice) {
       text += `⚠️ LƯU Ý XƯỞNG: Các phôi có nhãn [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] là kích thước thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện). Thợ xưởng cần căn cứ thực tế để hạ bớt kích thước khi cắt hoàn thiện.\n\n`;
     }
@@ -1084,10 +1086,32 @@ export function App() {
       if (pieces.length === 0) return;
       text += `[${labels[role] || role}]\n`;
       pieces.forEach((p, idx) => {
-        text += `${idx + 1}. ${p.partName}: Dài ${p.blankLengthCm}cm × Rộng ${p.blankWidthCm}cm (SL: ${p.quantity})\n`;
+        let displayName = p.partName;
+        if (p.id && p.id.startsWith('facade_lintel') && !displayName.includes('PHÔI THÔ DANH ĐỊNH')) {
+          if (displayName.includes('Đà ngang mặt tiền')) {
+            displayName = displayName.replace(
+              'Đà ngang mặt tiền',
+              'Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]'
+            );
+          } else if (displayName.includes('Đà ngang:')) {
+            displayName = displayName.replace(
+              'Đà ngang:',
+              'Đà ngang [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]:'
+            );
+          } else {
+            displayName = `${displayName} [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]`;
+          }
+        }
+        text += `${idx + 1}. ${displayName}: Dài ${p.blankLengthCm}cm × Rộng ${p.blankWidthCm}cm (SL: ${p.quantity})\n`;
         text += `   - Gia công: ${p.edgeFinishing}\n`;
-        if (p.markingInstructions?.length) {
-          p.markingInstructions.forEach((inst) => {
+        const instructions = Array.isArray(p.markingInstructions) ? [...p.markingInstructions] : [];
+        if (p.id && p.id.startsWith('facade_lintel') && !instructions.some((inst) => inst.includes('phôi thô danh định'))) {
+          instructions.push(
+            'LƯU Ý XƯỞNG: Kích thước trên là phôi thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện).'
+          );
+        }
+        if (instructions.length) {
+          instructions.forEach((inst) => {
             text += `   - Lấy dấu: ${inst}\n`;
           });
         }
@@ -3820,7 +3844,7 @@ export function App() {
                   </div>
                 ) : (
                   <>
-                    {Object.values(groupedPieces).flat().some((p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH')) && (
+                    {Object.values(groupedPieces).flat().some((p) => p.partName.includes('PHÔI THÔ DANH ĐỊNH') || (p.id && p.id.startsWith('facade_lintel'))) && (
                       <div className="bg-amber-950/70 border border-amber-500/50 rounded-lg p-2.5 text-xs text-amber-200 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                         <div>
@@ -3851,7 +3875,11 @@ export function App() {
                           {pieces.map((p, idx) => (
                             <div key={idx} className="flex justify-between items-center border-b border-slate-900 pb-1">
                               <span className="text-slate-200">
-                                {idx + 1}. {p.partName}
+                                {idx + 1}. {p.id && p.id.startsWith('facade_lintel') && !p.partName.includes('PHÔI THÔ DANH ĐỊNH')
+                                  ? (p.partName.includes('Đà ngang mặt tiền')
+                                      ? p.partName.replace('Đà ngang mặt tiền', 'Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]')
+                                      : `${p.partName} [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]`)
+                                  : p.partName}
                               </span>
                               <span className="text-emerald-400 font-bold">
                                 {p.blankLengthCm} × {p.blankWidthCm} cm (SL: {p.quantity})

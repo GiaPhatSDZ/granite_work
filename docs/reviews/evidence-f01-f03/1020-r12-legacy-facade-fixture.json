@@ -1,0 +1,100 @@
+{
+  "project": {
+    "name": "CONTROL W03 f3a5f84 legacy",
+    "measuringDate": "2026-10-20",
+    "address": "QA local only",
+    "notes": "Synthetic pre-f3 snapshot for review; not for stone cutting",
+    "defaultParams": {
+      "stoneMaterial": "granite_18mm",
+      "stoneThicknessMm": 18,
+      "mortarOffsetCm": 3,
+      "nosingCm": 2,
+      "overlapTamCapCm": 0.5,
+      "overlapCauThangCm": 2,
+      "bladeKerfMm": 2
+    }
+  },
+  "items": [
+    {
+      "name": "QA mat tien cu 260-20-80 chua co nhan phoi tho",
+      "category": "cot_mat_tien",
+      "inputMeasurements": {
+        "moduleType": "column_facade_facade",
+        "tab3Mode": "column_facade",
+        "subTab": "facade",
+        "clearSpan": 260,
+        "leftColW": 20,
+        "rightColW": 80,
+        "colH": 320,
+        "lintelH": 60,
+        "soffitD": 25,
+        "colReturnD": 20,
+        "maxSlab": 220,
+        "stoneThickMm": 18
+      },
+      "generatedCutList": [
+        {
+          "id": "facade_column_left",
+          "partName": "Cột biên trái mặt tiền",
+          "colorRole": "primary_light",
+          "quantity": 1,
+          "blankWidthCm": 20,
+          "blankLengthCm": 320,
+          "markingInstructions": [
+            "Bản rộng 20cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà."
+          ],
+          "edgeFinishing": "Líp mòi 45° mép ngoài, mài bóng mép cửa"
+        },
+        {
+          "id": "facade_column_right",
+          "partName": "Cột biên phải mặt tiền",
+          "colorRole": "primary_light",
+          "quantity": 1,
+          "blankWidthCm": 80,
+          "blankLengthCm": 320,
+          "markingInstructions": [
+            "Bản rộng 80cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà."
+          ],
+          "edgeFinishing": "Líp mòi 45° mép ngoài, mài bóng mép cửa"
+        },
+        {
+          "id": "facade_column_returns",
+          "partName": "Ốp hồi cột biên (Mặt hông 2 bên)",
+          "colorRole": "primary_light",
+          "quantity": 2,
+          "blankWidthCm": 20,
+          "blankLengthCm": 320,
+          "markingInstructions": [
+            "Bản rộng hồi 20cm × Cao 320cm. Khớp líp mòi 45° với mặt trước."
+          ],
+          "edgeFinishing": "Líp mòi 45° mép trước tiếp giáp mặt tiền"
+        },
+        {
+          "id": "facade_soffit",
+          "partName": "Đáy đà ngang (2 tấm nối)",
+          "colorRole": "core_dark",
+          "quantity": 2,
+          "blankWidthCm": 25,
+          "blankLengthCm": 130,
+          "markingInstructions": [
+            "Chia 2 tấm đáy đà (mỗi tấm dài 130cm, vừa khổ 220cm) × Sâu 25cm.",
+            "Bắt bát đỡ inox âm trần đà ngang chịu lực chống rơi."
+          ],
+          "edgeFinishing": "Mài bóng cạnh mép ngoài lộ mặt tiền"
+        },
+        {
+          "id": "facade_lintel_halves",
+          "partName": "Đà ngang mặt tiền (2 tấm đối xứng)",
+          "colorRole": "core_dark",
+          "quantity": 2,
+          "blankWidthCm": 60,
+          "blankLengthCm": 180,
+          "markingInstructions": [
+            "Mỗi tấm đà: Dài 180cm × Cao 60cm. Nối tại vị trí 180cm từ mép trái (lệch 30.0cm so với tim cửa do 2 cột không đều)."
+          ],
+          "edgeFinishing": "Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối"
+        }
+      ]
+    }
+  ]
+}

@@ -156,6 +156,40 @@ export async function importProjectData(jsonStr: string): Promise<number> {
         };
         itemData.generatedCutList = [];
       }
+      if (Array.isArray(itemData.generatedCutList)) {
+        itemData.generatedCutList = itemData.generatedCutList.map((p: any) => {
+          if (p.id && String(p.id).startsWith('facade_lintel')) {
+            let partName = String(p.partName || '');
+            if (!partName.includes('PHÔI THÔ DANH ĐỊNH')) {
+              if (partName.includes('Đà ngang mặt tiền')) {
+                partName = partName.replace(
+                  'Đà ngang mặt tiền',
+                  'Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]'
+                );
+              } else if (partName.includes('Đà ngang:')) {
+                partName = partName.replace(
+                  'Đà ngang:',
+                  'Đà ngang [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]:'
+                );
+              } else {
+                partName = `${partName} [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP]`;
+              }
+            }
+            const instructions = Array.isArray(p.markingInstructions) ? [...p.markingInstructions] : [];
+            const roughNotice =
+              'LƯU Ý XƯỞNG: Kích thước trên là phôi thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện).';
+            if (!instructions.some((inst) => String(inst).includes('phôi thô danh định'))) {
+              instructions.push(roughNotice);
+            }
+            return {
+              ...p,
+              partName,
+              markingInstructions: instructions,
+            };
+          }
+          return p;
+        });
+      }
       await db.workItems.add({
         ...itemData,
         projectId: newProjId,

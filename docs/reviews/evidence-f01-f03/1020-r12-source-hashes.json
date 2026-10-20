@@ -1,0 +1,30 @@
+[
+  {
+    "path": "src/App.tsx",
+    "sha256": "FF970AE8260D8D92C3F10B87EE422183508323F395A09862522EB360C9C7B43A"
+  },
+  {
+    "path": "src/engine/math/columnAndFacade.ts",
+    "sha256": "404ED49B964E2F9843120B1A4D521B785310E314B7AE398FF761E844C1A8D20E"
+  },
+  {
+    "path": "src/engine/math/curvedStoneGeometry.ts",
+    "sha256": "B412FB9F98EF41B996541A30BF5858F2ABB22246C36EBC8076B67E7770E17024"
+  },
+  {
+    "path": "src/features/contextLibrary/contextStorage.ts",
+    "sha256": "E0FCB407026CD6B7BC108CFC2558D292D53AA616AC77BDE921F69D142D71A3FD"
+  },
+  {
+    "path": "src/db/stoneDb.ts",
+    "sha256": "0DDA18092D64BCDF75EDC818F35692397290F3F491BCAB503360870069A21089"
+  },
+  {
+    "path": "docs/reviews/p2-workshop-control-aa14c3b.test.tsx",
+    "sha256": "8F2E159C442627901FC4F85FA84A6C35729A2B1ADECC959290104335AF7A169F"
+  },
+  {
+    "path": "docs/reviews/p2-workshop-control-293c08a.test.tsx",
+    "sha256": "57C4F211AD855AE8D1D09E3D7B3C7080329135F39DB63DB007161752A092DE51"
+  }
+]
