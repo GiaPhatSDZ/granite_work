@@ -1,0 +1,30 @@
+[
+  {
+    "path": "src/App.tsx",
+    "sha256": "6BF27B6A95437EE819E2FBB16473BAF66F3950DC9BFF6479D3C555239E73E846"
+  },
+  {
+    "path": "src/components/cad/CurvedStoneWorkbench.tsx",
+    "sha256": "0D189E22CDC215447F62726AE617F34ADFE4BDCCD682386D7AD0D221A290DDA5"
+  },
+  {
+    "path": "src/components/cad/ColumnAndFacadeWorkbench.tsx",
+    "sha256": "28428D93A2AD0C95496C3B20FB1B5DFCDFB5C3249841148A5A26B993F531EBCF"
+  },
+  {
+    "path": "src/engine/math/curvedStoneGeometry.ts",
+    "sha256": "B412FB9F98EF41B996541A30BF5858F2ABB22246C36EBC8076B67E7770E17024"
+  },
+  {
+    "path": "src/engine/math/columnAndFacade.ts",
+    "sha256": "499882F2AA31FBE94DB7AB124BF9562F0516FAD0F7CDFCFB62FFB753BCF1267C"
+  },
+  {
+    "path": "docs/reviews/p2-workshop-control-aa14c3b.test.tsx",
+    "sha256": "8F2E159C442627901FC4F85FA84A6C35729A2B1ADECC959290104335AF7A169F"
+  },
+  {
+    "path": "docs/reviews/p2-workshop-control-293c08a.test.tsx",
+    "sha256": "57C4F211AD855AE8D1D09E3D7B3C7080329135F39DB63DB007161752A092DE51"
+  }
+]

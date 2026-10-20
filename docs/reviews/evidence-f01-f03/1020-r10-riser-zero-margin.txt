@@ -1,0 +1,82 @@
+Đ
+THỢ ĐÁ CAD PRO
+v2.0
+
+Chuẩn Hóa Hình Học Nghề Đá
+
+CONTROL P2 293c08a
+Hồ Sơ & Phiếu Cắt
+📐 Thợ Thực Chiến
+1. Tam Cấp (Thẳng · Tròn · Lơi)
+2. Cầu Thang & Chiếu Nghỉ
+3. Hoa Văn Sao 3D (5 Mẫu)
+4. Cột, Mặt Tiền & Đá Cong
+5. Xếp Phôi Slab & Xưởng
+6. Thư Viện Cả Căn Nhà (120 Mẫu)
+1. Cột & Mặt Tiền (F02)
+2. Phần Tròn & Cong (F03)
+3. Góc Bếp L & Bass Inox
+1. Đo 2 Số Ra Cung Tròn & Dưỡng 1:1
+2. Chia Múi Ốp Cột Tròn & Góc Vát Cưa
+Đo Dây Cung C & Độ Vồng h (Bụng Cung) Ngoài Công Trình
+Bán Kính R = 198.75 cm (1.99 m)
+Dây cung C (cm)
+Độ vồng bụng h (cm)
+Bản rộng mặt W (cm)
+Dày đá (mm)
+Bù mép xẻ (cm)
+Kèm phôi chỉ cổ bậc cong (Ốp cổ bậc)
+Cao cổ (cm):
+Bù mòi nối (cm):
+Bán Kính Ngoài / Trong
+198.8 / 168.8 cm
+Dài Cung L (Cắt cổ bậc)
+221.2 cm
+Góc Ở Tâm θ
+63.782°
+Khổ Phôi Bao Chữ Nhật
+62 × 214 cm
+Chỉ dẫn lấy dưỡng: Bán kính R = 198.8cm (dưới 2.5m): Có thể đóng đinh tâm trên sàn xưởng, dùng compa thanh gỗ hoặc dây thép vạch trực tiếp cung tròn lên tấm bìa/Alu.
+Quy trình vạch dưỡng 1:1: Căng sợi dây thẳng dài 210cm trên tấm dưỡng (Alu/bìa carton). Đánh dấu các vạch 10cm, đo vuông góc lên một đoạn y tương ứng trong bảng tọa độ. Uốn nẹp nhôm/nhựa qua các đầu đinh chấm điểm và vạch đường cong mép ngoài 1:1. Dùng cữ song song lấy vào một đoạn bằng bản rộng W = 30cm để vạch đường cong mép trong (Bán kính mép trong R_trong = 168.8cm).
+SƠ ĐỒ DÂY CUNG, ĐỘ VỒNG & KHỔ PHÔI BAO CẮT LỌNG
+Phôi bao: 62 × 214 cm
+DÂY CUNG C = 210 cm
+h = 30cm (63.782°)
+Bảng Tọa Độ Lấy Dấu Dưỡng Cong 1:1 (Cách 10cm đo vồng lên y)
+Dùng khi R lớn không thể quay compa. Thợ đo thước dây, chấm điểm theo bảng tọa độ rồi nối dưỡng.
+Sao Chép Bảng
+Vạch trên Dây Cung x (cm)	Đo Vồng Lên y (cm)	Ghi Chú Vị Trí
+0 cm	0 cm	Đầu mút mốc dây cung (Gốc 0)
+10 cm	5.8 cm	—
+20 cm	10.9 cm	—
+30 cm	15.3 cm	—
+40 cm	19.1 cm	—
+50 cm	22.2 cm	—
+60 cm	24.8 cm	—
+70 cm	26.9 cm	—
+80 cm	28.4 cm	—
+90 cm	29.4 cm	—
+100 cm	29.9 cm	—
+105 cm	30 cm	Đỉnh bụng vồng chính giữa (Đo cao nhất)
+110 cm	29.9 cm	—
+120 cm	29.4 cm	—
+130 cm	28.4 cm	—
+140 cm	26.9 cm	—
+150 cm	24.8 cm	—
+160 cm	22.2 cm	—
+170 cm	19.1 cm	—
+180 cm	15.3 cm	—
+190 cm	10.9 cm	—
+200 cm	5.8 cm	—
+210 cm	0 cm	Đầu mút cuối dây cung
+Phôi Cắt Xẻ Chi Tiết (2 hạng mục)
+Thêm vào Danh Sách Cắt Phôi
+Phôi bao đá cong (Dây 210cm, Vồng 30cm)
+62 × 214 cm
+Khổ phôi bao chữ nhật: 62cm × 214cm.
+Đã cộng bù 2cm mép xẻ chống mẻ góc khi lọng theo dưỡng.
+Bán kính ngoài R = 198.8cm, Bán kính trong R = 168.8cm.
+Chỉ đứng cổ bậc uốn cong (Dài cung L = 221.2cm)
+16.5 × 221.2 cm
+Chiều dài phôi cổ bậc: 221.2cm (chiều dài cung thực tế 221.2cm + 0cm bù mòi hai đầu).
+Nếu dùng đá tấm xẻ rãnh lưng để uốn cong: cự ly khía rãnh (tham khảo 1.5 - 2.0cm, độ sâu 2/3 bề dày đá) cần thử nghiệm mẫu uốn với từng dòng đá và kiểm tra độ dẻo của lưới sợi thủy tinh gia cường sau lưng đá.

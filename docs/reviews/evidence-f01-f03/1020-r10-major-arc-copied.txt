@@ -1,0 +1,14 @@
+BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = 100cm, Vồng h = 80cm, Bán kính R = 55.625cm)
+Vạch -5.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên trái (nhô qua mốc dây))
+Vạch 0cm -> Vồng lên 0cm (Đầu mút mốc dây cung (Gốc 0))
+Vạch 10cm -> Vồng lên 63cm 
+Vạch 20cm -> Vồng lên 71.2cm 
+Vạch 30cm -> Vồng lên 76.3cm 
+Vạch 40cm -> Vồng lên 79.1cm 
+Vạch 50cm -> Vồng lên 80cm (Đỉnh bụng vồng (trung điểm dây cung))
+Vạch 60cm -> Vồng lên 79.1cm 
+Vạch 70cm -> Vồng lên 76.3cm 
+Vạch 80cm -> Vồng lên 71.2cm 
+Vạch 90cm -> Vồng lên 63cm 
+Vạch 100cm -> Vồng lên 0cm (Đầu mút cuối dây cung)
+Vạch 105.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên phải (nhô qua mốc dây))

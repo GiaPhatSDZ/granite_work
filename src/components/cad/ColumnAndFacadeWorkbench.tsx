@@ -162,6 +162,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
   })();
 
   const handleApplyPieces = (pieces: StoneCutPiece[], categoryName: string) => {
+    if (activeSubTab === 'column' && (!columnCalc.success || !columnResult)) return;
+    if (activeSubTab === 'facade' && (!facadeCalc.success || !facadeResult)) return;
     if (onAddCutPieces) {
       const measurements =
         activeSubTab === 'column'
@@ -183,6 +185,8 @@ export const ColumnAndFacadeWorkbench: React.FC<Props> = ({ initialValues, onAdd
               t2Height,
               t2Flare,
               hasBaseCap,
+              hasTier1Shoulder,
+              baseCapMarginCm,
             }
           : {
               moduleType: 'column_facade_facade',

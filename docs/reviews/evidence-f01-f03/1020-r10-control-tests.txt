@@ -1,0 +1,143 @@
+
+ RUN  v5.0.5 D:/thoda-cad-pro
+
+ ✓ docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > keeps lower shoulder stock when only the top cap is disabled and preserves zero allowance 10ms
+ × docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > preserves the chosen shoulder omission and custom cap allowance after save -> reopen -> save 1211ms
+   → expected [ { …(8) }, …(9) ] to deeply equal [ { …(8) }, …(7) ]
+ × docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > rejects a cap/shoulder allowance that would emit negative stock dimensions 4ms
+   → expected [Function] to throw an error
+ × docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > includes inner-edge guidance in major-arc workshop copy or explicitly labels it as outer-edge-only 176ms
+   → expected 'BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = 1…' to match /R_trong|mép trong|chỉ[^\n]*mép ngoài…/i
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > preserves the chosen shoulder omission and custom cap allowance after save -> reopen -> save
+AssertionError: expected [ { …(8) }, …(9) ] to deeply equal [ { …(8) }, …(7) ]
+
+- Expected
++ Received
+
+@@ -72,30 +72,56 @@
+      ],
+      "partName": "Chân cột cấp 2: Hai mặt hông",
+      "quantity": 2,
+    },
+    {
+-     "blankLengthCm": 42.6,
+-     "blankWidthCm": 2.5,
++     "blankLengthCm": 49.6,
++     "blankWidthCm": 4.5,
++     "colorRole": "core_dark",
++     "edgeFinishing": "Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1",
++     "id": "base_tier1_shoulder_front_back",
++     "markingInstructions": [
++       "Cắt 2 thanh nẹp mặt vai trước/sau: Dài 49.6cm (phủ bì 47.6cm + 2cm bù mòi 45°).",
++       "Bản rộng che vai 4.5cm (độ giật 2.5cm + 2cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.",
++     ],
++     "partName": "Mặt vai ngang cấp 1: Trước & sau (2 thanh)",
++     "quantity": 2,
++   },
++   {
++     "blankLengthCm": 99.6,
++     "blankWidthCm": 4.5,
++     "colorRole": "core_dark",
++     "edgeFinishing": "Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1",
++     "id": "base_tier1_shoulder_sides",
++     "markingInstructions": [
++       "Cắt 2 thanh nẹp mặt vai hai bên hông: Dài 99.6cm (phủ bì 97.6cm + 2cm bù mòi 45°).",
++       "Bản rộng che vai 4.5cm. Líp 45° hai đầu.",
++     ],
++     "partName": "Mặt vai ngang cấp 1: Hai bên hông (2 thanh)",
++     "quantity": 2,
++   },
++   {
++     "blankLengthCm": 44.6,
++     "blankWidthCm": 4.5,
+      "colorRole": "core_dark",
+      "edgeFinishing": "Líp mòi 45° hai đầu, vát bóng cạnh ngoài",
+      "id": "base_cap_front_back",
+      "markingInstructions": [
+-       "Cắt 2 thanh nắp đậy mặt trước/sau: Dài 42.6cm (phủ bì 42.6cm + 0cm bù mòi 45°).",
++       "Cắt 2 thanh nắp đậy mặt trước/sau: Dài 44.6cm (phủ bì 42.6cm + 2cm bù mòi 45°).",
+        "Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.",
+      ],
+      "partName": "Nắp đậy chân cột: Mặt trước & sau (2 thanh)",
+      "quantity": 2,
+    },
+    {
+-     "blankLengthCm": 92.6,
+-     "blankWidthCm": 2.5,
++     "blankLengthCm": 94.6,
++     "blankWidthCm": 4.5,
+      "colorRole": "core_dark",
+      "edgeFinishing": "Líp mòi 45° hai đầu, vát bóng cạnh ngoài",
+      "id": "base_cap_sides",
+      "markingInstructions": [
+-       "Cắt 2 thanh nắp đậy hai bên hông: Dài 92.6cm (phủ bì 92.6cm + 0cm bù mòi 45°).",
++       "Cắt 2 thanh nắp đậy hai bên hông: Dài 94.6cm (phủ bì 92.6cm + 2cm bù mòi 45°).",
+        "Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.",
+      ],
+      "partName": "Nắp đậy chân cột: Hai bên hông (2 thanh)",
+      "quantity": 2,
+    },
+
+ ❯ docs/reviews/p2-workshop-control-293c08a.test.tsx:53:41
+     51|     fireEvent.click(screen.getByRole('button', { name: /Thêm vào Danh …
+     52|     expect(secondSave).toHaveBeenCalledTimes(1);
+     53|     expect(secondSave.mock.calls[0][0]).toEqual(beforePieces);
+       |                                         ^
+     54|   });
+     55|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > rejects a cap/shoulder allowance that would emit negative stock dimensions
+AssertionError: expected [Function] to throw an error
+ ❯ docs/reviews/p2-workshop-control-293c08a.test.tsx:59:9
+     57|     expect(() => calcSquareColumnAndBase({
+     58|       ...engineBase, hasBaseCap: true, hasTier1Shoulder: true, baseCap…
+     59|     })).toThrow();
+       |         ^
+     60|   });
+     61|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  docs/reviews/p2-workshop-control-293c08a.test.tsx > Control follow-up at 293c08a > includes inner-edge guidance in major-arc workshop copy or explicitly labels it as outer-edge-only
+AssertionError: expected 'BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = 1…' to match /R_trong|mép trong|chỉ[^\n]*mép ngoài…/i
+
+- Expected:
+/R_trong|mép trong|chỉ[^\n]*mép ngoài|không[^\n]*đủ[^\n]*cắt/i
+
++ Received:
+"BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = 100cm, Vồng h = 80cm, Bán kính R = 55.625cm)
+Vạch -5.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên trái (nhô qua mốc dây))
+Vạch 0cm -> Vồng lên 0cm (Đầu mút mốc dây cung (Gốc 0))
+Vạch 10cm -> Vồng lên 63cm 
+Vạch 20cm -> Vồng lên 71.2cm 
+Vạch 30cm -> Vồng lên 76.3cm 
+Vạch 40cm -> Vồng lên 79.1cm 
+Vạch 50cm -> Vồng lên 80cm (Đỉnh bụng vồng (trung điểm dây cung))
+Vạch 60cm -> Vồng lên 79.1cm 
+Vạch 70cm -> Vồng lên 76.3cm 
+Vạch 80cm -> Vồng lên 71.2cm 
+Vạch 90cm -> Vồng lên 63cm 
+Vạch 100cm -> Vồng lên 0cm (Đầu mút cuối dây cung)
+Vạch 105.625cm -> Vồng lên 24.4cm (Điểm biên vồng xa nhất bên phải (nhô qua mốc dây))"
+
+ ❯ docs/reviews/p2-workshop-control-293c08a.test.tsx:72:40
+     70|     // Copying only the outer coordinate table can be supported, but i…
+     71|     // must be explicit so it is not mistaken for the complete cutting…
+     72|     expect(writeText.mock.calls[0][0]).toMatch(/R_trong|mép trong|chỉ[…
+       |                                        ^
+     73|   });
+     74| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  18:32:55
+   Duration  6.39s (environment 56%, tests 24%, import 15%, transform 5%)
+

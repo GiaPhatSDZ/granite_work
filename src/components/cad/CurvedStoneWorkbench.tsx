@@ -184,8 +184,11 @@ export const CurvedStoneWorkbench: React.FC<Props> = ({ initialValues, onAddCutP
     const text = arcResult.templatePoints
       .map((p) => `Vạch ${p.xCm}cm -> Vồng lên ${p.yCm}cm ${p.note ? `(${p.note})` : ''}`)
       .join('\n');
+    const scopeNote = `[PHẠM VI ÁP DỤNG]: Bảng tọa độ chỉ lấy dấu đường cong mép ngoài (bán kính R = ${arcResult.radiusCm}cm, R_trong = ${arcResult.innerRadiusCm}cm, bản rộng W = ${arcResult.stoneWidthCm}cm). Bảng không nối theo thứ tự dòng và chưa đủ để cắt cả viên hoàn thiện (cần kết hợp vạch mép trong và bù mòi 2 đầu).`;
+    const templateGuide = arcResult.craftsmanGuide?.templateAdvice ? `\n[HƯỚNG DẪN DỰNG DƯỠNG]: ${arcResult.craftsmanGuide.templateAdvice}` : '';
     navigator.clipboard.writeText(
-      `BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = ${arcResult.chordLengthCm}cm, Vồng h = ${arcResult.camberCm}cm, Bán kính R = ${arcResult.radiusCm}cm)\n` +
+      `BẢNG TỌA ĐỘ DƯỠNG CONG 1:1 (Dây C = ${arcResult.chordLengthCm}cm, Vồng h = ${arcResult.camberCm}cm, Bán kính R = ${arcResult.radiusCm}cm, R_trong = ${arcResult.innerRadiusCm}cm)\n` +
+        `${scopeNote}${templateGuide}\n` +
         text
     );
     setCopiedNotice(true);

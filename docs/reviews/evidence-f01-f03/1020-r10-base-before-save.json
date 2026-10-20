@@ -1,0 +1,78 @@
+{
+  "inputs": [
+    {
+      "checked": false,
+      "type": "number",
+      "value": "30"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "80"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "2"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "18"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "300"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "1"
+    },
+    {
+      "checked": true,
+      "type": "checkbox",
+      "value": "on"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "15"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "5"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "10"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "2.5"
+    },
+    {
+      "checked": true,
+      "type": "checkbox",
+      "value": "on"
+    },
+    {
+      "checked": false,
+      "type": "checkbox",
+      "value": "on"
+    },
+    {
+      "checked": false,
+      "type": "number",
+      "value": "0"
+    }
+  ],
+  "tables": [
+    "Tên Hạng Mục\tSL\tKhổ Cắt (Rộng × Dài)\tQuy Cách Cạnh / Líp Mòi\nThân cột: Mặt Trước & Mặt Sau\t2\t37.4 × 300 cm\tLíp mòi 45° hai cạnh dài\nThân cột: Mặt Hông Trái & Phải\t2\t87.4 × 300 cm\tLíp mòi 45° hai cạnh dài\nChân cột cấp 1: Mặt trước & sau\t2\t47.6 × 15 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 1: Hai mặt hông\t2\t97.6 × 15 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 2: Mặt trước & sau\t2\t42.6 × 10 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 2: Hai mặt hông\t2\t92.6 × 10 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nNắp đậy chân cột: Mặt trước & sau (2 thanh)\t2\t2.5 × 42.6 cm\tLíp mòi 45° hai đầu, vát bóng cạnh ngoài\nNắp đậy chân cột: Hai bên hông (2 thanh)\t2\t2.5 × 92.6 cm\tLíp mòi 45° hai đầu, vát bóng cạnh ngoài"
+  ],
+  "text": "Đ\nTHỢ ĐÁ CAD PRO\nv2.0\n\nChuẩn Hóa Hình Học Nghề Đá\n\nCONTROL P2 293c08a\nHồ Sơ & Phiếu Cắt\n📐 Thợ Thực Chiến\n1. Tam Cấp (Thẳng · Tròn · Lơi)\n2. Cầu Thang & Chiếu Nghỉ\n3. Hoa Văn Sao 3D (5 Mẫu)\n4. Cột, Mặt Tiền & Đá Cong\n5. Xếp Phôi Slab & Xưởng\n6. Thư Viện Cả Căn Nhà (120 Mẫu)\n1. Cột & Mặt Tiền (F02)\n2. Phần Tròn & Cong (F03)\n3. Góc Bếp L & Bass Inox\n1. Cột Vuông & Chân Cột Giật Cấp\n2. Mặt Tiền Đá Hoa Cương & Trán Cửa\nThông Số Cột Bê Tông Thô & Cách Ghép Cạnh\nHoàn thiện: 37.6 × 87.6 cm\nRộng cốt thô (cm)\nSâu cốt thô (cm)\nHở keo/bát râu (cm)\nDày đá (mm)\nChiều cao thân cột (cm)\nKiểu ghép góc thân cột\nLíp mòi 45° (Giấu mí)\nTrừ lùi 1mm chống mẻ\nGhép chồng mí (Bắt cạnh)\nMặt tiền phủ bì, hông lọt lòng\nTrừ lùi mũi líp 45° chống mẻ khi mài vát:\nmm\nGia công Chân Cột (Đế cột giật cấp)\nSố cấp đế:\n1 Cấp\n2 Cấp\nCấp 1: Cao (cm)\nCấp 1: Nhô ra (cm)\nCấp 2: Cao (cm)\nCấp 2: Nhô ra (cm)\nNắp đậy đỉnh chân cột (khung 4 thanh vát mòi ôm thân cột)\nNẹp mặt vai ngang giật cấp 1 (4 thanh phủ kín vai gián tiếp giữa 2 cấp)\nBù mòi xẻ nẹp/nắp (cm):\n(Mặc định 2cm bù mòi líp 45°)\nSƠ ĐỒ MẶT CẮT NGANG & KHUNG LỚP GIA CÔNG CỘT\nCỐT BÊ TÔNG THÔ\n30 × 80 cm\nPhủ bì hoàn thiện: 37.6 × 87.6 cm\nLíp mòi 45° cả 4 góc (Trừ lùi 1mm chống mẻ)\nBóc Tách Phôi Cắt Xẻ Tại Xưởng (8 hạng mục)\nThêm vào Danh Sách Cắt Phôi\nTên Hạng Mục\tSL\tKhổ Cắt (Rộng × Dài)\tQuy Cách Cạnh / Líp Mòi\nThân cột: Mặt Trước & Mặt Sau\t2\t37.4 × 300 cm\tLíp mòi 45° hai cạnh dài\nThân cột: Mặt Hông Trái & Phải\t2\t87.4 × 300 cm\tLíp mòi 45° hai cạnh dài\nChân cột cấp 1: Mặt trước & sau\t2\t47.6 × 15 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 1: Hai mặt hông\t2\t97.6 × 15 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 2: Mặt trước & sau\t2\t42.6 × 10 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nChân cột cấp 2: Hai mặt hông\t2\t92.6 × 10 cm\tLíp mòi 45° hai cạnh đứng và cạnh trên\nNắp đậy chân cột: Mặt trước & sau (2 thanh)\t2\t2.5 × 42.6 cm\tLíp mòi 45° hai đầu, vát bóng cạnh ngoài\nNắp đậy chân cột: Hai bên hông (2 thanh)\t2\t2.5 × 92.6 cm\tLíp mòi 45° hai đầu, vát bóng cạnh ngoài\nQuy Trình Thi Công Cột & Chân Cột Chuẩn Nghề Thợ Đá\nBước 1 — Thả dây dọi 4 góc: Căng dây dọi lấy tim cốt bê tông thô, kiểm tra độ nghiêng vặn của cốt để chừa khoảng hở keo tối thiểu 2.0cm.\nBước 2 — Khoan cấy râu inox / Bắt bát: Khoan cấy râu inox phi 6 hoặc bắt bát kẹp đá cố định vào bê tông (cự ly tham khảo 60 - 80cm dọc theo chiều cao thân cột tùy kết cấu và độ cứng đá).\nBước 3 — Lấy thăng bằng & Dựng chân đế: Ráp khung đế chân cột trước (gồm các mặt đứng và nẹp mặt vai che gián tiếp), dùng thước thủy cân bằng bọt nước thật phẳng rồi đổ vữa lót chèn đặc bên trong.\nBước 4 — Dựng tấm thân cột & Kẹp góc: Dựng 2 tấm mặt trước và sau, dùng kẹp góc chữ C và băng keo sợi thủy tinh cố định đường líp 45° khít mí ron.\nBước 5 — Đổ keo góc & Chèn vữa chống rỗng: Rót keo Epoxy chuyên dụng vào góc líp 45°, đổ vữa xi măng loãng chống rỗng ruột thân cột (tham khảo đổ từng đợt 1m/lần tránh bục vỡ áp lực). Thời gian tháo nẹp cố định điều chỉnh theo thời tiết và tiêu chuẩn đông kết của keo dán."
+}

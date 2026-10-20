@@ -216,17 +216,26 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
       // Phôi nẹp mặt vai ngang giật giữa cấp 1 và cấp 2 (che phủ mặt vai gián tiếp)
       const shoulderFlare = Math.round((t1Flare - t2Flare) * 10) / 10;
       const capMargin = Number(params.baseCapMarginCm ?? 2.0);
+      if (!Number.isFinite(capMargin)) {
+        throw new Error('Độ bù mòi xẻ nẹp/nắp không hợp lệ (phải là số hữu hạn).');
+      }
       if (shoulderFlare > 0 && params.hasTier1Shoulder !== false) {
+        const shoulderW = Math.round((shoulderFlare + capMargin) * 10) / 10;
+        const shoulderLenFB = Math.round((t1W + capMargin) * 10) / 10;
+        const shoulderLenS = Math.round((t1D + capMargin) * 10) / 10;
+        if (shoulderW <= 0 || shoulderLenFB <= 0 || shoulderLenS <= 0) {
+          throw new Error(`Độ bù mòi (${capMargin}cm) làm kích thước phôi nẹp vai không hợp lệ (nhỏ hơn hoặc bằng 0).`);
+        }
         cutPieces.push({
           id: 'base_tier1_shoulder_front_back',
           partName: 'Mặt vai ngang cấp 1: Trước & sau (2 thanh)',
           colorRole: 'core_dark',
           quantity: 2,
-          blankWidthCm: Math.round((shoulderFlare + capMargin) * 10) / 10,
-          blankLengthCm: t1W + capMargin,
+          blankWidthCm: shoulderW,
+          blankLengthCm: shoulderLenFB,
           markingInstructions: [
-            `Cắt 2 thanh nẹp mặt vai trước/sau: Dài ${t1W + capMargin}cm (phủ bì ${t1W}cm + ${capMargin}cm bù mòi 45°).`,
-            `Bản rộng che vai ${Math.round((shoulderFlare + capMargin) * 10) / 10}cm (độ giật ${shoulderFlare}cm + ${capMargin}cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.`,
+            `Cắt 2 thanh nẹp mặt vai trước/sau: Dài ${shoulderLenFB}cm (phủ bì ${t1W}cm + ${capMargin}cm bù mòi 45°).`,
+            `Bản rộng che vai ${shoulderW}cm (độ giật ${shoulderFlare}cm + ${capMargin}cm bù mí). Mặt bóng quay lên trên, líp 45° mép ngoài khớp cấp 1, mép trong giáp chân cấp 2.`,
           ],
           edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
         });
@@ -235,11 +244,11 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
           partName: 'Mặt vai ngang cấp 1: Hai bên hông (2 thanh)',
           colorRole: 'core_dark',
           quantity: 2,
-          blankWidthCm: Math.round((shoulderFlare + capMargin) * 10) / 10,
-          blankLengthCm: t1D + capMargin,
+          blankWidthCm: shoulderW,
+          blankLengthCm: shoulderLenS,
           markingInstructions: [
-            `Cắt 2 thanh nẹp mặt vai hai bên hông: Dài ${t1D + capMargin}cm (phủ bì ${t1D}cm + ${capMargin}cm bù mòi 45°).`,
-            `Bản rộng che vai ${Math.round((shoulderFlare + capMargin) * 10) / 10}cm. Líp 45° hai đầu.`,
+            `Cắt 2 thanh nẹp mặt vai hai bên hông: Dài ${shoulderLenS}cm (phủ bì ${t1D}cm + ${capMargin}cm bù mòi 45°).`,
+            `Bản rộng che vai ${shoulderW}cm. Líp 45° hai đầu.`,
           ],
           edgeFinishing: 'Líp mòi 45° hai đầu, líp mép ngoài tiếp giáp cấp 1',
         });
@@ -250,16 +259,26 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
     const capW = tierCount === 2 ? t2W : t1W;
     const capD = tierCount === 2 ? t2D : t1D;
     const capMargin = Number(params.baseCapMarginCm ?? 2.0);
+    if (!Number.isFinite(capMargin)) {
+      throw new Error('Độ bù mòi xẻ nẹp/nắp không hợp lệ (phải là số hữu hạn).');
+    }
     if (params.hasBaseCap !== false) {
+      const capFlare = tierCount === 2 ? t2Flare : t1Flare;
+      const capWidth = Math.round((capFlare + capMargin) * 10) / 10;
+      const capLenFB = Math.round((capW + capMargin) * 10) / 10;
+      const capLenS = Math.round((capD + capMargin) * 10) / 10;
+      if (capWidth <= 0 || capLenFB <= 0 || capLenS <= 0) {
+        throw new Error(`Độ bù mòi (${capMargin}cm) làm kích thước phôi nắp đậy chân cột không hợp lệ (nhỏ hơn hoặc bằng 0).`);
+      }
       cutPieces.push({
         id: 'base_cap_front_back',
         partName: 'Nắp đậy chân cột: Mặt trước & sau (2 thanh)',
         colorRole: 'core_dark',
         quantity: 2,
-        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + capMargin) * 10) / 10,
-        blankLengthCm: capW + capMargin,
+        blankWidthCm: capWidth,
+        blankLengthCm: capLenFB,
         markingInstructions: [
-          `Cắt 2 thanh nắp đậy mặt trước/sau: Dài ${capW + capMargin}cm (phủ bì ${capW}cm + ${capMargin}cm bù mòi 45°).`,
+          `Cắt 2 thanh nắp đậy mặt trước/sau: Dài ${capLenFB}cm (phủ bì ${capW}cm + ${capMargin}cm bù mòi 45°).`,
           `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
         ],
         edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
@@ -269,10 +288,10 @@ export function calcSquareColumnAndBase(params: SquareColumnParams): SquareColum
         partName: 'Nắp đậy chân cột: Hai bên hông (2 thanh)',
         colorRole: 'core_dark',
         quantity: 2,
-        blankWidthCm: Math.round(((tierCount === 2 ? t2Flare : t1Flare) + capMargin) * 10) / 10,
-        blankLengthCm: capD + capMargin,
+        blankWidthCm: capWidth,
+        blankLengthCm: capLenS,
         markingInstructions: [
-          `Cắt 2 thanh nắp đậy hai bên hông: Dài ${capD + capMargin}cm (phủ bì ${capD}cm + ${capMargin}cm bù mòi 45°).`,
+          `Cắt 2 thanh nắp đậy hai bên hông: Dài ${capLenS}cm (phủ bì ${capD}cm + ${capMargin}cm bù mòi 45°).`,
           `Mặt bóng quay lên trên, mài vát bóng cạnh ngoài giáp với mặt đứng của đế cột.`,
         ],
         edgeFinishing: 'Líp mòi 45° hai đầu, vát bóng cạnh ngoài',
@@ -589,7 +608,7 @@ export function calcFacadeLayout(params: FacadeParams): FacadeResult {
     'Bước 3 — Lắp dựng Cột biên trước: Ráp 2 cột biên trái/phải kẹp ke góc thẳng đứng, đổ keo chuyên dụng/vữa chèn khóa chân cột.',
     'Bước 4 — Treo đáy đà (Lòng đà): Bắt giá đỡ đà ngang tạm thời, nâng tấm đáy đà vào ngàm bát inox, chêm nêm keo cứng cáp.',
     lintelStep5,
-    'Bước 6 — Lưu ý ron & phần chừa xẻ: Kích thước phôi đà đã chừa mép xẻ chống mẻ góc; khi lắp thực tế chừa khe ron kỹ thuật 1.5 - 2.0mm trám keo chuyên dụng chống nứt co ngót nhiệt.',
+    'Bước 6 — Giới hạn tính toán & xử lý ron thực tế: Kích thước phôi đà hiện tại là kích thước phôi thô danh định theo tổng phủ bì công trình, chưa tự động trừ khe ron kỹ thuật 1.5 - 2.0mm và chưa tính phần bù chừa mép sửa đá thành phẩm. Thợ tại xưởng cần căn cứ khe ron thực tế để khấu trừ hoặc bù mép khi cắt hạ phôi hoàn thiện.',
   ];
 
   return {
