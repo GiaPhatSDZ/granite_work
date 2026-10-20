@@ -1,5 +1,7 @@
 # Control — Phúc tra W03/W06 tại f3a5f84
 
+**Biên bản lịch sử, đã được cập nhật bởi [quyết định tại 1169023 ngày 21/10/2026](./2026-10-21-control-w03-1169023-closure.md). W03-R1 nêu dưới đây đã được sửa và CLOSED tại checkpoint mới; không dùng trạng thái cũ để yêu cầu sửa lặp lại.**
+
 Ngày kiểm: **20/10/2026**. Nhánh `codex/craftsman-f01-f03`; HEAD `f3a5f84ce3d62a5d819f364c679c36a18b5f8bf1`.
 
 **Quyết định:** ghi nhận W03 đạt với phôi được tạo/tái tạo bằng engine hiện tại. **Chưa đóng W03 cho toàn bộ hồ sơ đã lưu**, vì phiếu cũ không có nhãn vẫn được xuất trực tiếp mà không có cảnh báo. **W06 chưa được nghiệm thu thực địa**; báo cáo mô tả trách nhiệm hiện trường không thay thế bằng chứng thử hoặc giới hạn đầu ra. Chưa có lệnh merge/push/deploy toàn bộ.
@@ -56,12 +58,12 @@ Nhập [fixture QA mô phỏng hồ sơ trước bản sửa](./evidence-f01-f03
 | Thao tác | Quan sát |
 |---|---|
 | Nhập và mở phiếu gộp | Có đủ năm danh mục; không banner, phôi đà chưa có nhãn phạm vi |
-| Bấm Sao Chép Gửi Zalo Xưởng | Clipboard có khổ cắt và gia công/lấy dấu, không có giới hạn phôi thô/chưa phải khổ hoàn thiện |
+| Bấm Sao Chép Gửi Zalo Xưởng | Clipboard cũ chưa được thu tin cậy ở lần này, không dùng làm bằng chứng trực tiếp; điều kiện kiểm tên trong nguồn f3a5f84 cho thấy đường copy cũng chưa nhận diện phôi cũ |
 | Mở & Sửa #1 ở chế độ kỹ thuật | Workbench tính lại và có tên phôi gắn nhãn |
 | Lưu lại cùng #1 | Vẫn một hạng mục, năm danh mục phôi; kích thước giữ nguyên |
 | Mở phiếu gộp và sao chép lần nữa | Banner và giới hạn hiện đầy đủ |
 
-[Phiếu cũ](./evidence-f01-f03/1020-r12-legacy-ticket.json), [ảnh không cảnh báo](./evidence-f01-f03/1020-r12-legacy-ticket.png), [clipboard cũ](./evidence-f01-f03/1020-r12-legacy-copied.txt), [workbench đã tính lại](./evidence-f01-f03/1020-r12-restored-engine-view.json), [clipboard sau lưu lại](./evidence-f01-f03/1020-r12-regenerated-copied-pass.txt).
+[Phiếu cũ](./evidence-f01-f03/1020-r12-legacy-ticket.json), [ảnh không cảnh báo](./evidence-f01-f03/1020-r12-legacy-ticket.png), [workbench đã tính lại](./evidence-f01-f03/1020-r12-restored-engine-view.json), [clipboard sau lưu lại](./evidence-f01-f03/1020-r12-regenerated-copied-pass.txt). Không có file clipboard cũ hợp lệ; kết luận browser ban đầu dựa trên phiếu gộp, phần copy cũ là đối chiếu nguồn.
 
 **Yêu cầu đóng hữu hạn:** nhận diện cả phôi trán đà cũ từ ngữ cảnh hạng mục/ID phù hợp và bảo toàn giới hạn tại đường tải/xuất; hoặc chặn xuất bản cũ chưa được cập nhật, chỉ rõ thao tác mở–lưu lại để tái tạo. Không dựa hoàn toàn vào việc tên đã có chuỗi cảnh báo. Không tự đổi số đo hay tính lại hình học ngầm chỉ để gắn nhãn, không yêu cầu xây hệ thống migration lớn.
 
@@ -85,6 +87,6 @@ Control chưa xác nhận tải neo, thời gian tháo đai hoặc độ bền l
 - Các mục đã CLOSED trước giữ nguyên. Chỉ kiểm lại nguồn/luồng bị sửa và hồi quy liên quan.
 - **Chưa cho merge/push master/deploy toàn bộ.** Không dùng bản lưu cũ chưa được cập nhật như phiếu cắt hoàn thiện. Phôi mới có nhãn vẫn chỉ là phôi thô danh định theo phạm vi đã nêu.
 
-[Manifest SHA-256](./evidence-f01-f03/1020-r12-source-hashes.json). Repo sạch đầu phiên; sau kiểm tra diff so với HEAD của nguồn và hai bộ Control bằng 0. Control chỉ thêm fixture, tài liệu/log/ảnh trong `docs/reviews`, không sửa mã ứng dụng hoặc test, không commit/merge/push/deploy.
+[Manifest SHA-256 chụp trong phiên](./evidence-f01-f03/1020-r12-source-hashes.json). Repo sạch đầu phiên f3a5f84, nhưng lúc chốt đã có thay đổi từ bên triển khai ở App/lớp lưu trữ và test hồ sơ cũ, sau đó thành commit 1169023. Vì vậy manifest này không được coi là ảnh chụp toàn bộ nguồn f3a5f84 hay bằng chứng working tree giữ nguyên suốt phiên. Đối chiếu chính thức của bản sửa tiếp theo nằm trong biên bản 1169023 liên kết đầu tài liệu. Control không chạy lệnh sửa mã ứng dụng, commit/merge/push/deploy.
 
 Origin QA riêng chỉ chứa fixture tổng hợp. Tab 35 và preview 4211 đã đóng/dừng. Không gửi tin sang Zalo/Antigravity; chỉ đọc clipboard do app vừa tạo. Chủ dự án có thể chuyển biên bản này cho kỹ thuật viên và người phụ trách thử xưởng.

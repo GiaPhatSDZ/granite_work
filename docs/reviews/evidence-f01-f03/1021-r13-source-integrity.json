@@ -1,0 +1,18 @@
+[
+  {
+    "path": "src/App.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/db/stoneDb.ts",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/contextLibrary/contextStorage.ts",
+    "unchanged": true
+  },
+  {
+    "path": "docs/reviews/legacy-w03-regression.test.ts",
+    "unchanged": true
+  }
+]

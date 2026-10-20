@@ -1,0 +1,18 @@
+[
+  {
+    "path": "src/App.tsx",
+    "sha256": "D3338089907A155C831D4FD5F38BCA924D5E88C1A24FB85DD439BDD8391F49B9"
+  },
+  {
+    "path": "src/db/stoneDb.ts",
+    "sha256": "634BCE9AC0F9FB2F4D2D653DF871D425CEB68813BED506FF0D34F3A62431B655"
+  },
+  {
+    "path": "src/features/contextLibrary/contextStorage.ts",
+    "sha256": "5866A94271BCEC6609EE312A5A56AE276AA88D5EA51483D132C1F627BC348748"
+  },
+  {
+    "path": "docs/reviews/legacy-w03-regression.test.ts",
+    "sha256": "FC2D4AA0C1ED8BAF0AE83D0111425AC02013883DF6536301E60534AE23015166"
+  }
+]

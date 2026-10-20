@@ -1,0 +1,27 @@
+📋 BẢNG TỔNG HỢP PHÔI ĐÁ CẮT - CÔNG TRÌNH: CONTROL W03 f3a5f84 legacy (Khôi phục)
+Ngày xuất phiếu: 20/10/2026
+==============================================
+
+⚠️ LƯU Ý XƯỞNG: Các phôi có nhãn [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] là kích thước thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện). Thợ xưởng cần căn cứ thực tế để hạ bớt kích thước khi cắt hoàn thiện.
+
+[🖤 NHÓM ĐÁ ĐEN (NHÂN / MẶT ĐEN)]
+1. Đáy đà ngang (2 tấm nối): Dài 130cm × Rộng 25cm (SL: 2)
+   - Gia công: Mài bóng cạnh mép ngoài lộ mặt tiền
+   - Lấy dấu: Chia 2 tấm đáy đà (mỗi tấm dài 130cm, vừa khổ 220cm) × Sâu 25cm.
+   - Lấy dấu: Bắt bát đỡ inox âm trần đà ngang chịu lực chống rơi.
+2. Đà ngang mặt tiền [PHÔI THÔ DANH ĐỊNH — CHƯA TRỪ RON/CHƯA TÍNH CHỪA SỬA MÉP] (2 tấm đối xứng): Dài 180cm × Rộng 60cm (SL: 2)
+   - Gia công: Líp mòi 45° mép trên và mép dưới, mài phẳng mép nối
+   - Lấy dấu: Mỗi tấm đà: Dài 180cm × Cao 60cm. Nối tại vị trí 180cm từ mép trái (lệch 30.0cm so với tim cửa do 2 cột không đều).
+   - Lấy dấu: LƯU Ý XƯỞNG: Kích thước trên là phôi thô danh định theo tổng phủ bì, CHƯA trừ khe ron kỹ thuật (1.5 - 2.0mm) và CHƯA tính phần bù chừa mép sửa đá thành phẩm (chưa phải kích thước cắt hoàn thiện).
+
+[🤍 NHÓM ĐÁ SÁNG (VIỀN KEM / MẶT SÁNG)]
+1. Cột biên trái mặt tiền: Dài 320cm × Rộng 20cm (SL: 1)
+   - Gia công: Líp mòi 45° mép ngoài, mài bóng mép cửa
+   - Lấy dấu: Bản rộng 20cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà.
+2. Cột biên phải mặt tiền: Dài 320cm × Rộng 80cm (SL: 1)
+   - Gia công: Líp mòi 45° mép ngoài, mài bóng mép cửa
+   - Lấy dấu: Bản rộng 80cm × Cao 320cm. Líp mòi 45° mép ngoài, mép trong ôm đà.
+3. Ốp hồi cột biên (Mặt hông 2 bên): Dài 320cm × Rộng 20cm (SL: 2)
+   - Gia công: Líp mòi 45° mép trước tiếp giáp mặt tiền
+   - Lấy dấu: Bản rộng hồi 20cm × Cao 320cm. Khớp líp mòi 45° với mặt trước.
+
